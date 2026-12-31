@@ -91,6 +91,8 @@ fn frames() -> String {
         now: 0,
         zone: 0,
         key_page: None,
+        providers: Vec::new(),
+        today_providers: Vec::new(),
     };
     let mut out = String::new();
     let measures: [(&str, Measure); 2] = [("", cells), (" ascii", ascii_cells)];

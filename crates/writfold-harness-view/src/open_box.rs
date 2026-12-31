@@ -1,6 +1,9 @@
 //! The box that says what open means (#1298), shown when the operator asks
 //! for it and has not allowed it yet. It starts on No, and no letter or
 //! digit answers by itself.
+mod send_provider;
+pub use send_provider::{SendProviderAnswer, SendProviderBox};
+
 use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{Key, Painted},

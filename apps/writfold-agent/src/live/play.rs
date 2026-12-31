@@ -163,25 +163,7 @@ impl Table<'_> {
         } else if let Some(row) = self.term.cursor_row() {
             self.screen.starts_at(row, self.term.size().1);
         }
-        let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
-        present.how = how;
-        present.wake = self.wake.clone();
-        present.kept = crate::efforts::Kept::open_with(
-            std::env::home_dir().as_deref(),
-            at.settings.as_deref(),
-        );
-        present.uses_key(self.source.keyed());
-        present.records(self.record.clone());
-        present.reported = self.reported.clone();
-        present.asks_codex(at.codex());
-        present.signed_in_as(self.source.address());
-        present.draw = self.screen.theme().draw(how.markdown);
-        present.local.full = how.full;
-        let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
-            crate::recall::Recall::open(std::path::Path::new(&home))
-        });
-        present.reader.set_recall(recall);
-        present.local.tell_skills(live.facts.declared.clone());
+        let mut present = self.init_present(&at, &live, &model, how);
         let keys = edge::input_with(present.reader_wake.clone(), &self.wake);
         let (width, height) = self.term.size();
         let writer = crate::writer::Writer::spawn(
@@ -428,5 +410,7 @@ fn tell(live: &Live, msg: Msg) {
     let _ = live.to.send(msg);
 }
 
+#[cfg(test)]
+pub(crate) use asked::context_refusal;
 #[cfg(test)]
 pub(super) use asked::subtree;

@@ -275,6 +275,8 @@ pub struct Engine {
     /// chose since.
     children: Option<crate::children::Told>,
     chosen: Option<crate::event::ModelChoice>,
+    /// Providers allowed for this session (chosen via `/model` or approved
+    /// in a first-use box, #1124, #1125).
     /// The main agent's model as the view last heard it.
     said_model: Option<crate::event::ModelChoice>,
     /// Why a child's model request failed, until its report says it.
@@ -423,7 +425,7 @@ impl Engine {
             Event::ModelUsage { .. } | Event::ModelItems { .. } | Event::ItemsDropped { .. } => {
                 self.accounted(event, &mut out)
             }
-            Event::ModelFailed { agent, reason } => self.failed(agent, reason, &mut out),
+            Event::ModelFailed { agent, reason } => unlisted::failed(self, agent, reason, &mut out),
             Event::ModelDone { agent } => self.done(agent, &mut out),
             Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
             Event::Interrupt { agent } => {
@@ -500,20 +502,6 @@ impl Engine {
         state.last_text.push_str(&text);
         state.tail.push_str(&text);
         out.push(Command::Show(View::Text { agent, text }));
-    }
-
-    /// A response that failed or ended early is an uncertain turn: the
-    /// operator is told why and the proved interrupt ends it. It is never
-    /// a `ModelDone`, so the stop site never sees it as finished.
-    fn failed(&mut self, agent: AgentId, reason: String, out: &mut Vec<Command>) {
-        if self.phase(agent) != Some(Phase::Model) {
-            return;
-        }
-        if agent != AgentId::MAIN {
-            self.broke.insert(agent, reason.clone());
-        }
-        self.request_failed(agent, reason, out);
-        self.interrupt(agent, out);
     }
 
     /// Give one input to an agent's turn and carry out what it answers.

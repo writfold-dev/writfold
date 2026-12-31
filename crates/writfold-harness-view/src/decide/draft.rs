@@ -61,13 +61,14 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
 }
 
 /// Whether the box has something a yes can keep: folders to show
-/// read-only or to work in (#1293), or a site or a model for the
-/// operator's lists.
+/// read-only or to work in (#1293), a site or a model for the operator's
+/// lists, or a provider for this project (#1125).
 pub fn offers_folders(ask: &AskRow) -> bool {
     !ask.detail.offered.is_empty()
         || !ask.detail.work.is_empty()
         || ask.site().is_some()
         || ask.model().is_some()
+        || ask.send_provider().is_some()
 }
 
 /// Whether the box also offers "Keep for sessions started in this folder" (#1314).

@@ -9,7 +9,7 @@ use writfold_harness::{event::Released, id::AgentId, port::ModelStep, tool::Take
 /// Share the session picture store with `openai` (#1593).
 pub(crate) fn set_pictures(openai: &mut OpenAi, pictures: Pictures) {
     pictures.set_default_model(&openai.model);
-    for (agent, choice) in &openai.children {
+    for (agent, choice) in &openai.routing.children {
         pictures.set_model(*agent, &choice.id);
     }
     openai.tape = openai.tape.clone().with_pictures(pictures.clone());
@@ -96,10 +96,15 @@ pub(in crate::provider) fn build_request(
             prepare(agent, &model, takes, &mut pics, &openai.pictures)
         }
     };
+    let provider = openai.provider_of(agent).to_owned();
+    let (wire, keeps) = openai.wire_for(agent);
     let sent = Sent {
+        provider,
         model,
         bare,
         plan: openai.plan,
+        wire,
+        keeps,
         owner,
         prepared,
         last_fault: (None, None),
@@ -110,7 +115,8 @@ pub(in crate::provider) fn build_request(
 
 /// Render the JSON request body for `agent`'s conversation as it stands.
 pub(in crate::provider) fn request_body(openai: &OpenAi, agent: AgentId) -> String {
-    if openai.endpoint.wire == crate::providers::Wire::Chat {
+    let (wire, _) = openai.wire_for(agent);
+    if wire == crate::providers::Wire::Chat {
         return crate::provider::wire::chat::request::body(openai, agent);
     }
     let brief_row = openai.brief_for(agent);
@@ -124,17 +130,19 @@ pub(in crate::provider) fn request_body(openai: &OpenAi, agent: AgentId) -> Stri
         .sent
         .get(&agent)
         .map_or(&empty, |sent| &sent.prepared.bytes);
+    let owner = openai.sent.get(&agent).and_then(|s| s.owner.as_ref());
+    let plan = openai.sent.get(&agent).map_or(openai.plan, |s| s.plan);
     let input: Vec<serde_json::Value> = brief
-        .chain(openai.history.wire_with(agent, takes, bytes))
+        .chain(openai.history.wire_with_owner(agent, takes, bytes, owner))
         .map(|wire| {
-            if openai.plan {
+            if plan {
                 crate::provider::plan::item(wire)
             } else {
                 wire
             }
         })
         .collect();
-    let tools = openai.listing.offered(agent, openai.plan);
+    let tools = openai.listing.offered(agent, plan);
     let instructions = if openai.listing.grants.contains_key(&agent) {
         crate::provider::brief::CHILD_INSTRUCTIONS
     } else {

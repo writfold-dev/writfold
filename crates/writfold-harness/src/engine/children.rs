@@ -57,9 +57,15 @@ impl Engine {
     /// `/model`: the main agent's from its next request, and what a child
     /// started from now inherits.
     pub(super) fn use_model(&mut self, mut choice: ModelChoice, out: &mut Vec<Command>) {
+        let mut keep_provs = Vec::new();
         if let Some(told) = self.children.as_ref() {
             let session = self.chosen.as_ref().unwrap_or(&told.session);
+            keep_provs.push(told.provider(session));
             choice.id = told.full(session, &choice.id);
+            keep_provs.push(told.provider(&choice));
+        }
+        for prov in keep_provs {
+            self.allow_provider(prov);
         }
         self.chosen = Some(choice.clone());
         out.push(Command::Use {

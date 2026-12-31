@@ -15,6 +15,7 @@ fn folder_ask(keepable: bool, work: bool) -> AskRow {
         repos: 0,
         own_kept: false,
         keepable,
+        ..WorkMeta::default()
     };
     row
 }

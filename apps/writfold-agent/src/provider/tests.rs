@@ -14,6 +14,8 @@ mod first_request;
 mod limits;
 mod live;
 pub(super) mod loopback;
+mod multi_provider;
+mod multi_provider_children;
 mod parallel;
 mod pictures;
 mod pictures_flow;

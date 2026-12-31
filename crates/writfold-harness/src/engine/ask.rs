@@ -142,7 +142,7 @@ impl Engine {
                 // A model on no list, which a yes may write into the
                 // operator's file.
                 .or_else(|| {
-                    let model = self.unlisted(&held).filter(|_| owed.is_none());
+                    let model = super::unlisted::unlisted(self, &held).filter(|_| owed.is_none());
                     model.map(|model| vec![model.id])
                 }),
             question: None,
@@ -202,11 +202,17 @@ impl Engine {
             self.show_approvals(out);
         }
         if !allowed {
-            let reason = match said.filter(|text| !text.trim().is_empty()) {
-                Some(text) => {
+            let cp_refusal = super::unlisted::cross_provider_spawn(self, &open.call)
+                .map(|cp| super::unlisted::provider_refusal(self, &cp.id));
+            let reason = match (said.filter(|text| !text.trim().is_empty()), cp_refusal) {
+                (Some(text), Some(base)) => {
+                    format!("{base}; the operator said: {text:?} (the operator's words)")
+                }
+                (None, Some(base)) => base,
+                (Some(text), None) => {
                     format!("the operator refused it and said: {text:?} (the operator's words)")
                 }
-                None => "the operator refused it".to_owned(),
+                (None, None) => "the operator refused it".to_owned(),
             };
             self.refuse_call(
                 open.agent,

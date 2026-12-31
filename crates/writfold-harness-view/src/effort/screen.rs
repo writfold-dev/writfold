@@ -15,8 +15,48 @@ pub fn listed(typed: &str) -> bool {
 }
 
 /// The slider's rows for the model the list row `line` names: none for a
-/// model without a slider.
+/// model without a slider (or an unsigned provider `/login` row).
 pub fn levels(models: &Models, line: &str) -> Vec<Row> {
+    let Some(id) = line.strip_prefix(models::WORD).map(str::trim_end) else {
+        return Vec::new();
+    };
+    if !models.groups.is_empty() {
+        let Some(model) = models.all.iter().find(|m| {
+            m.id == id || (!m.provider.is_empty() && format!("{}/{}", m.provider, m.id) == id)
+        }) else {
+            return Vec::new();
+        };
+        let words = model.efforts.words();
+        if words.is_empty() {
+            return Vec::new();
+        }
+        let in_use = (models.used.id == id || models.used.id == model.id)
+            .then_some(models.used.effort.as_deref())
+            .flatten();
+        let starts = models
+            .starts
+            .get(id)
+            .or_else(|| models.starts.get(&model.id))
+            .map(String::as_str);
+        return words
+            .iter()
+            .map(|word| {
+                let right = if in_use == Some(*word) {
+                    super::IN_USE
+                } else if in_use.is_none() && starts == Some(*word) {
+                    super::STARTS
+                } else {
+                    ""
+                };
+                Row {
+                    id: format!("{}{id} {word}", models::WORD),
+                    label: (*word).to_owned(),
+                    right: right.to_owned(),
+                    ..Row::default()
+                }
+            })
+            .collect();
+    }
     let head = format!("{} ", line.trim_end());
     rows(models, &head).map_or_else(Vec::new, |(_, rows)| rows)
 }

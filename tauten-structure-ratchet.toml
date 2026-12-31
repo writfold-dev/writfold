@@ -39,8 +39,8 @@ inherent_methods = 56
 inherent_methods = 32
 
 [adts."writfold_agent::present::Present"]
-fields = 72
-inherent_methods = 206
+fields = 70
+inherent_methods = 205
 
 [adts."writfold_app::kb::args::Common"]
 fields = 23
@@ -56,7 +56,7 @@ fields = 42
 
 [adts."writfold_harness::engine::Engine"]
 fields = 48
-inherent_methods = 378
+inherent_methods = 375
 
 [adts."writfold_harness::event::Event"]
 variants = 51

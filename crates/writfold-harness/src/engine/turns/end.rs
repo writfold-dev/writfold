@@ -94,6 +94,18 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
+        if state.parent.is_some()
+            && let Some(why) = broke.as_deref()
+        {
+            let lower = why.to_ascii_lowercase();
+            if lower.contains("429")
+                || lower.contains("limit")
+                || lower.contains("quota")
+                || lower.contains("spent")
+            {
+                notes.push(format!("read agent:{}", state.address));
+            }
+        }
         let name = state
             .address
             .rsplit('/')

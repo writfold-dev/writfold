@@ -15,6 +15,8 @@ pub struct Day {
 /// A model's counts over the whole record.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ByModel {
+    /// Provider id (e.g. from the usage record); empty when single-provider/legacy.
+    pub provider: String,
     pub name: String,
     pub requests: u64,
     /// The days it was used.
@@ -27,6 +29,23 @@ pub struct ByModel {
 impl ByModel {
     pub fn tokens(&self) -> u64 {
         self.input.saturating_add(self.output)
+    }
+
+    /// Provider prefix from `provider` or the part before `/` in `name`.
+    pub fn provider_key(&self) -> &str {
+        if !self.provider.is_empty() {
+            return &self.provider;
+        }
+        self.name.split_once('/').map_or("", |(p, _)| p)
+    }
+
+    /// Full `provider/id` name when a provider is known.
+    pub fn full_name(&self) -> String {
+        if self.provider.is_empty() || self.name.starts_with(&format!("{}/", self.provider)) {
+            self.name.clone()
+        } else {
+            format!("{}/{}", self.provider, self.name)
+        }
     }
 }
 
@@ -47,6 +66,8 @@ pub struct Past {
     pub kept: String,
     /// The newest limits stated, by sign-in: `plan` or `key`.
     pub stated: BTreeMap<String, Stated>,
+    /// Today's request counts per provider (`(provider_name, requests)`).
+    pub today_providers: Vec<(String, u64)>,
 }
 
 /// The record, as far as the host has it.

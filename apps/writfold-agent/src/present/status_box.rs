@@ -26,29 +26,26 @@ impl Present {
         self.fields.news.pay == Some(Pay::Plan)
     }
 
-    /// What is left of the session's provider: on a plan what Codex said,
-    /// else what the newest response stated.
+    /// What is left of the session's provider, or an amber/red warning for a
+    /// running child's provider when it differs from the session's (#1126).
     fn standing(&self, scene: &Scene) -> Option<usage::Standing> {
         let now = (self.now)();
         let zone = crate::usage::day::known_zone();
-        if !self.on_plan() {
-            let (_, _, stated) = scene.limits.as_ref()?;
-            return usage::standing(&stated.windows, stated.at, now, zone);
+        let used = scene.model.as_ref().unwrap_or(&self.models.used);
+        let session_prov = crate::providers::for_model(None, &used.id).id;
+        let own_standing = session_standing(self, scene, session_prov, now, zone);
+        let child_warning = child_provider_warning(self, scene, session_prov, now, zone);
+        match (own_standing, child_warning) {
+            (Some(own), Some(child)) => {
+                if own.mood == usage::Mood::Fine || child.left < own.left {
+                    Some(child)
+                } else {
+                    Some(own)
+                }
+            }
+            (None, Some(child)) => Some(child),
+            (own, None) => own,
         }
-        // Not while a turn runs: never between a prompt and its request.
-        if !scene.working(AgentId::MAIN) {
-            self.codex.ask_again();
-        }
-        // The last numbers, until their window's reset time has passed.
-        let (at, said) = self.codex.stated()?;
-        // Another account's share is not the session's: the screen says whose.
-        let own = self.own.clone().map(Account);
-        if let (Some(own), Some(theirs)) = (&own, &said.account)
-            && !own.is(theirs)
-        {
-            return None;
-        }
-        usage::standing(&said.windows, at, now, zone)
     }
 
     /// Who has the keys, for the status line's keys.
@@ -245,6 +242,89 @@ impl Present {
         };
         status::lines(&fields, held, asked.as_deref(), terminal, height)
     }
+}
+
+fn session_standing(
+    present: &Present,
+    scene: &Scene,
+    session_prov: &str,
+    now: u64,
+    zone: i64,
+) -> Option<usage::Standing> {
+    if session_prov != crate::providers::OPENAI.id {
+        if !scene.working(AgentId::MAIN) {
+            present.providers.quotas.ask_again(session_prov);
+        }
+        if let Some(s) = present.providers.quotas.standing(session_prov, now, zone) {
+            return Some(s);
+        }
+        let (_, _, stated) = scene.limits.as_ref()?;
+        return usage::standing(&stated.windows, stated.at, now, zone);
+    }
+    if !present.on_plan() {
+        let (_, _, stated) = scene.limits.as_ref()?;
+        return usage::standing(&stated.windows, stated.at, now, zone);
+    }
+    // Not while a turn runs: never between a prompt and its request.
+    if !scene.working(AgentId::MAIN) {
+        present.providers.codex.ask_again();
+    }
+    // The last numbers, until their window's reset time has passed.
+    let (at, said) = present.providers.codex.stated()?;
+    // Another account's share is not the session's: the screen says whose.
+    let own = present.providers.own.clone().map(Account);
+    if let (Some(own), Some(theirs)) = (&own, &said.account)
+        && !own.is(theirs)
+    {
+        return None;
+    }
+    usage::standing(&said.windows, at, now, zone)
+}
+
+/// When an active child runs on a provider other than the session's and
+/// that provider's window is amber or red, name it on the status line
+/// (e.g. `kimi 5 h 6% left`, #1126).
+fn child_provider_warning(
+    present: &Present,
+    scene: &Scene,
+    session_prov: &str,
+    now: u64,
+    zone: i64,
+) -> Option<usage::Standing> {
+    let mut worst: Option<usage::Standing> = None;
+    for row in scene
+        .agents
+        .iter()
+        .filter(|r| r.active && r.parent.is_some())
+    {
+        let Some(choice) = scene.model_of(row.agent) else {
+            continue;
+        };
+        let child_prov = crate::providers::for_model(None, &choice.id).id;
+        if child_prov == session_prov {
+            continue;
+        }
+        present.providers.quotas.ask_again(child_prov);
+        let standing = present
+            .providers
+            .quotas
+            .standing(child_prov, now, zone)
+            .or_else(|| {
+                let (_, stated) = row.limits.as_ref()?;
+                usage::standing(&stated.windows, stated.at, now, zone)
+            });
+        let Some(mut s) = standing else {
+            continue;
+        };
+        if s.mood == usage::Mood::Fine {
+            continue;
+        }
+        s.label = format!("{child_prov} {}", s.label);
+        if worst.as_ref().is_none_or(|prev| s.left < prev.left) {
+            worst = Some(s);
+        }
+    }
+    worst
 }
 
 #[cfg(test)]

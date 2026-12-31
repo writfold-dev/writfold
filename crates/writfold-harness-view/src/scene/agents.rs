@@ -48,6 +48,7 @@ impl Scene {
             before: 0,
             began: None,
             stopped: None,
+            limits: None,
         });
     }
 

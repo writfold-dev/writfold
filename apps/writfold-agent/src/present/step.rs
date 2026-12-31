@@ -39,6 +39,8 @@ pub enum Step {
     Goal(bool),
     /// The box of open was answered (#1298).
     Opened(writfold_harness_view::open_box::Opened),
+    /// The mid-session provider switch consent box was answered (#1124).
+    SendProvider(writfold_harness_view::open_box::SendProviderAnswer),
     /// Subagents may use this model from now on, or may not (#1010).
     Allow {
         id: String,

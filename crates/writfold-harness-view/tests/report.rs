@@ -54,6 +54,7 @@ fn stands() -> Stands {
             folder: "/home/u/work/harbor".into(),
             run: "fix-timeout-default".into(),
             home_cmd: None,
+            ..Place::default()
         },
         step: Some((2, 4)),
         kb: "~/kb".into(),

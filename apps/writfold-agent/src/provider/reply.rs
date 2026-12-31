@@ -161,7 +161,8 @@ impl OpenAi {
                 return steps;
             }
         };
-        let parsed = parse(&got, self.endpoint.wire, self.endpoint.keeps);
+        let (protocol, keeps) = self.wire_for(agent);
+        let parsed = parse(&got, protocol, keeps);
         self.hear_effort(agent, parsed.last.as_ref());
         let stated = self.stated(agent, &got.head, parsed.last.as_ref());
         self.note(agent, parsed.arrived, stated.as_ref());

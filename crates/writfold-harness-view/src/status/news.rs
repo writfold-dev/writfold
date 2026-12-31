@@ -137,6 +137,11 @@ fn hidden(Unseen { control, invisible }: Unseen) -> Vec<Form_> {
 fn low(share: &Share) -> Option<Vec<Form_>> {
     let level = cells::level(share.left);
     (level != Level::Fine).then(|| {
+        if super::share::is_child_provider(&share.label) {
+            let full = format!("{} {}% left", share.label, share.left);
+            let compact = format!("{} {}%", share.label, share.left);
+            return vec![vec![(tone(level), full)], vec![(tone(level), compact)]];
+        }
         let label = super::share::short_label(&share.label);
         let left = format!("! {label} {}%", share.left);
         let alone = share.instead.as_ref().filter(|_| share.alone);

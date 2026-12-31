@@ -156,5 +156,16 @@ impl Present {
     }
 }
 
+/// Drop a pending choice that was refused or awaits consent (#1124).
+pub(crate) fn unchoose(present: &mut Present, choice: &ModelChoice) {
+    present.now_in_use(choice);
+}
+
+/// Re-queue a pending choice once the consent box approves it (#1124).
+pub(crate) fn rechoose(present: &mut Present, choice: ModelChoice) {
+    present.chosen.push(choice);
+    present.set_here = true;
+}
+
 #[cfg(test)]
 mod tests;

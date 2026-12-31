@@ -21,7 +21,9 @@ pub(crate) use git::contained_git_refusal;
 pub use git::{
     adds_a_worktree, commits_by_hand, forwards_by_hand, git_subcommand, posted, pushes_by_hand,
 };
-pub use statement::{FileStatement, KeptEntry, Rules, ScopeKind, StatementSource, StatementTable};
+pub use statement::{
+    FileStatement, KeptEntry, ProviderGoes, Rules, ScopeKind, StatementSource, StatementTable,
+};
 pub(crate) use words::done;
 pub use words::{DECLARED, OWN_FILE, PROJECT_FILE, Words};
 

@@ -40,21 +40,139 @@ pub(super) fn settle(present: &mut Present, (scene, busy): (&Scene, bool), live:
     tell(live, Msg::Settle(unsure));
 }
 
-/// `/model ID`: taken for the next request, or why not.
+/// Context fit refusal when the active conversation exceeds `choice`'s context
+/// window (#1124). Returns `None` when it fits or the window is unknown.
+pub(crate) fn context_refusal(used: Option<u64>, choice: &ModelChoice) -> Option<String> {
+    let used = used?;
+    let win = crate::providers::models::window(&choice.id)?;
+    if used <= win {
+        return None;
+    }
+    let full = crate::providers::full(&choice.id);
+    Some(format!(
+        "✗ not switched: this session holds {used} tokens and {full} takes {win}. /compact first."
+    ))
+}
+
+/// `/model ID`: taken for the next request, or why not (#848, #1124).
 pub(super) fn model(
     choice: ModelChoice,
     force: bool,
     (present, scene): (&mut Present, &mut Scene),
     live: &Live,
 ) {
-    match present.refusal(&choice).filter(|_| !force) {
-        Some(why) => scene.note(&escape(&why)),
-        None => {
-            let event = model_event(choice);
-            if let Event::Model(sent) = &event {
-                scene.kept = present.row_end.take().map(|end| (sent.clone(), end));
+    if let Some(why) = present.refusal(&choice).filter(|_| !force) {
+        crate::present::unchoose(present, &choice);
+        scene.note(&escape(&why));
+        present.clock.mark(Cause::Input);
+        return;
+    }
+    if !force && let Some(why) = context_refusal(scene.context(AgentId::MAIN), &choice) {
+        crate::present::unchoose(present, &choice);
+        scene.note(&escape(&why));
+        present.clock.mark(Cause::Input);
+        return;
+    }
+    let cur_model = scene
+        .model
+        .as_ref()
+        .unwrap_or(&present.models.used)
+        .id
+        .clone();
+    let cur_prov = crate::providers::for_model(None, &cur_model);
+    let target_prov = crate::providers::for_model(None, &choice.id);
+    if target_prov.id != cur_prov.id {
+        let goes = live.facts.stands.standings.rules.provider_goes(
+            target_prov.id,
+            cur_prov.id,
+            &present.providers.allowed_providers,
+            true,
+        );
+        match goes {
+            writfold_harness::standings::ProviderGoes::Refuse => {
+                crate::present::unchoose(present, &choice);
+                scene.note(&escape(&format!(
+                    "✗ not switched: sending this project to {} is refused by harness.toml",
+                    target_prov.name
+                )));
+                present.clock.mark(Cause::Input);
+                return;
             }
-            send(live, event);
+            writfold_harness::standings::ProviderGoes::Ask => {
+                crate::present::unchoose(present, &choice);
+                crate::present::show_send_box(
+                    present,
+                    target_prov.id.to_owned(),
+                    target_prov.name.to_owned(),
+                    choice,
+                );
+                present.clock.mark(Cause::Input);
+                return;
+            }
+            writfold_harness::standings::ProviderGoes::Send => {}
+        }
+    }
+    commit_model_switch(choice, cur_prov, target_prov, (present, scene), live);
+    present.clock.mark(Cause::Input);
+}
+
+fn commit_model_switch(
+    choice: ModelChoice,
+    cur_prov: crate::providers::Provider,
+    target_prov: crate::providers::Provider,
+    (present, scene): (&mut Present, &mut Scene),
+    live: &Live,
+) {
+    let event = model_event(choice);
+    if let Event::Model(sent) = &event {
+        scene.kept = present.row_end.take().map(|end| (sent.clone(), end));
+    }
+    send(live, event);
+    if target_prov.id != cur_prov.id {
+        scene.note(&escape(&format!(
+            "{} gets this session's messages, tool calls and results. Reasoning from {} stays with {}. Nothing is cached there yet.",
+            target_prov.name, cur_prov.name, cur_prov.name
+        )));
+    }
+}
+
+/// Answer to the mid-session provider consent box (#1124).
+pub(super) fn send_provider_answered(
+    answer: writfold_harness_view::open_box::SendProviderAnswer,
+    (present, scene): (&mut Present, &mut Scene),
+    live: &Live,
+    work_tree: &std::path::Path,
+) {
+    use writfold_harness_view::open_box::SendProviderAnswer;
+    let Some((choice, prov_id, prov_name)) = crate::present::take_send_box(present) else {
+        return;
+    };
+    match answer {
+        SendProviderAnswer::No => {
+            scene.note("not switched: nothing was sent");
+        }
+        SendProviderAnswer::Session | SendProviderAnswer::Project => {
+            if answer == SendProviderAnswer::Project {
+                modes::keep_send_provider(scene, work_tree, &prov_id, &prov_name);
+            }
+            if !present
+                .providers
+                .allowed_providers
+                .iter()
+                .any(|p| p.eq_ignore_ascii_case(&prov_id))
+            {
+                present.providers.allowed_providers.push(prov_id.clone());
+            }
+            let cur_model = scene
+                .model
+                .as_ref()
+                .unwrap_or(&present.models.used)
+                .id
+                .clone();
+            let cur_prov = crate::providers::for_model(None, &cur_model);
+            let target_prov = crate::providers::for_model(None, &choice.id);
+            crate::present::rechoose(present, choice.clone());
+            commit_model_switch(choice, cur_prov, target_prov, (present, scene), live);
         }
     }
     present.clock.mark(Cause::Input);
@@ -113,6 +231,43 @@ impl Workers {
 }
 
 impl Table<'_> {
+    pub(super) fn init_present(
+        &self,
+        at: &Where,
+        live: &Live,
+        model: &ModelChoice,
+        how: crate::roots::Screen,
+    ) -> Present {
+        let mut present = Present::new(self.fields(at, model), self.screen.theme().measure());
+        present.how = how;
+        present.wake = self.wake.clone();
+        present.kept = crate::efforts::Kept::open_with(
+            std::env::home_dir().as_deref(),
+            at.settings.as_deref(),
+        );
+        present.uses_key(self.source.keyed());
+        present.records(self.record.clone());
+        present.reported = self.reported.clone();
+        present.asks_codex(at.codex());
+        let ask_enabled = at.settings.as_ref().map_or_else(
+            || crate::standings::asks(std::env::home_dir().as_deref(), &[]),
+            |s| s.asks(),
+        );
+        crate::present::asks_quotas(
+            &mut present,
+            crate::usage::quotas::Quotas::new(self.source.clone(), ask_enabled, self.wake.clone()),
+        );
+        present.signed_in_as(self.source.address());
+        present.draw = self.screen.theme().draw(how.markdown);
+        present.local.full = how.full;
+        let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
+            crate::recall::Recall::open(std::path::Path::new(&home))
+        });
+        present.reader.set_recall(recall);
+        present.local.tell_skills(live.facts.declared.clone());
+        present
+    }
+
     /// Start an optional `WRITFOLD_RECORD` recorder with the session header (#1797).
     pub(super) fn start_recorder(
         &mut self,
@@ -218,6 +373,9 @@ impl Table<'_> {
             Step::Auth(task) => workers.signin.task(task, present, live),
             Step::Quit => return Some(leave(live, scene, busy)),
             Step::Allow { id, on } => workers.catalogue.allow(present, (&id, on), scene, live),
+            Step::SendProvider(answer) => {
+                send_provider_answered(answer, (present, scene), live, &at.cwd);
+            }
             Step::Slash(Command::Model(choice, force)) => {
                 model(choice, force, (present, scene), live);
             }

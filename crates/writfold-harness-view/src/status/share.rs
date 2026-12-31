@@ -37,6 +37,15 @@ pub(super) fn short_label(label: &str) -> String {
     }
 }
 
+/// Whether `label` names a child's provider beside its window (e.g. `beta 5 h`),
+/// which is drawn in full when amber or red (#1126).
+pub(super) fn is_child_provider(label: &str) -> bool {
+    let Some((head, _)) = label.split_once(' ') else {
+        return false;
+    };
+    !head.is_empty() && !head.chars().all(|c| c.is_ascii_digit())
+}
+
 impl Share {
     /// The share from the right column's first cell.
     pub(super) fn draw(&self, row: &mut Row, columns: Columns, room: Room) {
@@ -46,6 +55,23 @@ impl Share {
             true => (tone(level), tone(level), tone(level)),
             false => (Tone::Plain, Tone::Dim, Tone::Amber),
         };
+        if low && is_child_provider(&self.label) {
+            let text = if self.left == 0
+                && let Some(words) = &self.instead
+            {
+                format!("{} 0% left, {words}", self.label)
+            } else {
+                format!("{} {}% left", self.label, self.left.min(100))
+            };
+            let fitted = cut(&text, columns.news(), room.measure);
+            let start = columns
+                .edge()
+                .saturating_sub(wide(&fitted, room.measure))
+                .max(columns.right);
+            row.to(start);
+            row.push(number, &fitted);
+            return;
+        }
         let label = short_label(&self.label);
         let at = columns.share_at();
         if self.alone

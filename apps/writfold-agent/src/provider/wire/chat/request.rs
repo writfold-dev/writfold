@@ -33,11 +33,17 @@ pub fn body(openai: &OpenAi, agent: AgentId) -> String {
     let mut messages = vec![json!({"role": "system", "content": system_text})];
     let items = openai.history.items_slice(agent);
     let kept = openai.history.kept_slice(agent);
+    let (_, keeps) = openai.wire_for(agent);
+    let owner = openai
+        .sent
+        .get(&agent)
+        .and_then(|s| s.owner.clone())
+        .or_else(|| openai.owner_hash(agent));
     push_messages(
         &mut messages,
         items,
         kept,
-        openai.endpoint.keeps,
+        (keeps, owner.as_ref()),
         (takes, bytes),
     );
     let tools = chat_tools(openai.listing.offered(agent, false));
@@ -118,14 +124,14 @@ fn push_messages(
     out: &mut Vec<Value>,
     items: &[Item],
     kept: &[Kept],
-    keeps: bool,
+    (keeps, owner): (bool, Option<&sha2::Sha256>),
     (takes, bytes): (Takes, &BTreeMap<String, Vec<u8>>),
 ) {
     let mut at = 0;
     while let Some(item) = items.get(at) {
         match item {
             Item::Said(_) | Item::Call { .. } => {
-                let (msg, consumed) = group_assistant(items, at, kept, keeps);
+                let (msg, consumed) = group_assistant(items, at, kept, keeps, owner);
                 out.push(msg);
                 at = at.saturating_add(consumed);
             }
@@ -173,7 +179,13 @@ fn push_messages(
 
 /// Group one assistant turn (`Said` + zero or more `Call`s, or `Call`s alone)
 /// into one Chat Completions `assistant` message.
-fn group_assistant(items: &[Item], start: usize, kept: &[Kept], keeps: bool) -> (Value, usize) {
+fn group_assistant(
+    items: &[Item],
+    start: usize,
+    kept: &[Kept],
+    keeps: bool,
+    owner: Option<&sha2::Sha256>,
+) -> (Value, usize) {
     let mut text: Option<&str> = None;
     let mut idx = start;
     if let Some(Item::Said(said)) = items.get(idx) {
@@ -213,16 +225,20 @@ fn group_assistant(items: &[Item], start: usize, kept: &[Kept], keeps: bool) -> 
     if !calls.is_empty() {
         msg.insert("tool_calls".to_owned(), Value::Array(calls));
     }
-    if keeps && let Some(reasoning) = kept_reasoning(kept, start) {
+    if keeps && let Some(reasoning) = kept_reasoning(kept, start, owner) {
         msg.insert("reasoning_content".to_owned(), Value::String(reasoning));
     }
     (Value::Object(msg), idx.saturating_sub(start).max(1))
 }
 
 /// Extract `reasoning_content` ONLY from an owner-verified `chat_assistant`
-/// kept item at `start`. Never reads Responses-format reasoning items.
-fn kept_reasoning(kept: &[Kept], start: usize) -> Option<String> {
-    let entry = kept.iter().find(|k| k.at == start)?;
+/// kept item at `start`. Never reads Responses-format reasoning items or
+/// another provider/account's kept items (#1124).
+fn kept_reasoning(kept: &[Kept], start: usize, owner: Option<&sha2::Sha256>) -> Option<String> {
+    let entry = kept.iter().find(|k| {
+        k.at == start
+            && owner.is_none_or(|o| k.mark == crate::provider::replayed::mark(o, &k.items))
+    })?;
     for raw in &entry.items {
         let Ok(value) = serde_json::from_str::<Value>(raw) else {
             continue;

@@ -10,6 +10,7 @@ pub(crate) fn two_models() -> Models {
     };
     Models {
         whole: false,
+        groups: Vec::new(),
         allowed: Vec::new(),
         starts: Default::default(),
         own: Default::default(),

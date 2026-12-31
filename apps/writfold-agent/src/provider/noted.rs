@@ -29,8 +29,12 @@ impl OpenAi {
     pub(super) fn note(&self, agent: AgentId, arrived: Option<Used>, stated: Option<&Stated>) {
         if let (Some(record), Some(used)) = (&self.record, arrived) {
             let (model, plan) = self.responding(agent);
+            let provider = self
+                .sent
+                .get(&agent)
+                .map_or_else(|| self.provider_of(agent), |s| s.provider.as_str());
             let via = if plan { "plan" } else { "key" };
-            record.add(via, model, used, stated);
+            record.add_for(provider, via, model, used, stated);
         }
     }
 

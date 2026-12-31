@@ -46,6 +46,18 @@ pub(super) fn total_rows(ask: &AskRow, room: Room) -> usize {
 }
 
 fn title(ask: &AskRow, who: &str, main: bool, page: &mut Page) {
+    if let Some(sp) = ask.send_provider() {
+        let text = format!(
+            "Send content of this project to {}? {who} wants to run {} there.",
+            text::escape(&sp.name),
+            text::escape(&sp.child)
+        );
+        let width = page.width(0);
+        for row in facts::words(&text, width, page.room.measure) {
+            page.row(&[(Tone::Strong, &row)]);
+        }
+        return;
+    }
     let tone = if main { Tone::Strong } else { Tone::Amber };
     let text = format!("{who} {}", question_of_kind(ask));
     let width = page.width(0);
@@ -111,9 +123,10 @@ fn other(draft: &Draft, ask: &AskRow, on: bool, page: &mut Page) {
     let (number, label) = numbered(2, "OTHER");
     if !on && draft.typed.is_empty() {
         let head = [(Tone::Dim, number.as_str()), (Tone::Strong, label.as_str())];
-        let says = match ask.detail.network {
-            true => "keep it off, and say what to do instead",
-            false => "do not run it, and say what to do instead",
+        let says = match (ask.detail.network, ask.send_provider().is_some()) {
+            (true, _) => "keep it off, and say what to do instead",
+            (_, true) => "do not send it, and say what to do instead",
+            (false, false) => "do not run it, and say what to do instead",
         };
         page.choice_text(2, on, &head, (Tone::Dim, says));
         return;
@@ -172,6 +185,15 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     } else if ask.detail.network && ticked == 0 {
         let says = "switch the network on for this session";
         page.choice_text(0, on, &yes, (Tone::Warn, says));
+    } else if ask.send_provider().is_some() && ticked == 0 {
+        page.choice_text(0, on, &yes, (Tone::Dim, "for this session"));
+    } else if ask.send_provider().is_some() {
+        page.choice_text(
+            0,
+            on,
+            &yes,
+            (Tone::Warn, "for this session and this project"),
+        );
     } else if ticked == 0 {
         page.choice_text(0, on, &yes, (Tone::Dim, "run this call, once"));
     } else if both
@@ -186,9 +208,10 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let on = focused == Some(Row::No);
     let says = if on { Tone::Plain } else { Tone::Dim };
     let no = [(Tone::Dim, number.as_str()), (Tone::Bad, label.as_str())];
-    let refused = match ask.detail.network {
-        true => "keep it off; this call does not run",
-        false => "do not run it",
+    let refused = match (ask.detail.network, ask.send_provider().is_some()) {
+        (true, _) => "keep it off; this call does not run",
+        (_, true) => "do not send it",
+        (false, false) => "do not run it",
     };
     page.choice_text(1, on, &no, (says, refused));
     other(draft, ask, focused == Some(Row::Say), page);
@@ -275,6 +298,14 @@ fn folders_box(draft: &Draft, ask: &AskRow, at: usize, page: &mut Page) {
         (
             "Keep this site  ",
             format!("{}, {keeps}", text::escape(site)),
+        )
+    } else if let Some(sp) = ask.send_provider() {
+        (
+            "This project  ",
+            format!(
+                "children may use {} here from now on",
+                text::escape(&sp.name)
+            ),
         )
     } else if let Some(model) = ask.model() {
         let keeps = "written into ~/.config/writfold/harness.toml";

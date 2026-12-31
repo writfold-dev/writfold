@@ -27,6 +27,8 @@ mod session;
 mod tests;
 mod windows;
 
+pub use limits::ProviderLeft;
+pub use models::provider_totals;
 pub use past::{ByModel, Cells, Day, Past, Record};
 pub use windows::{Mood, Standing, standing};
 
@@ -181,6 +183,12 @@ pub struct About {
     pub zone: i64,
     /// Where the provider shows an API key's limits.
     pub key_page: Option<String>,
+    /// Multi-provider "What is left" blocks (#1126): one per signed-in
+    /// provider, the session's first. Empty keeps the single-provider path.
+    pub providers: Vec<ProviderLeft>,
+    /// Today's request counts per provider (`(name, requests)`) when >1
+    /// provider has requests today (#1126).
+    pub today_providers: Vec<(String, u64)>,
 }
 
 /// The rows between the chrome, on a screen of `height` rows.
@@ -222,7 +230,8 @@ pub fn screen(
     out.extend(body.iter().skip(top).take(page).cloned());
     out.resize(page.saturating_add(2), Line::new(Tone::Plain, ""));
     let scrolled = (body.len() > page).then_some((top.saturating_add(1), end, body.len()));
-    let asks = reading.tab() == Tab::Overview && about.codex.is_some();
+    let asks =
+        reading.tab() == Tab::Overview && (about.codex.is_some() || !about.providers.is_empty());
     out.push(key_line(reading.tab(), (scrolled, asks), copying, room));
     out.truncate(height);
     crate::cells::assert_frame(&out, room, &crate::cells::Declared::default());

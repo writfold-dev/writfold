@@ -292,7 +292,11 @@ fn a_name_in_full_and_bare_is_one_model() -> TestResult {
     let (told, _) = crate::child_models::told(None, &[], session);
     assert_eq!(told.session.id, "openai/gpt-6.3-astra");
     assert_eq!(told.providers, ["openai", "kimi", "zai"]);
-    assert!(told.takes.iter().all(|one| one.id.starts_with("openai/")));
+    assert!(told.takes.iter().all(|one| {
+        one.id.starts_with("openai/") || one.id.starts_with("kimi/") || one.id.starts_with("zai/")
+    }));
+    assert!(told.takes.iter().any(|one| one.id.starts_with("kimi/")));
+    assert!(told.takes.iter().any(|one| one.id.starts_with("zai/")));
     Ok(())
 }
 

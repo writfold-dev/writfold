@@ -392,6 +392,9 @@ fn one_prompt(
         last_word::say(line);
     }
     let provider_row = crate::providers::for_model(options.model.as_deref(), &choice.id);
+    if !tape.replaying() && slash::parse(&prompt) != Ok(slash::Command::Usage) {
+        packet::check_absent_provider(provider_row, &loaded)?;
+    }
     let source = auth::Source::standard(provider_row, Some(root.clone()));
     let about = about(&choice.id, &source, &loaded);
     let mut model = provider::OpenAi::from_source(choice, tape, source, true)

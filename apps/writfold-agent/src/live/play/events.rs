@@ -125,6 +125,7 @@ pub(super) fn act(step: super::Step, live: &super::Live, scene: &super::Scene) {
         | Step::Report(_)
         | Step::Offer(_)
         | Step::Opened(_)
+        | Step::SendProvider(_)
         | Step::Goal(_)
         | Step::Answer(_)
         | Step::Quit => return,

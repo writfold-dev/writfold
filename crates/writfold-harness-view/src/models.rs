@@ -1,6 +1,8 @@
-//! The rows of `/model` (#848): the models this sign-in can be asked for.
-//! A row's identity is the line it runs; where the model takes an effort it
-//! ends in a space, so that Tab leaves the prompt at its slider.
+//! The rows of `/model` (#848, #1124): the models each signed-in provider
+//! offers, grouped by provider with what is left and an inline effort picker,
+//! plus unsigned providers at the end (`Enter` opens `/login`).
+pub mod grouped;
+
 use crate::{
     list::Row,
     rank::{self, Source},
@@ -50,6 +52,8 @@ pub struct Own {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Known {
     pub id: String,
+    /// Provider id in multi-provider grouped mode (empty in flat mode).
+    pub provider: String,
     /// The tokens its context window holds.
     pub window: Option<u64>,
     /// The efforts it takes.
@@ -58,18 +62,40 @@ pub struct Known {
     pub images: writfold_harness::tool::picture::Takes,
     /// Stated token ceiling for one picture; `None` defaults to 4,096 when `images == Takes::Yes`.
     pub image_tokens: Option<u64>,
+    /// Whether this model calls tools.
+    pub tools: bool,
+    /// Whether this model reports cached input.
+    pub cache: bool,
+    /// Optional operator note about this model.
+    pub note: Option<String>,
 }
 
 impl Default for Known {
     fn default() -> Self {
         Known {
             id: String::new(),
+            provider: String::new(),
             window: None,
             efforts: Efforts::Unknown,
             images: writfold_harness::tool::picture::Takes::Unstated,
             image_tokens: None,
+            tools: false,
+            cache: false,
+            note: None,
         }
     }
+}
+
+/// One provider group in the `/model` list (#1124). The view knows no
+/// provider by name; the host fills this from its table.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ProviderGroup {
+    pub id: String,
+    pub name: String,
+    pub signed_in: bool,
+    pub sign_in: String,
+    /// Tightest remaining window (e.g. `weekly 38% left`), or `None` for `left: not stated`.
+    pub left: Option<String>,
 }
 
 /// The models as read when the list opened, and the one in use.
@@ -78,6 +104,8 @@ pub struct Models {
     /// Where the rows are from, or why they could not be read.
     pub header: String,
     pub all: Vec<Known>,
+    /// Provider groups (#1124); empty keeps the flat single-provider list.
+    pub groups: Vec<ProviderGroup>,
     /// Whether `all` is everything this sign-in offers, so that a name
     /// outside it is wrong: a plan's catalogue that was read.
     pub whole: bool,
@@ -112,7 +140,12 @@ pub(crate) fn tokens(count: u64) -> String {
 /// list lacks, or an effort `known`, the model's, does not take.
 pub fn refusal(models: &Models, known: &Known, choice: &ModelChoice) -> Option<String> {
     let id = &choice.id;
-    if models.whole && !models.all.iter().any(|model| model.id == *id) {
+    if models.whole
+        && !models
+            .all
+            .iter()
+            .any(|model| model.id == *id || grouped::full_id(model) == *id)
+    {
         let listed: Vec<&str> = models.all.iter().map(|model| model.id.as_str()).collect();
         let listed = listed.join(", ");
         return Some(format!(
@@ -148,6 +181,9 @@ pub fn rows(models: &Models, typed: &str) -> Option<(String, Vec<Row>)> {
     // After an id comes its effort, which is the slider's.
     if rest.contains(' ') {
         return None;
+    }
+    if !models.groups.is_empty() {
+        return Some((models.header.clone(), grouped::rows(models, rest)));
     }
     let items =
         (models.all.iter().enumerate()).map(|(order, model)| ([model.id.as_str()], order, model));

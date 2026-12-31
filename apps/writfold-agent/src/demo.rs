@@ -355,6 +355,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             | Step::Report(_)
             | Step::Offer(_)
             | Step::Opened(_)
+            | Step::SendProvider(_)
             | Step::Goal(_)
             | Step::Auth(_) => {}
             Step::Login(_) => present.say("the demo has no provider to sign in to".to_owned()),

@@ -48,8 +48,12 @@ pub fn for_model(provider_flag: Option<&str>, model_id: &str) -> Provider {
     if let Some(row) = provider_flag.and_then(by_id) {
         return row;
     }
-    let (provider, _) = names::read(model_id, &ids(), OPENAI.id);
-    by_id(&provider).unwrap_or(OPENAI)
+    if let Some((prefix, _)) = model_id.split_once('/')
+        && let Some(row) = by_id(prefix)
+    {
+        return row;
+    }
+    OPENAI
 }
 
 /// The id a request names: the second part of the name shown (#1118).

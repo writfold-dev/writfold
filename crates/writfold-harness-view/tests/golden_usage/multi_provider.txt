@@ -1,0 +1,144 @@
+=== overview width 100 ===
+
+  What is left
+
+  OpenAI      Using ChatGPT plan · Plus                     as Codex answered · 13:58 (undocumented)
+    weekly    38% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫  resets Sat 26 Dec 14:00
+    5 hours   74% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫  resets today 16:30
+
+  Kimi Code   API key                                                  from response headers · 13:59
+    5 hours   6% left   ▪▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫  resets today 15:00
+
+  Z.ai (GLM)  API key
+    does not publish remaining quota · https://docs.z.ai/devpack/notice/api-key-management
+
+  Today       42 requests answered  1.2M tokens  OpenAI 28 · Kimi Code 14
+
+  This session                           Activity           3 weeks to 23 Dec 2026 · tokens by day
+  no request yet this session                  Dec
+                                         Mon     · ·
+  By model                                       · ·
+  openai                                 Wed   · · ■
+  openai/gpt-6.3-astra     425.0k   43%        · ·
+  openai/gpt-6.2-sol       129.0k   13%  Fri   · ·
+  kimi                                         · ·
+  kimi/k3.1-pro            328.0k   34%  Sun   · ·
+  zai
+  zai/glm-5.4               96.0k   10%  · none  ▪ to 312.5k  ▪ to 625.0k  ■ to 937.5k  ■ to 1.2M
+                                         the record began 9 Dec 2026
+
+                                         1.2M                        42
+                                         tokens                      answered
+
+                                         1 of 15                     1.2M
+                                         days with use               busiest day, 23 Dec
+=== overview width 80 ===
+
+  What is left
+
+  OpenAI      Using ChatGPT plan · Plus                            Codex · 13:58
+    weekly    38% left  ▪▪▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫▫▫▫  resets Sat 26 Dec 14:00
+    5 hours   74% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫▫▫  resets today 16:30
+
+  Kimi Code   API key                              from response headers · 13:59
+    5 hours   6% left   ▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫  resets today 15:00
+
+  Z.ai (GLM)  API key
+    does not publish remaining quota ·
+    https://docs.z.ai/devpack/notice/api-key-management
+
+  Today       42 requests answered  1.2M tokens  OpenAI 28 · Kimi Code 14
+
+  Activity         3 weeks to 23 Dec 2026 · tokens the provider reported, by day
+        Dec
+  Mon     · ·
+          · ·
+  Wed   · · ■
+        · ·
+  Fri   · ·
+        · ·
+  Sun   · ·
+
+  · none  ▪ to 312.5k  ▪ to 625.0k  ■ to 937.5k  ■ to 1.2M
+  the record began 9 Dec 2026
+
+  1.2M                                   42
+  tokens                                 answered
+
+  1 of 15                                1.2M
+  days with use                          busiest day, 23 Dec
+
+  This session
+  no request yet this session
+
+  By model
+  openai
+  openai/gpt-6.3-astra      425.0k   43%
+  openai/gpt-6.2-sol        129.0k   13%
+  kimi
+  kimi/k3.1-pro             328.0k   34%
+  zai
+  zai/glm-5.4                96.0k   10%
+=== overview width 60 ===
+
+  What is left
+
+  OpenAI      Using ChatGPT plan · Plus        Codex · 13:58
+    weekly    38% left  ▪▪▪▪▪▫▫▫▫▫▫▫▫▫  Sat 26 Dec 14:00
+    5 hours   74% left  ▪▪▪▪▪▪▪▪▪▪▫▫▫▫  today 16:30
+
+  Kimi Code   API key          from response headers · 13:59
+    5 hours   6% left   ▪▫▫▫▫▫▫▫▫▫▫▫▫▫  today 15:00
+
+  Z.ai (GLM)  API key
+    does not publish remaining quota ·
+    https://docs.z.ai/devpack/notice/api-key-management
+
+  Today       42 requests answered  1.2M tokens
+
+  Activity            3 weeks to 23 Dec 2026 · tokens by day
+        Dec
+  Mon     · ·
+          · ·
+  Wed   · · ■
+        · ·
+  Fri   · ·
+        · ·
+  Sun   · ·
+
+  · none  ▪ to 312.5k  ▪ to 625.0k  ■ to 937.5k  ■ to 1.2M
+  the record began 9 Dec 2026
+
+  1.2M                         42
+  tokens                       answered
+
+  1 of 15                      1.2M
+  days with use                busiest day, 23 Dec
+
+  This session
+  no request yet this session
+
+  By model
+  openai
+  openai/gpt-6.3-astra      425.0k   43%
+  openai/gpt-6.2-sol        129.0k   13%
+  kimi
+  kimi/k3.1-pro             328.0k   34%
+  zai
+  zai/glm-5.4                96.0k   10%
+=== models width 100 ===
+
+  By model                                                            tokens the provider reported
+  model                   share                   tokens  answered  days      in  cached    out
+  openai                  ▪▪▪▪▪▪▪▪▪▪▫▫▫▫▫▫   57%  554.0k        28    14  520.0k  380.0k  34.0k
+    openai/gpt-6.3-astra  ▪▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫   43%  425.0k        20    10  400.0k  300.0k  25.0k
+    openai/gpt-6.2-sol    ▪▪▪▫▫▫▫▫▫▫▫▫▫▫▫▫   13%  129.0k         8     4  120.0k   80.0k   9.0k
+  kimi                    ▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫▫   33%  328.0k        14     6  310.0k       0  18.0k
+    kimi/k3.1-pro         ▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫▫   34%  328.0k        14     6  310.0k       0  18.0k
+  zai                     ▪▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫   10%   96.0k         5     2   90.0k   40.0k   6.0k
+    zai/glm-5.4           ▪▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫   10%   96.0k         5     2   90.0k   40.0k   6.0k
+
+  The record
+  not counted   0 requests whose usage the provider did not report
+  kept in       ~/.local/state/writfold/usage · the day, the model and numbers, and nothing else
+  began         9 Dec 2026 · turn it off with [usage] record = false

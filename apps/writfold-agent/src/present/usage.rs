@@ -2,9 +2,11 @@
 //! the host holds for it and painting it on the alternate screen. Nothing
 //! here asks the engine for anything, so nothing pressed on the screen can
 //! reach an agent.
+mod providers;
+
 use super::{Present, Size, Step};
 use crate::{
-    auth::{OPENAI, USAGE},
+    auth::USAGE,
     cursor::HIDE_CURSOR,
     edge::ScreenKey,
     inline::{self, BEGIN, END, Inline},
@@ -115,6 +117,7 @@ impl Present {
     fn about(&self, scene: &Scene, cells: Cells) -> About {
         let used = (scene.model.as_ref()).unwrap_or(&self.models.used);
         let model = Some(used.id.clone()).filter(|id| !id.is_empty());
+        let session_row = crate::providers::for_model(None, &used.id);
         let sign_in = if self.on_plan() {
             Some(SignIn::Plan {
                 page: USAGE.to_owned(),
@@ -122,16 +125,25 @@ impl Present {
         } else {
             self.keyed.then_some(SignIn::Key)
         };
+        let record =
+            (self.usage.as_ref()).map_or_else(Default::default, |open| open.record.clone());
+        let today_providers = match &record {
+            usage::Record::Read(past) => past.today_providers.clone(),
+            _ => Vec::new(),
+        };
+        let providers = providers::provider_blocks(self, scene, session_row.id);
         About {
-            provider: OPENAI.name,
+            provider: session_row.name,
             window: models::window(&used.id),
             model,
             cut_at: self.cut_at,
             refused: self.on_plan().then(|| refused(scene)).flatten(),
             sign_in,
             codex: self.left(),
+            providers,
+            today_providers,
             unrecorded: self.record.failed(),
-            record: (self.usage.as_ref()).map_or_else(Default::default, |open| open.record.clone()),
+            record,
             cells,
             now: crate::auth::now(),
             zone: self.usage.as_ref().map_or(0, |open| open.zone),
@@ -153,31 +165,37 @@ impl Present {
     pub fn asks_codex(&mut self, codex: crate::usage::codex::Codex) {
         // The status line says times and starts no program to paint.
         crate::usage::day::learn_zone();
-        self.codex = codex;
-        self.codex.wake = self.wake.clone();
+        self.providers.codex = codex;
+        self.providers.codex.wake = self.wake.clone();
     }
 
     /// The account Writfold is signed in to.
     pub fn signed_in_as(&mut self, address: Option<String>) {
-        self.own = address;
+        self.providers.own = address;
     }
 
     /// What asking Codex came to so far: none when it is not asked.
     fn left(&self) -> Option<usage::FromCodex> {
-        let asked = self.on_plan() && self.codex.on();
+        let asked = self.on_plan() && self.providers.codex.on();
         asked.then(|| usage::FromCodex {
-            stated: self.codex.stated(),
-            answer: self.codex.kept().map(|kept| (kept.at, kept.answer)),
-            asking: self.codex.asking(),
-            own: self.own.clone().map(usage::asked::Account),
+            stated: self.providers.codex.stated(),
+            answer: self
+                .providers
+                .codex
+                .kept()
+                .map(|kept| (kept.at, kept.answer)),
+            asking: self.providers.codex.asking(),
+            own: self.providers.own.clone().map(usage::asked::Account),
         })
     }
 
-    /// Ask what is left, on a plan only: an API key spends none.
+    /// Ask what is left, on a plan and on every signed-in provider with a
+    /// quota endpoint.
     pub(super) fn ask_left(&self) {
         if self.on_plan() {
-            self.codex.ask();
+            self.providers.codex.ask();
         }
+        self.providers.quotas.ask_all();
     }
 
     /// `/usage` opens the screen; every other step is the loop's.
@@ -267,8 +285,12 @@ impl Present {
     /// A read of the record that has ended is a reason to paint.
     pub(super) fn hear_record(&mut self) {
         // An answer of Codex's is for the status line too.
-        let answers = self.codex.answers();
-        if std::mem::replace(&mut self.heard_left, answers) != answers {
+        let answers = self.providers.codex.answers();
+        if std::mem::replace(&mut self.providers.heard_left, answers) != answers {
+            self.clock.mark(Cause::Stream);
+        }
+        let q_answers = self.providers.quotas.answers();
+        if std::mem::replace(&mut self.providers.heard_quotas, q_answers) != q_answers {
             self.clock.mark(Cause::Stream);
         }
         if self.usage.as_mut().is_some_and(Open::heard) {
@@ -331,6 +353,22 @@ impl Present {
         let bytes = self.out_overlay_frame(screen, out)?;
         Ok(Some(bytes))
     }
+}
+
+/// Background remaining-quota cache across all signed-in providers (#1124, #1126).
+pub(crate) fn asks_quotas(present: &mut Present, quotas: crate::usage::quotas::Quotas) {
+    crate::usage::day::learn_zone();
+    present.providers.quotas = quotas;
+    present.providers.quotas.wake = present.wake.clone();
+}
+
+/// Tightest Codex standing for the grouped `/model` heading (#1124).
+pub(crate) fn codex_standing(present: &Present, now: u64, zone: i64) -> Option<usage::Standing> {
+    if !present.on_plan() {
+        return None;
+    }
+    let (at, said) = present.providers.codex.stated()?;
+    usage::standing(&said.windows, at, now, zone)
 }
 
 #[cfg(test)]

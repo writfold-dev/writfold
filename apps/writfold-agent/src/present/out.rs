@@ -36,6 +36,7 @@ impl Present {
             reported: self.reported.clone(),
             ..Present::new(fields, self.measure)
         };
+        next.providers.quotas = self.providers.quotas.clone();
         next.reader.restore_recall(recall, pending);
         next.local.full = self.local.full;
         Ok(next)

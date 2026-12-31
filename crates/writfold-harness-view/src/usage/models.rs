@@ -21,6 +21,67 @@ pub(super) fn largest(past: &Past) -> Vec<&ByModel> {
     all
 }
 
+/// Whether the record spans more than one provider (#1126).
+pub(super) fn is_multi_provider(past: &Past) -> bool {
+    let mut seen: Vec<&str> = Vec::new();
+    for m in &past.models {
+        let p = m.provider_key();
+        if !p.is_empty() && !seen.contains(&p) {
+            seen.push(p);
+            if seen.len() > 1 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Group models by provider, ordered by each provider's summed tokens
+/// descending; each group's sum equals the exact sum of its models (#1126).
+pub(super) fn by_provider(past: &Past) -> Vec<(String, ByModel, Vec<&ByModel>)> {
+    let mut by_prov: std::collections::BTreeMap<String, Vec<&ByModel>> =
+        std::collections::BTreeMap::new();
+    for m in &past.models {
+        by_prov
+            .entry(m.provider_key().to_owned())
+            .or_default()
+            .push(m);
+    }
+    let mut groups: Vec<(String, ByModel, Vec<&ByModel>)> = by_prov
+        .into_iter()
+        .map(|(prov, mut models)| {
+            models.sort_by(|a, b| {
+                b.tokens()
+                    .cmp(&a.tokens())
+                    .then(a.full_name().cmp(&b.full_name()))
+            });
+            let mut sum = ByModel {
+                provider: prov.clone(),
+                name: prov.clone(),
+                ..ByModel::default()
+            };
+            for m in &models {
+                sum.requests = sum.requests.saturating_add(m.requests);
+                sum.days = sum.days.saturating_add(m.days);
+                sum.input = sum.input.saturating_add(m.input);
+                sum.cached = sum.cached.saturating_add(m.cached);
+                sum.output = sum.output.saturating_add(m.output);
+            }
+            (prov, sum, models)
+        })
+        .collect();
+    groups.sort_by(|a, b| b.1.tokens().cmp(&a.1.tokens()).then(a.0.cmp(&b.0)));
+    groups
+}
+
+/// Summed usage per provider, guaranteed equal to the sum of its models (#1126).
+pub fn provider_totals(past: &Past) -> Vec<(String, ByModel)> {
+    by_provider(past)
+        .into_iter()
+        .map(|(prov, sum, _)| (prov, sum))
+        .collect()
+}
+
 /// Each model's percentage of their total. The whole percents left over go
 /// to the largest remainders, so that they sum to 100.
 pub(super) fn shares(tokens: &[u64]) -> Vec<u64> {
@@ -83,16 +144,76 @@ fn columns(width: usize) -> Vec<Column> {
     all
 }
 
+/// One row to draw in the Models tab table: either a provider subtotal or a model.
+struct TableRow {
+    label: String,
+    strong: bool,
+    model: ByModel,
+    share: u64,
+}
+
+/// Build the ordered table rows (flat for single-provider, grouped with
+/// per-provider subtotals when more than one provider has usage, #1126).
+fn table_rows(past: &Past) -> (Vec<TableRow>, u64) {
+    if !is_multi_provider(past) {
+        let models = largest(past);
+        let total: u64 = models.iter().map(|m| m.tokens()).sum();
+        let shares = shares(&models.iter().map(|m| m.tokens()).collect::<Vec<_>>());
+        let rows = models
+            .into_iter()
+            .zip(shares)
+            .map(|(m, share)| TableRow {
+                label: crate::decide::escape(&m.name),
+                strong: true,
+                model: m.clone(),
+                share,
+            })
+            .collect();
+        return (rows, total);
+    }
+    let groups = by_provider(past);
+    let total: u64 = groups.iter().map(|(_, sum, _)| sum.tokens()).sum();
+    let prov_shares = shares(
+        &groups
+            .iter()
+            .map(|(_, sum, _)| sum.tokens())
+            .collect::<Vec<_>>(),
+    );
+    let all_models: Vec<&ByModel> = groups
+        .iter()
+        .flat_map(|(_, _, ms)| ms.iter().copied())
+        .collect();
+    let model_shares = shares(&all_models.iter().map(|m| m.tokens()).collect::<Vec<_>>());
+    let mut model_share_iter = model_shares.into_iter();
+    let mut out = Vec::new();
+    for ((prov, sum, models), pshare) in groups.into_iter().zip(prov_shares) {
+        out.push(TableRow {
+            label: crate::decide::escape(&prov),
+            strong: true,
+            model: sum,
+            share: pshare,
+        });
+        for m in models {
+            out.push(TableRow {
+                label: format!("  {}", crate::decide::escape(&m.full_name())),
+                strong: false,
+                model: m.clone(),
+                share: model_share_iter.next().unwrap_or(0),
+            });
+        }
+    }
+    (out, total)
+}
+
 /// The table's rows without the margin, no wider than `room`: days go when
 /// the numbers leave the names no room.
 fn table(past: &Past, room: Room) -> Vec<Line> {
-    let models = largest(past);
-    let shares = shares(&models.iter().map(|m| m.tokens()).collect::<Vec<_>>());
+    let (rows, total) = table_rows(past);
     let meter = if room.width >= WIDE { METER.0 } else { METER.1 };
     let mut columns = columns(room.width);
     let width = |column: &Column| {
-        (models.iter())
-            .map(|m| cells(&(column.of)(m), room.measure))
+        (rows.iter())
+            .map(|r| cells(&(column.of)(&r.model), room.measure))
             .fold(cells(column.head, room.measure), usize::max)
     };
     // The cells of one table's row: no sum below saturates.
@@ -104,8 +225,8 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
     let fixed = meter
         .saturating_add(MARGIN.saturating_mul(3))
         .saturating_add(4);
-    let longest = (models.iter())
-        .map(|m| cells(&crate::decide::escape(&m.name), room.measure))
+    let longest = (rows.iter())
+        .map(|r| cells(&r.label, room.measure))
         .fold(cells("model", room.measure), usize::max)
         .min(NAME);
     while columns.len() > 1
@@ -127,21 +248,23 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
         );
     }
     let mut out = vec![head];
-    for (model, share) in models.iter().zip(shares) {
-        let named = padded(&crate::decide::escape(&model.name), name, room);
-        let mut line = Line::new(Tone::Strong, named);
-        let full = lit(
-            model.tokens(),
-            models.iter().map(|m| m.tokens()).sum(),
-            meter,
-        );
+    for row in &rows {
+        let named = padded(&row.label, name, room);
+        let label_tone = if row.strong {
+            Tone::Strong
+        } else {
+            Tone::Plain
+        };
+        let mut line = Line::new(label_tone, named);
+        let full = lit(row.model.tokens(), total, meter);
         line.push(Tone::Plain, "  ");
         line.push(Tone::Amber, &"▪".repeat(full));
         line.push(Tone::Faint, &"▫".repeat(meter.saturating_sub(full)));
         line.push(Tone::Plain, "  ");
-        line.push(Tone::Strong, &right(&format!("{share}%"), 4, room));
+        let pct_tone = if row.strong { Tone::Strong } else { Tone::Dim };
+        line.push(pct_tone, &right(&format!("{}%", row.share), 4, room));
         for column in &columns {
-            let number = right(&(column.of)(model), width(column), room);
+            let number = right(&(column.of)(&row.model), width(column), room);
             line.push(Tone::Plain, &format!("  {number}"));
         }
         out.push(line);

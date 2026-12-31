@@ -109,7 +109,7 @@ impl Engine {
         if owed.is_none() {
             detail.asks = self.why_asked(call);
             detail.asks.extend(self.web_rows(call));
-            if let Some(row) = self.model_row(call) {
+            if let Some(row) = super::unlisted::model_row(self, call) {
                 detail.does = "start a child on a model on no list".to_owned();
                 detail.asks.push(row);
             }
@@ -128,7 +128,9 @@ impl Engine {
                 repos,
                 own_kept: call.shows.iter().any(|shown| shown.own),
                 keepable: approvals::work::keepable_offer(call, &detail.offered, &detail.work),
+                send_provider: None,
             };
+            super::unlisted::fill_cross_provider_detail(self, call, &mut detail);
             detail.shown = self.already_shown(call);
             self.worked_already(call, &mut detail.instead);
         }
@@ -286,10 +288,7 @@ impl Engine {
             return said.clone().map(|wants| *wants);
         }
         match call.kind {
-            Kind::Spawn => Ok(match self.unlisted(call) {
-                Some(model) => Wants::must(vec![Want::new(Act::Spawn, At::Beyond, vec![model.id])]),
-                None => Wants::one(Act::Spawn),
-            }),
+            Kind::Spawn => Ok(super::unlisted::spawn_wants(self, call)),
             Kind::Mail => Ok(Wants::one(Act::Mail)),
             Kind::Ask => Ok(Wants::one(Act::Ask)),
             Kind::Read if matches!(call.tool.as_str(), "wait" | "stop" | "hand_over") => {
@@ -349,6 +348,9 @@ impl Engine {
         }
         if call.kind == Kind::Shell {
             approvals::command_rules(&self.standings, call, &mut said);
+        }
+        if call.kind == Kind::Spawn {
+            super::unlisted::push_cross_provider_said(self, call, &mut said);
         }
         said
     }

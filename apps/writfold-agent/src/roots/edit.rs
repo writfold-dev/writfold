@@ -348,6 +348,9 @@ pub fn keep_folder(text: &str, tree: &str, path: &str, write: bool) -> Result<St
     }
 }
 
+mod send;
+pub use send::keep_send;
+
 /// Remove `read:<path>` or `work:<path>` from `[[hold]]` with `in = "<tree>"` (#1314).
 pub fn forget_folder(text: &str, tree: &str, path: &str, write: bool) -> Result<String, String> {
     let kind = if write {

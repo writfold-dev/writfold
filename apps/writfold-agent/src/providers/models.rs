@@ -33,9 +33,7 @@ pub struct ModelRow {
     pub efforts: &'static [&'static str],
     pub effort_wire: EffortWire,
     pub images: Takes,
-    #[expect(dead_code, reason = "read by /model provider groups (#1124) and tests")]
     pub tools: bool,
-    #[expect(dead_code, reason = "read by /model provider groups (#1124) and tests")]
     pub cache: bool,
     pub image_tokens: Option<u64>,
 }
@@ -225,11 +223,23 @@ pub fn known(id: &str) -> Known {
     let row = lookup(id);
     Known {
         id: id.to_owned(),
+        provider: row.map_or_else(String::new, |r| r.provider.to_owned()),
         window: row.map(|row| row.window),
         efforts: row.map_or(Efforts::Unknown, |row| Efforts::Takes(row.efforts)),
         images: row.map_or(Takes::Unstated, |row| row.images),
         image_tokens: row.and_then(|row| row.image_tokens),
+        tools: row.is_some_and(|row| row.tools),
+        cache: row.is_some_and(|row| row.cache),
+        note: None,
     }
+}
+
+/// What is known of `id` under `provider` (used by grouped `/model` so even
+/// unlisted provider models carry their group's provider id).
+pub fn known_for(provider: &str, id: &str) -> Known {
+    let mut k = known(id);
+    k.provider = provider.to_owned();
+    k
 }
 
 /// How effort is encoded on the wire for `id`.

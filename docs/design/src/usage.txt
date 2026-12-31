@@ -405,3 +405,53 @@ x   {am:docs    }     4 of 20        18.0k        9.0k (50%)           700
 x   {f:─────────────────────────────────────────────────────────────────}
 x   {dim:reported}          31       261.4k      213.3k (82%)         12.7k
 x {dim:usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back}
+
+## overviewmulti | /usage: several providers | built | Per-provider blocks, full provider/id names, and 60-column layout: #1126.
+When more than one provider is signed in, "What is left" holds one block per signed-in provider (the session's first), each naming who stated the numbers and when; a provider stating nothing shows one line with its page. "By model" and the Models tab name models in full (`provider/id`) and group by provider. At 60 columns every provider keeps its heading and tightest window.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}            {dim:openai/gpt-6.3-astra · Using ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+x
+x   {b:What is left}
+x
+x   {b:OpenAI}      {dim:Using ChatGPT plan · Plus}                 {dim:as Codex answered · 13:58 (undocumented)}
+x     weekly    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
+x     5 hours   {b:74% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱}  {dim:resets today 16:30}
+x
+x   {b:Kimi Code}   {dim:API key}                                              {dim:from response headers · 13:59}
+x     5 hours   {warn:6% left}   {warn:▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets today 15:00}
+x
+x   {b:Z.ai (GLM)}  {dim:API key}
+x     {dim:does not publish remaining quota · https://docs.z.ai/devpack/notice/api-key-management}
+x
+x   {b:Today}       {b:42} {dim:requests answered}  {b:1.2M} {dim:tokens}  {dim:OpenAI 28 · Kimi Code 14}
+x
+x   {b:By model}                                                         {dim:tokens the provider reported}
+x   {dim:model}                   {dim:share}                   {dim:tokens}  {dim:answered}  {dim:days}      {dim:in}  {dim:cached}    {dim:out}
+x   {b:openai}                  {am:▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}   57%  554.0k        28    14  520.0k  380.0k  34.0k
+x     openai/gpt-6.3-astra  {am:▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱}   43%  425.0k        20    10  400.0k  300.0k  25.0k
+x     openai/gpt-6.2-sol    {am:▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱}   13%  129.0k         8     4  120.0k   80.0k   9.0k
+x   {b:kimi}                    {am:▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱}   33%  328.0k        14     6  310.0k       0  18.0k
+x     kimi/k3.1-pro         {am:▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱}   34%  328.0k        14     6  310.0k       0  18.0k
+x   {b:zai}                     {am:▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱}   10%   96.0k         5     2   90.0k   40.0k   6.0k
+x     zai/glm-5.4           {am:▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱}   10%   96.0k         5     2   90.0k   40.0k   6.0k
+x {dim:usage · overview · ← → tab · ↑↓ scroll · r asks again · esc or q back}
+
+~ at sixty columns
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}
+x {f:────────────────────────────────────────────────────────────}
+x
+x   {b:What is left}
+x
+x   {b:OpenAI}      {dim:Using ChatGPT plan · Plus}      {dim:Codex · 13:58}
+x     weekly    {b:38% left}  {am:▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱}  {dim:Sat 26 Dec 14:00}
+x     5 hours   {b:74% left}  {am:▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱}  {dim:today 16:30}
+x
+x   {b:Kimi Code}   {dim:API key}        {dim:from response headers · 13:59}
+x     5 hours   {warn:6% left}   {warn:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:today 15:00}
+x
+x   {b:Z.ai (GLM)}  {dim:API key}
+x     {dim:does not publish remaining quota ·}
+x     {dim:https://docs.z.ai/devpack/notice/api-key-management}
+x
+x   {b:Today}       {b:42} {dim:requests answered}  {b:1.2M} {dim:tokens}
+x {dim:usage · overview · ← → tab · r asks again · esc or q back}

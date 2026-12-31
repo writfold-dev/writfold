@@ -88,10 +88,37 @@ fn scope_row(ask: &AskRow) -> &'static str {
     }
 }
 
+fn send_provider_facts(
+    sp: &writfold_harness::detail::SendProvider,
+    detail: &Detail,
+) -> Vec<(&'static str, Tone, String)> {
+    let mut out = vec![
+        ("MODEL", Tone::Plain, sp.model.clone()),
+        (
+            "RECEIVES",
+            Tone::Plain,
+            format!(
+                "{} would receive what this child reads: files of this project, command output, its task.",
+                sp.name
+            ),
+        ),
+    ];
+    if let Some(why) = &detail.why {
+        out.push(("WHY", Tone::Plain, format!("\"{why}\" · the agent's words")));
+    }
+    if !detail.without.is_empty() {
+        out.push(("WITHOUT", Tone::Plain, detail.without.clone()));
+    }
+    out
+}
+
 fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     let detail = &ask.detail;
     if detail.network {
         return network_facts(detail);
+    }
+    if let Some(sp) = ask.send_provider() {
+        return send_provider_facts(sp, detail);
     }
     let mut out = Vec::new();
     let mut put = |name, tone, text: &str| {

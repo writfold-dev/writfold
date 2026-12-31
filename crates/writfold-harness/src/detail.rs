@@ -54,8 +54,30 @@ pub struct Detail {
     pub exact: bool,
 }
 
-/// Extra facts about folders offered in a permission box (#1293, #1314).
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+impl Detail {
+    /// First-use cross-provider consent metadata when a child would run on
+    /// another provider than the session's (#1125).
+    pub fn send_provider(&self) -> Option<&SendProvider> {
+        self.work_meta.send_provider.as_ref()
+    }
+}
+
+/// First-use consent metadata when a child would run on another provider (#1125).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct SendProvider {
+    /// Provider id (e.g. `kimi`).
+    pub id: String,
+    /// Provider display name (e.g. `Kimi Code`).
+    pub name: String,
+    /// Full model name (`provider/id`) and optional effort.
+    pub model: String,
+    /// Child agent name.
+    pub child: String,
+}
+
+/// Extra facts about folders offered in a permission box (#1293, #1314) and
+/// cross-provider child consent (#1125).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WorkMeta {
     /// The repositories inside offered work folders.
     pub repos: u32,
@@ -63,6 +85,8 @@ pub struct WorkMeta {
     pub own_kept: bool,
     /// At least one offered read or work folder may be kept across sessions (#1314).
     pub keepable: bool,
+    /// Cross-provider child consent metadata (#1125).
+    pub send_provider: Option<SendProvider>,
 }
 
 /// A commit as the box shows it, beside its message.

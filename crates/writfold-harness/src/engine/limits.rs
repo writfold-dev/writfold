@@ -5,7 +5,7 @@ use crate::profile::all_acts;
 use writfold_core::native::budget;
 
 /// What each spawn is given and allowed.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Limits {
     pub root_fuel: u64,
     /// The one the session was made with: what a setup that names none
@@ -17,6 +17,8 @@ pub(crate) struct Limits {
     /// automatic mid-turn cuts off.
     pub compact: (u64, u64),
     pub given_compact: (u64, u64),
+    /// Providers explicitly approved for this session (#1124, #1125).
+    pub allowed_providers: Vec<String>,
 }
 
 impl Default for Limits {
@@ -28,6 +30,7 @@ impl Default for Limits {
             live: budget::DEFAULT_LIVE,
             compact: (0, 0),
             given_compact: (0, 0),
+            allowed_providers: Vec::new(),
         }
     }
 }
@@ -49,6 +52,7 @@ impl Engine {
                 live,
                 compact: (0, 0),
                 given_compact: (0, 0),
+                allowed_providers: Vec::new(),
             },
             ..Engine::default()
         };

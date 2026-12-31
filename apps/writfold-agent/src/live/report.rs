@@ -72,6 +72,8 @@ pub(super) fn facts(
             folder: at.cwd.display().to_string(),
             run: at.run.clone(),
             home_cmd: None,
+            providers: Vec::new(),
+            provider_lines: Vec::new(),
         },
         kb: instructions::shown(&at.kb, home.as_deref()),
         turn: format!("{requests} model requests, children's included · {from}"),
@@ -172,6 +174,7 @@ impl StatusLoader {
         let own = present.reported.of(&model.id);
         let show_account = present.how.account;
         let forgotten = present.forgotten;
+        let allowed_providers = present.providers.allowed_providers.clone();
         let source = source.clone();
         let at = at.clone();
         let roots = facts.roots.clone();
@@ -184,7 +187,7 @@ impl StatusLoader {
                 &at,
                 &roots,
                 base,
-                (model, effort_from, own, home_cmd),
+                (model, effort_from, own, home_cmd, allowed_providers),
             );
             #[expect(
                 clippy::let_underscore_must_use,
@@ -213,11 +216,12 @@ fn gather_status(
     at: &Where,
     roots: &crate::roots::Shared,
     base: Stands,
-    (model, effort_from, own, home_cmd): (
+    (model, effort_from, own, home_cmd, allowed_providers): (
         ModelChoice,
         Option<String>,
         Option<writfold_harness_view::models::Own>,
         Option<String>,
+        Vec<String>,
     ),
 ) -> Stands {
     let line = source.status_with(show_account);
@@ -227,12 +231,23 @@ fn gather_status(
     let signed_in = signed_in
         .strip_prefix("signed in with ")
         .unwrap_or(signed_in);
+    let provider_lines: Vec<String> = crate::providers::PROVIDERS
+        .iter()
+        .map(|row| source.of(*row).status_with(show_account))
+        .collect();
+    let session_prov = crate::providers::for_model(None, &model.id).id;
+    let providers = base
+        .standings
+        .rules
+        .allowed_providers(session_prov, &allowed_providers);
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
     let bound = roots.now().bind;
     let mut place = base.place.clone();
     place.home_cmd = home_cmd;
+    place.providers = providers;
+    place.provider_lines = provider_lines;
     Stands {
         roots: bound.len(),
         shown: bound

@@ -100,10 +100,13 @@ impl Engine {
             self.remember_branch(&open.call, out);
             self.remember(&open.call, words, out);
         }
+        if answer != Answer::Refuse && !once {
+            super::unlisted::allow_spawn_provider(self, &open.call);
+        }
         if folders && answer != Answer::Refuse && !once {
             self.keep_work(&open.call, out);
             self.keep(&open.call, out);
-            self.list_model(&open.call);
+            super::unlisted::list_model(self, &open.call);
         }
         self.left_standing((open.agent, pos), before);
     }

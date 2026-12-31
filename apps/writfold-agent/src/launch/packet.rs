@@ -38,3 +38,27 @@ pub(super) fn print_packet(root: PathBuf, run: String) -> io::Result<u8> {
     io::stdout().lock().write_all(text.as_bytes())?;
     Ok(exit)
 }
+
+/// Without an operator (`--prompt`), refuse sending to a provider outside the
+/// allowed set, naming the allowed providers (#1124).
+pub(super) fn check_absent_provider(
+    provider_row: crate::providers::Provider,
+    loaded: &crate::standings::Settings,
+) -> io::Result<()> {
+    let default_prov = crate::providers::OPENAI.id;
+    let goes = loaded
+        .standings
+        .rules
+        .provider_goes(provider_row.id, default_prov, &[], false);
+    if goes != writfold_harness::standings::ProviderGoes::Send {
+        let allowed = loaded.standings.rules.allowed_providers(default_prov, &[]);
+        return Err(io::Error::other(crate::absent::Refused(format!(
+            "sending this project to {} ({}) is not allowed without a person at the terminal · allowed providers: {} · add [hold] send:{} to your harness.toml",
+            provider_row.name,
+            provider_row.id,
+            allowed.join(", "),
+            provider_row.id,
+        ))));
+    }
+    Ok(())
+}

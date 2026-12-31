@@ -73,9 +73,12 @@ pub const DEFAULT_MODEL: &str = "gpt-6.3-astra";
 /// What the assembled request named. Choosing another model changes the
 /// next request, not a reply still out or waiting beside a running tool.
 pub(super) struct Sent {
+    pub(super) provider: String,
     pub(super) model: String,
     pub(super) bare: bool,
     pub(super) plan: bool,
+    pub(super) wire: providers::Wire,
+    pub(super) keeps: bool,
     pub(super) owner: Option<sha2::Sha256>,
     pub(super) prepared: pictures::Prepared,
     pub(super) last_fault: (Option<writfold_core::native::picture::Fault>, Option<u16>),
@@ -87,8 +90,8 @@ pub struct OpenAi {
     pub model: String,
     /// How hard the model is asked to think; none leaves it to the model.
     pub effort: Option<String>,
-    /// What each running child's requests name instead (`chosen`).
-    pub(super) children: std::collections::BTreeMap<AgentId, ModelChoice>,
+    /// Multi-provider and per-child routing state (`chosen`, #1124, #1125).
+    routing: chosen::Routing,
     pub(super) history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
@@ -155,11 +158,15 @@ impl OpenAi {
         signed_in: bool,
     ) -> Result<Self, String> {
         let ModelChoice { id, effort } = choice;
+        let main_provider = providers::for_model(Some(source.provider().id), &id)
+            .id
+            .to_owned();
         let model = providers::wire(&id);
         if tape.replaying() {
             let key = Held::at(Secret::new("replay".to_owned())?, &[]);
             let endpoint = Endpoint::with("replay".to_owned(), key);
             let mut made = Self::new(endpoint, model);
+            made.routing.main_provider = main_provider;
             made.tape = tape;
             made.effort = effort;
             return Ok(made);
@@ -171,29 +178,11 @@ impl OpenAi {
         };
         let endpoint = endpoint::resolve_source(&source, key)?;
         let mut made = Self::new(endpoint, model);
+        made.routing.main_provider = main_provider;
         made.tape = tape;
         made.effort = effort;
         made.source = Some(source);
         Ok(made)
-    }
-
-    /// The key of the next request, from where it is kept: a sign-in made
-    /// since the last one is used, one about to end is renewed.
-    fn rekey(&mut self) -> Result<(), String> {
-        let Some(source) = &self.source else {
-            return Ok(());
-        };
-        let provider = source.provider();
-        let secret = source.resolve()?;
-        self.endpoint.key = Held::of(provider, secret, self.plan, Some(&self.endpoint.base));
-        // A ChatGPT token is for OpenAI's API and is sent nowhere else.
-        if self.plan && !self.endpoint.key.reaches(&self.endpoint.base) {
-            return Err(format!(
-                "a ChatGPT sign-in works only with {}: unset {}, or use an API key",
-                provider.base, provider.base_var
-            ));
-        }
-        Ok(())
     }
 
     pub fn new(endpoint: Endpoint, model: String) -> Self {
@@ -203,7 +192,7 @@ impl OpenAi {
             endpoint,
             model,
             effort: None,
-            children: std::collections::BTreeMap::new(),
+            routing: chosen::Routing::new(),
             history: history::History::default(),
             brief: None,
             child_brief: None,
@@ -253,42 +242,6 @@ impl OpenAi {
             .tape
             .planned()
             .unwrap_or_else(|| self.source.as_ref().is_some_and(crate::auth::Source::plan));
-    }
-
-    /// The model and route a reply belongs to. Summaries are synchronous.
-    fn responding(&self, agent: AgentId) -> (&str, bool) {
-        match self.sent.get(&agent) {
-            Some(sent) => (&sent.model, sent.plan),
-            None => (self.named(agent).0, self.plan),
-        }
-    }
-
-    /// A plan offers some models and not others: say which, when a request
-    /// failed over its model.
-    fn over_model(&self, agent: AgentId, why: &str) -> Option<String> {
-        let (model, plan) = self.responding(agent);
-        if !plan || self.tape.replaying() || !why.contains("model") {
-            return None;
-        }
-        let offered = plan::offered(&self.endpoint.catalog().ok()?);
-        (!offered.is_empty() && !offered.iter().any(|one| one == model)).then(|| {
-            let next = match agent {
-                AgentId::MAIN => ": choose one with /model",
-                _ => "",
-            };
-            format!("{why}; your plan offers {}{next}", offered.join(", "))
-        })
-    }
-
-    fn failed(&self, agent: AgentId, text: String, why: &str) -> Vec<ModelStep> {
-        let more = self.over_model(agent, why);
-        let why = more.as_deref().unwrap_or(why);
-        let mut steps = Vec::new();
-        if !text.is_empty() {
-            steps.push(ModelStep::Text(text));
-        }
-        steps.push(ModelStep::Failed(self.endpoint.key.secret().scrub(why)));
-        steps
     }
 }
 
@@ -345,8 +298,15 @@ impl Model for OpenAi {
     }
 
     fn choice(&self) -> Option<ModelChoice> {
+        let id = if self.routing.main_provider == providers::OPENAI.id
+            || self.routing.main_provider.is_empty()
+        {
+            self.model.clone()
+        } else {
+            format!("{}/{}", self.routing.main_provider, self.model)
+        };
         Some(ModelChoice {
-            id: self.model.clone(),
+            id,
             effort: self.effort.clone(),
         })
     }
@@ -423,25 +383,33 @@ impl Model for OpenAi {
             let steps = self.failed(agent, String::new(), &why);
             return Flight::Here(steps);
         }
-        if let Err(why) = self.rekey() {
-            if let Some(sent) = self.sent.remove(&agent) {
-                let mut pics = self.history.pictures_mut(agent);
-                let _ = pictures::settle_failed(
-                    agent,
-                    &sent.prepared,
-                    writfold_core::native::picture::Fault::Unsent,
-                    None,
-                    &mut pics,
-                    &self.pictures,
-                );
+        let (endpoint, plan) = match self.endpoint_for(agent) {
+            Ok(resolved) => resolved,
+            Err(why) => {
+                if let Some(sent) = self.sent.remove(&agent) {
+                    let mut pics = self.history.pictures_mut(agent);
+                    let _ = pictures::settle_failed(
+                        agent,
+                        &sent.prepared,
+                        writfold_core::native::picture::Fault::Unsent,
+                        None,
+                        &mut pics,
+                        &self.pictures,
+                    );
+                }
+                let steps = self.failed(agent, String::new(), &why);
+                return Flight::Here(steps);
             }
-            let steps = self.failed(agent, String::new(), &why);
-            return Flight::Here(steps);
+        };
+        if let Some(sent) = self.sent.get_mut(&agent) {
+            sent.plan = plan;
+            sent.wire = endpoint.wire;
+            sent.keeps = endpoint.keeps;
         }
-        let mut tap = live::Tap::new(self.live.clone(), agent, self.endpoint.wire);
+        let mut tap = live::Tap::new(self.live.clone(), agent, endpoint.wire);
         let flag = self.cancels.flag(agent);
         let wake = self.cancels.notify(agent);
-        let (endpoint, tape) = (self.endpoint.clone(), self.tape.clone());
+        let tape = self.tape.clone();
         Flight::Away(Box::new(move || {
             let got = transport::check_cancel(&flag)
                 .map_err(transport::Lost::from)
@@ -463,7 +431,8 @@ impl Model for OpenAi {
         let Ok(got) = got else {
             return Some(Vec::new());
         };
-        let Ok(reply) = reply::parse(got, self.endpoint.wire, self.endpoint.keeps).result else {
+        let (protocol, keeps) = self.wire_for(agent);
+        let Ok(reply) = reply::parse(got, protocol, keeps).result else {
             return Some(Vec::new());
         };
         // A malformed response fails as a whole and runs no calls.

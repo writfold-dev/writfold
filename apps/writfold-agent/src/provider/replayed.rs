@@ -77,7 +77,7 @@ pub fn calls(items: &[String], count: usize) -> Option<Vec<(String, String, Stri
 
 /// Who made `items`: a digest over them and `owner`, so no two marks of one
 /// account are alike and none says which account it is.
-fn mark(owner: &Sha256, items: &[String]) -> String {
+pub(super) fn mark(owner: &Sha256, items: &[String]) -> String {
     let mut hash = owner.clone();
     for part in items {
         hash.update(part.len().to_le_bytes());
@@ -106,14 +106,36 @@ impl OpenAi {
     /// The provider, the route, the model and the account a request is for.
     /// None when no one is signed in, and then no request is sent either.
     fn owner(&self, agent: AgentId) -> Option<String> {
+        let prov = self.provider_of(agent);
         let (model, _) = self.named(agent);
         if self.tape.replaying() {
-            return Some(format!("replay\n{model}"));
+            return Some(format!("replay\n{prov}\n{model}"));
         }
-        let account = match &self.source {
-            Some(source) => source.account()?,
-            None => self.endpoint.key.secret().reveal().to_owned(),
-        };
+        if let Some(ep) = self.routing.extra_endpoints.get(prov) {
+            return Some(format!(
+                "{}\nkey\n{model}\n{}",
+                ep.base,
+                ep.key.secret().reveal()
+            ));
+        }
+        if let Some(source) = &self.source {
+            if prov == source.provider().id {
+                let account = source.account()?;
+                let route = if self.plan { "plan" } else { "key" };
+                return Some(format!(
+                    "{}\n{route}\n{model}\n{account}",
+                    self.endpoint.base
+                ));
+            }
+            let row = crate::providers::by_id(prov).unwrap_or(*source.provider());
+            let target = source.of(row);
+            let account = target.account()?;
+            let route = if target.plan() { "plan" } else { "key" };
+            let base = target.base();
+            let base = base.trim_end_matches('/');
+            return Some(format!("{base}\n{route}\n{model}\n{account}"));
+        }
+        let account = self.endpoint.key.secret().reveal().to_owned();
         let route = if self.plan { "plan" } else { "key" };
         Some(format!(
             "{}\n{route}\n{model}\n{account}",
@@ -121,8 +143,20 @@ impl OpenAi {
         ))
     }
 
-    /// Before a request: items that someone else made are not sent to this
-    /// one. Save the same hash prefix for marking its reply.
+    /// Hash of `agent`'s current owner identity, for filtering kept items
+    /// non-destructively so switching back to a provider restores its items (#1124).
+    pub(super) fn owner_hash(&self, agent: AgentId) -> Option<Sha256> {
+        let account = self.owner(agent)?;
+        Some(
+            Sha256::new()
+                .chain_update(account.len().to_le_bytes())
+                .chain_update(account.as_bytes()),
+        )
+    }
+
+    /// Before a request: items that someone else made are NOT sent to this
+    /// provider/model, while remaining in history so a switch back restores
+    /// them byte-equally (#1124). Save the hash prefix for marking its reply.
     pub(super) fn drop_foreign(&mut self, agent: AgentId) -> Option<Sha256> {
         let account = self.owner(agent)?;
         let owner = Sha256::new()
@@ -130,8 +164,14 @@ impl OpenAi {
             .chain_update(account.as_bytes());
         let count = self
             .history
-            .drop_kept(agent, |kept| kept.mark != mark(&owner, &kept.items));
-        if count > 0 {
+            .foreign_kept_count(agent, |kept| kept.mark != mark(&owner, &kept.items));
+        let owner_changed = self
+            .routing
+            .last_owner
+            .get(&agent)
+            .is_none_or(|prev| prev != &account);
+        self.routing.last_owner.insert(agent, account);
+        if count > 0 && owner_changed {
             self.told.insert(
                 agent,
                 format!("cache break: {count} output items another account or model made are not sent again"),

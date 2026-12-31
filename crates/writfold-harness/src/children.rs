@@ -47,6 +47,9 @@ pub struct Told {
     /// The providers' ids (#1119): a name is `provider/id` among them. A
     /// journal from before has none, and its names are left as they are.
     pub providers: Vec<String>,
+    /// Optional `(id, display_name)` table so approval boxes name providers
+    /// without hardcoding any provider name in the engine or view (#1125).
+    pub provider_names: Vec<(String, String)>,
 }
 
 /// What a `spawn` call or a profile names.
@@ -159,6 +162,19 @@ impl Told {
     pub fn provider(&self, session: &ModelChoice) -> String {
         let first = self.providers.first().map_or("", String::as_str);
         crate::names::read(&session.id, &self.providers, first).0
+    }
+
+    /// The provider of `name`, while `session` is the session's choice.
+    pub fn provider_of(&self, session: &ModelChoice, name: &str) -> String {
+        crate::names::read(name, &self.providers, &self.provider(session)).0
+    }
+
+    /// Display name for a provider id, falling back to the id itself.
+    pub fn provider_display(&self, id: &str) -> String {
+        self.provider_names
+            .iter()
+            .find(|(pid, _)| pid.eq_ignore_ascii_case(id))
+            .map_or_else(|| id.to_owned(), |(_, name)| name.clone())
     }
 
     /// `name` in full, while `session` is the session's choice.
@@ -323,13 +339,31 @@ impl Told {
         if offered.is_empty() {
             return None;
         }
-        let mut rows = vec![format!(
-            "== MODELS A CHILD MAY RUN ON (`spawn` with `model` and `effort`; omit both for yours, {}) ==",
+        let session_prov = self.provider(&self.session);
+        let multi_provider = offered
+            .iter()
+            .any(|(id, _, _)| self.provider_of(&self.session, id) != session_prov);
+        let session_label = if multi_provider {
+            self.full(&self.session, &self.session.id)
+        } else {
             self.shown(&self.session, &self.session.id)
+        };
+        let mut rows = vec![format!(
+            "== MODELS A CHILD MAY RUN ON (`spawn` with `model` and `effort`; omit both for yours, {session_label}) =="
         )];
         rows.extend(offered.iter().take(MOST).map(|(id, efforts, note)| {
+            let shown_id = if multi_provider {
+                self.full(&self.session, id)
+            } else {
+                id.clone()
+            };
             let note = note.as_ref().map(|note| format!(": {note}"));
-            format!("- {id} (efforts {efforts}){}", note.unwrap_or_default())
+            let effort_text = if efforts.is_empty() {
+                "no effort".to_owned()
+            } else {
+                format!("efforts {efforts}")
+            };
+            format!("- {shown_id} ({effort_text}){}", note.unwrap_or_default())
         }));
         let more = offered.len().saturating_sub(MOST);
         if more > 0 {

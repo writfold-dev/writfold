@@ -245,6 +245,19 @@ impl History {
         });
     }
 
+    /// Count kept items matching `foreign` without removing them (so a
+    /// switch back to the original provider restores its items, #1124).
+    pub fn foreign_kept_count(&self, agent: AgentId, foreign: impl Fn(&Kept) -> bool) -> usize {
+        let Some(one) = self.agents.get(&agent) else {
+            return 0;
+        };
+        one.kept
+            .iter()
+            .filter(|kept| foreign(kept))
+            .map(|kept| kept.items.len())
+            .sum()
+    }
+
     /// Stop sending the items of each response `gone` picks: how many
     /// items that was. What they said and called stays, in our own form.
     pub fn drop_kept(&mut self, agent: AgentId, gone: impl Fn(&Kept) -> bool) -> usize {
@@ -283,15 +296,17 @@ impl History {
     /// The conversation as it is sent (picture-free default for tests).
     #[cfg(test)]
     pub fn wire(&self, agent: AgentId) -> Vec<Value> {
-        self.wire_with(agent, Takes::Unstated, &BTreeMap::new())
+        self.wire_with_owner(agent, Takes::Unstated, &BTreeMap::new(), None)
     }
 
-    /// The conversation as it is sent.
-    pub fn wire_with(
+    /// The conversation as it is sent, emitting kept output items ONLY when
+    /// they match `owner` and are Responses-wire items (#1124).
+    pub fn wire_with_owner(
         &self,
         agent: AgentId,
         takes: Takes,
         bytes: &BTreeMap<String, Vec<u8>>,
+        owner: Option<&sha2::Sha256>,
     ) -> Vec<Value> {
         let Some(one) = self.agents.get(&agent) else {
             return Vec::new();
@@ -299,11 +314,11 @@ impl History {
         let mut wire = Vec::with_capacity(one.items.len());
         let mut at = 0;
         while let Some(item) = one.items.get(at) {
-            match one
-                .kept
-                .iter()
-                .find(|kept| kept.at == at && !replayed::is_chat(&kept.items))
-            {
+            match one.kept.iter().find(|kept| {
+                kept.at == at
+                    && !replayed::is_chat(&kept.items)
+                    && owner.is_none_or(|o| kept.mark == replayed::mark(o, &kept.items))
+            }) {
                 Some(kept) => {
                     wire.extend(kept.wire());
                     at += kept.covers;

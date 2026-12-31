@@ -281,6 +281,7 @@ fn a_name_is_full_to_the_adapter_and_bare_on_screen() {
         ("acme/large", "acme/large", "acme/large"),
     ] {
         let mut engine = started();
+        engine.allow_provider("acme");
         engine.step(Event::Children(Box::new(told.clone())));
         let args = format!(r#"{{"task":"look","model":"{named}"}}"#);
         let (said, kids, used) = spawn(&mut engine, &args);
@@ -337,3 +338,6 @@ fn a_child_takes_the_effort_set_before_its_start_and_a_running_one_keeps_its_own
     let changed = engine.step(Event::Model(at("high")));
     assert_eq!(used(&changed), [(AgentId::MAIN, Some("high".to_owned()))]);
 }
+
+#[path = "models/providers.rs"]
+mod providers;

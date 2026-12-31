@@ -9,6 +9,7 @@ fn models() -> Models {
     };
     Models {
         header: "models".into(),
+        groups: Vec::new(),
         whole: false,
         allowed: Vec::new(),
         removed: Vec::new(),

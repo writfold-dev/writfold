@@ -238,6 +238,8 @@ pub(super) fn usage() -> (Scene, UsageAbout) {
         zone: 0,
         key_page: None,
         codex: None,
+        providers: Vec::new(),
+        today_providers: Vec::new(),
     };
     (scene, about)
 }

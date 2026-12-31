@@ -1,0 +1,34 @@
+=== width 100 ===
+  models · enter uses it from the next request · esc closes
+  OpenAI       ChatGPT plan                                                        weekly 38% left
+▸ ● gpt-6.3-astra  1.05M  low  medium  [high]  xhigh  max                                   in use
+    gpt-6.2-sol    1.05M  low–max     images · tools · cache
+  Kimi Code    API key                                                                5 h 74% left
+    k3.1-pro        256k  low–high    images · tools                                      children
+    k3.2-flash      256k  ·           tools
+  Z.ai (GLM)   API key                                                            left: not stated
+    glm-5.4         128k  none–high   images · tools · cache
+  Other Cloud  not signed in                                                    enter opens /login
+=== width 80 ===
+  models · enter uses it from the next request · esc closes
+  OpenAI       ChatGPT plan                                    weekly 38% left
+▸ ● gpt-6.3-astra  1.05M  low  medium  [high]  xhigh  max               in use
+    gpt-6.2-sol    1.05M  low–max
+  Kimi Code    API key                                            5 h 74% left
+    k3.1-pro        256k  low–high                                    children
+    k3.2-flash      256k  ·
+  Z.ai (GLM)   API key                                        left: not stated
+    glm-5.4         128k  none–high
+  Other Cloud  not signed in                                enter opens /login
+=== width 60 ===
+  models · enter uses it · esc closes
+  OpenAI       ChatGPT plan                weekly 38% left
+▸ ● gpt-6.3-astra                                   in use
+    low  medium  [high]  xhigh  max
+    gpt-6.2-sol    low–max
+  Kimi Code    API key                        5 h 74% left
+    k3.1-pro       low–high                       children
+    k3.2-flash     ·
+  Z.ai (GLM)   API key                    left: not stated
+    glm-5.4        none–high
+  Other Cloud  not signed in            enter opens /login

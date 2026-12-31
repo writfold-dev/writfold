@@ -109,6 +109,8 @@ pub struct AgentRow {
     /// When it was first seen and when its turn ended, by the edge's clock.
     pub began: Option<u64>,
     pub stopped: Option<u64>,
+    /// Newest statement of limits from this agent's responses (#1126).
+    pub limits: Option<(u64, writfold_harness::event::Stated)>,
 }
 
 /// Start-time metadata used by the session-start card and model-change rows (#984).

@@ -153,6 +153,17 @@ pub struct Rules {
     pub kept: Vec<KeptEntry>,
 }
 
+/// Whether content of this project may be sent to a provider (#1118, #1124, #1125).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProviderGoes {
+    /// Allowed: session's own provider, approved this session, or held via `[hold] send:PROVIDER`.
+    Send,
+    /// Not yet allowed here, and an operator is present to ask.
+    Ask,
+    /// Refused: no operator, or denied by `[never]` / `[only]`.
+    Refuse,
+}
+
 impl Rules {
     /// Decide a host name (`host:<hostname>`) against the declared host rules.
     pub fn host_decision(&self, host: &str) -> Decision {
@@ -194,6 +205,60 @@ impl Rules {
             return Decision::Pass;
         }
         Decision::Ask
+    }
+
+    /// Whether project content may go to `to`, given `session`'s provider,
+    /// `session_allowed` (providers approved for this session or chosen via `/model`),
+    /// and whether an `operator` is present (#1118, #1124, #1125).
+    pub fn provider_goes(
+        &self,
+        to: &str,
+        session: &str,
+        session_allowed: &[String],
+        operator: bool,
+    ) -> ProviderGoes {
+        if to.is_empty() {
+            return ProviderGoes::Send;
+        }
+        match self.send_decision(to) {
+            Decision::Deny => ProviderGoes::Refuse,
+            Decision::Pass => ProviderGoes::Send,
+            Decision::Ask => {
+                if to.eq_ignore_ascii_case(session)
+                    || session_allowed
+                        .iter()
+                        .any(|one| one.eq_ignore_ascii_case(to))
+                {
+                    ProviderGoes::Send
+                } else if operator {
+                    ProviderGoes::Ask
+                } else {
+                    ProviderGoes::Refuse
+                }
+            }
+        }
+    }
+
+    /// The providers this project's content may go to right now, deduplicated.
+    pub fn allowed_providers(&self, session: &str, session_allowed: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        let mut push = |p: &str| {
+            let lower = p.to_ascii_lowercase();
+            if !lower.is_empty()
+                && self.send_decision(&lower) != Decision::Deny
+                && !out.contains(&lower)
+            {
+                out.push(lower);
+            }
+        };
+        push(session);
+        for p in session_allowed {
+            push(p);
+        }
+        for p in &self.held_send {
+            push(p);
+        }
+        out
     }
 
     /// Find the deciding statement source (file + line + table + scope) for

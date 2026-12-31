@@ -38,6 +38,7 @@ impl Sums {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Model {
+    pub provider: String,
     pub sums: Sums,
     pub days: BTreeSet<String>,
 }
@@ -46,6 +47,8 @@ pub struct Model {
 pub struct Read {
     /// The days of the last 52 weeks that have a response.
     pub days: BTreeMap<String, Sums>,
+    /// Today's request counts per provider (#1126).
+    pub today_providers: BTreeMap<String, u64>,
     /// Every model of the whole record.
     pub models: BTreeMap<String, Model>,
     /// The first day recorded.
@@ -63,14 +66,32 @@ fn since(today: &str) -> Option<String> {
 }
 
 impl Read {
-    fn count(&mut self, line: &Line, since: &str) {
+    fn count(&mut self, line: &Line, since: &str, today: &str) {
         if self.first.as_ref().is_none_or(|first| line.day < *first) {
             self.first = Some(line.day.clone());
         }
         if *line.day >= *since {
             self.days.entry(line.day.clone()).or_default().add(line);
         }
-        let model = self.models.entry(line.model.clone()).or_default();
+        if line.day == today {
+            let entry = self
+                .today_providers
+                .entry(line.provider.clone())
+                .or_default();
+            *entry = entry.saturating_add(line.requests());
+        }
+        let key = if line.provider.is_empty()
+            || line.provider == crate::auth::OPENAI.id
+            || line.model.starts_with(&format!("{}/", line.provider))
+        {
+            line.model.clone()
+        } else {
+            format!("{}/{}", line.provider, line.model)
+        };
+        let model = self.models.entry(key).or_default();
+        if model.provider.is_empty() {
+            model.provider.clone_from(&line.provider);
+        }
         model.sums.add(line);
         model.days.insert(line.day.clone());
         let said = (line.stated.as_ref())
@@ -97,7 +118,7 @@ pub fn read(dir: &Path, today: &str) -> io::Result<Read> {
             continue;
         };
         read.torn = read.torn.saturating_add(cut);
-        all.iter().for_each(|line| read.count(line, &since));
+        all.iter().for_each(|line| read.count(line, &since, today));
     }
     Ok(read)
 }

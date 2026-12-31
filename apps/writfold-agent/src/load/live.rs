@@ -272,6 +272,7 @@ fn drive(
                 | Step::Report(_)
                 | Step::Offer(_)
                 | Step::Opened(_)
+                | Step::SendProvider(_)
                 | Step::Goal(_)
                 | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),

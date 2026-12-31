@@ -20,6 +20,7 @@ pub(super) struct Asking {
     nth: u64,
     pub goal: Opened,
     pub open: Opened,
+    pub send: Opened,
     pub offer: Opened,
     pub review: Opened,
     boxes: u64,
@@ -118,6 +119,9 @@ impl Present {
         if self.opening(scene) {
             return asked(self.ask.open);
         }
+        if super::open::sending_provider(self, scene) {
+            return asked(self.ask.send);
+        }
         if self.offering(scene) {
             return asked(self.ask.offer);
         }
@@ -194,6 +198,8 @@ impl Present {
             self.goal_box_key(&key)
         } else if self.opening(scene) {
             self.open_box_key(&key)
+        } else if super::open::sending_provider(self, scene) {
+            super::open::send_box_key(self, &key)
         } else if self.offering(scene) {
             super::offer::offer_key(self, &key)
         } else if self.reviewing(scene) {
@@ -246,6 +252,7 @@ impl Present {
         };
         let painted = (self.paint_goal_box(room, holds))
             .or_else(|| self.paint_open_box(room, holds))
+            .or_else(|| super::open::paint_send_box(self, room, holds))
             .or_else(|| self.paint_offer((room, size), holds))
             .or_else(|| self.paint_review((room, size), holds));
         match painted {

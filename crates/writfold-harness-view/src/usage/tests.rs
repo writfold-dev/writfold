@@ -107,6 +107,7 @@ fn past(dice: &mut Dice) -> Past {
     let many = usize::try_from(dice.roll(4)).unwrap_or(0);
     let models = (names.iter().take(many))
         .map(|name| ByModel {
+            provider: String::new(),
             name: (*name).to_owned(),
             requests: dice.roll(100_000),
             days: dice.roll(400),
@@ -124,6 +125,7 @@ fn past(dice: &mut Dice) -> Past {
         unreported: dice.roll(20),
         torn: dice.roll(3),
         kept: "~/.local/state/writfold/usage".to_owned(),
+        today_providers: Vec::new(),
     }
 }
 
@@ -154,6 +156,8 @@ fn about(dice: &mut Dice) -> About {
             let words = "the limit is reached. It resets at a time the provider stated.";
             ("main".to_owned(), 19, words.to_owned())
         }),
+        providers: Vec::new(),
+        today_providers: Vec::new(),
     }
 }
 

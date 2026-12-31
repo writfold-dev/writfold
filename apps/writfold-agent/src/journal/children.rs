@@ -13,6 +13,7 @@ fn listed(list: &[Listed]) -> Value {
 /// What the host told, as a session journals it.
 pub(super) fn encode(told: &Told) -> Value {
     let takes = |one: &Takes| json!([one.id, one.efforts]);
+    let names = |(id, name): &(String, String)| json!([id, name]);
     json!({
         "session": {"id": told.session.id, "effort": told.session.effort},
         "operator": listed(&told.operator),
@@ -20,6 +21,7 @@ pub(super) fn encode(told: &Told) -> Value {
         "strict": told.strict,
         "takes": told.takes.iter().map(takes).collect::<Vec<_>>(),
         "providers": told.providers,
+        "provider_names": told.provider_names.iter().map(names).collect::<Vec<_>>(),
     })
 }
 
@@ -76,6 +78,13 @@ pub(super) fn decode(v: &Value) -> Result<Told, String> {
         providers: match &v["providers"] {
             Value::Null => Vec::new(),
             said => words(said)?,
+        },
+        provider_names: match &v["provider_names"] {
+            Value::Null => Vec::new(),
+            said => list(said)?
+                .iter()
+                .map(|pair| Ok::<_, String>((text(&pair[0])?, text(&pair[1])?)))
+                .collect::<Result<_, _>>()?,
         },
     })
 }

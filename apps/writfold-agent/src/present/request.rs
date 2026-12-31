@@ -118,7 +118,71 @@ impl Present {
         self.page_on(page, scene, size);
         self.out_overlay(screen, true)
     }
+}
 
+/// Clear notices left by a previous paste when the mail draft changes (#1804).
+pub(super) fn clear_mail_news(present: &mut Present) {
+    present.refused = None;
+    (present.fields.news.unseen, present.fields.news.folded) = Default::default();
+    present.fields.news.removed = None;
+    present.fields.news.secret = None;
+}
+
+/// A prompt on one row of a list, with what a terminal would act on named.
+pub(super) fn flat(text: &str) -> String {
+    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    writfold_harness_view::inert::shown(&words, " ", &[]).text
+}
+
+pub(super) fn open_pager_anchored<W: Write>(
+    present: &mut Present,
+    screen: &mut Inline<W>,
+    scene: &Scene,
+    size: Size,
+) -> io::Result<super::Step> {
+    let top_place = screen
+        .full
+        .as_ref()
+        .and_then(|f| f.top_place(&|i| present.composer.open_meta(i)));
+    let mut pager = present.open_pager(scene, size);
+    if present.showing == Showing::Transcript
+        && let Some(place) = top_place
+    {
+        pager = Pager::open_at(place);
+    }
+    present.pager = Some(pager);
+    present
+        .out_overlay(screen, true)
+        .map(|()| super::Step::Continue)
+}
+
+/// `/find TEXT`: open the transcript pager with search active (#1802).
+pub(super) fn open_find<W: Write>(
+    present: &mut Present,
+    step: super::Step,
+    screen: &mut Inline<W>,
+    scene: &Scene,
+    size: Size,
+) -> io::Result<super::Step> {
+    let super::Step::Slash(writfold_harness_view::slash::Command::Find(query)) = step else {
+        return Ok(step);
+    };
+    let searching = query.is_empty();
+    present.reading = None;
+    present.showing = Showing::Transcript;
+    let room = present.room(size);
+    let (rows, anchors, metas) = pager_rows_with_meta(present, scene, room, None);
+    let mut pager = Pager::default();
+    pager.set_anchors(anchors);
+    let page = size.height.saturating_sub(1).max(1);
+    pager.start_find(query, Some(scene), None, &rows, &metas, page);
+    present.pager = Some(pager);
+    crate::edge::open_pager_mode(&mut present.reader, searching);
+    present.out_overlay(screen, true)?;
+    Ok(super::Step::Continue)
+}
+
+impl Present {
     /// The pager on `page`, on a screen that is already over the
     /// transcript.
     pub(super) fn page_on(&mut self, page: Sheet, scene: &Scene, size: Size) {

@@ -82,6 +82,10 @@ pub(super) fn answered(
             .and_then(|ask| ask.model())
             .filter(|_| reply.folders)
             .map(str::to_owned);
+        let send_provider = ask
+            .and_then(|ask| ask.send_provider())
+            .filter(|_| reply.folders)
+            .map(|sp| (sp.id.clone(), sp.name.clone()));
         let kept_folders: Vec<(String, bool)> = if reply.keep_folders && reply.folders {
             ask.map(|a| {
                 a.detail
@@ -109,11 +113,33 @@ pub(super) fn answered(
                 Err(why) => format!("{site} is kept for this session only: {why}"),
             });
         }
+        if let Some((prov_id, prov_name)) = send_provider {
+            keep_send_provider(scene, work_tree, &prov_id, &prov_name);
+        }
         if !kept_folders.is_empty() {
             keep_answered_folders(scene, work_tree, &kept_folders);
         }
         send(live, answer_event(reply));
     }
+}
+
+/// Write `send:<provider>` under `[[hold]] in = "<tree>"` in the operator's
+/// `harness.toml` (#1124, #1125).
+pub(super) fn keep_send_provider(
+    scene: &mut Scene,
+    work_tree: &std::path::Path,
+    provider_id: &str,
+    provider_name: &str,
+) {
+    let tree = std::fs::canonicalize(work_tree)
+        .unwrap_or_else(|_| work_tree.to_path_buf())
+        .display()
+        .to_string();
+    let written = rewrite(|text| crate::roots::edit::keep_send(text, &tree, provider_id));
+    scene.note(&match written {
+        Ok(()) => format!("sending this project to {provider_name} is kept in your harness.toml"),
+        Err(why) => format!("sending to {provider_name} is kept for this session only: {why}"),
+    });
 }
 
 fn keep_answered_folders(

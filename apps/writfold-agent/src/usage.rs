@@ -12,6 +12,7 @@ pub mod fold;
 pub mod left;
 pub mod line;
 pub mod quota;
+pub mod quotas;
 pub mod read;
 pub mod shown;
 
@@ -108,15 +109,29 @@ impl Record {
         shown::shown(dir, &day::local(crate::auth::now()))
     }
 
-    /// One response that arrived now.
+    /// One response that arrived now (default provider).
+    #[cfg(test)]
     pub fn add(&self, via: &str, model: &str, used: Used, stated: Option<&Stated>) {
+        self.add_for(crate::auth::OPENAI.id, via, model, used, stated);
+    }
+
+    /// One response from `provider` that arrived now (#1126).
+    pub fn add_for(
+        &self,
+        provider: &str,
+        via: &str,
+        model: &str,
+        used: Used,
+        stated: Option<&Stated>,
+    ) {
         if self.dir.is_none() {
             return;
         }
         let now = crate::auth::now();
-        self.put(&Line::response(
+        self.put(&Line::response_for(
             now,
             day::local(now),
+            provider,
             via,
             model,
             used,

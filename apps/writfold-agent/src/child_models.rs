@@ -116,7 +116,10 @@ fn build_told(
     project: Option<Vec<Listed>>,
     strict: bool,
 ) -> Told {
-    let mut known: Vec<String> = models::ids().iter().map(|id| providers::full(id)).collect();
+    let mut known: Vec<String> = models::TABLE
+        .iter()
+        .map(|row| format!("{}/{}", row.provider, row.id))
+        .collect();
     known.extend(operator.iter().map(|one| one.id.clone()));
     known.push(session.id.clone());
     known.sort();
@@ -130,6 +133,10 @@ fn build_told(
             Some(Takes { id, efforts })
         })
         .collect();
+    let provider_names = providers::PROVIDERS
+        .iter()
+        .map(|row| (row.id.to_owned(), row.name.to_owned()))
+        .collect();
     Told {
         session,
         operator,
@@ -137,7 +144,42 @@ fn build_told(
         strict,
         takes,
         providers: providers::ids(),
+        provider_names,
     }
+}
+
+/// Remove child models belonging to providers that are not signed in (#1125),
+/// returning one summary note naming what was left out (if any).
+pub fn filter_unsigned(told: &mut Told, signed_in: &[String]) -> Option<String> {
+    let session_prov = told.provider(&told.session);
+    let providers = told.providers.clone();
+    let names = told.provider_names.clone();
+    let display = |id: &str| -> String {
+        names
+            .iter()
+            .find(|(pid, _)| pid.eq_ignore_ascii_case(id))
+            .map_or_else(|| id.to_owned(), |(_, name)| name.clone())
+    };
+    let is_signed_in = |prov: &str| {
+        prov.eq_ignore_ascii_case(&session_prov)
+            || signed_in.iter().any(|one| one.eq_ignore_ascii_case(prov))
+    };
+    let mut omitted = Vec::new();
+    told.operator.retain(|row| {
+        let prov = writfold_harness::names::read(&row.id, &providers, &session_prov).0;
+        if is_signed_in(&prov) {
+            true
+        } else {
+            omitted.push(format!("{} ({})", row.id, display(&prov)));
+            false
+        }
+    });
+    (!omitted.is_empty()).then(|| {
+        format!(
+            "child models of unsigned providers are not offered: {} · /login signs in",
+            omitted.join(", ")
+        )
+    })
 }
 
 /// Build [`Told`] from already-loaded [`crate::standings::Settings`] (zero extra file reads).
@@ -280,16 +322,32 @@ pub fn projects(at: &crate::session::Where) -> Vec<PathBuf> {
 pub fn tell(at: &crate::session::Where, driver: &mut Driver, model: &dyn Model) -> Option<String> {
     let session = model.choice()?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let (told, notes) = match &at.settings {
+    let (mut told, mut notes) = match &at.settings {
         Some(settings) => told_from_settings(settings, &at.cwd, home.as_deref(), session),
         None => told_in(home.as_deref(), &projects(at), &at.cwd, session),
     };
+    let signed_in = signed_in_providers(&at.kb);
+    if let Some(note) = filter_unsigned(&mut told, &signed_in) {
+        notes.push(note);
+    }
     let row = told.briefing();
     driver.push(Event::Children(Box::new(told)));
     for text in notes {
         driver.push(Event::Settled { text });
     }
     row
+}
+
+/// Providers that currently have an environment key or stored credential.
+pub fn signed_in_providers(kb: &Path) -> Vec<String> {
+    providers::PROVIDERS
+        .iter()
+        .filter(|row| {
+            let src = crate::auth::Source::standard(**row, Some(kb.to_path_buf()));
+            src.var(row.env).is_some() || src.stored().is_some()
+        })
+        .map(|row| row.id.to_owned())
+        .collect()
 }
 
 #[cfg(test)]

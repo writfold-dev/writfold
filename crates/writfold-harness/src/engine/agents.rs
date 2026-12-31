@@ -178,14 +178,11 @@ impl Engine {
             !parent_write,
             self.own_trees && tree.is_some(),
         );
-        let picked = match why {
-            Some(why) => Err(format!("not started: {why}")),
-            None => self.pick_model(&options, profile.as_ref(), self.added(call)),
-        };
-        let picked = match picked {
-            Ok(picked) => picked,
-            Err(text) => return self.returned(call.id, report(Status::Error, text), out),
-        };
+        let picked =
+            match super::unlisted::pick_spawn_model(self, call, &options, profile.as_ref(), why) {
+                Ok(picked) => picked,
+                Err(text) => return self.returned(call.id, report(Status::Error, text), out),
+            };
         let (kept_plan, _) = lent.unwrap_or((parent_plan, false));
         let held = child_held(&asks, &parent_held, lent, admitted);
         super::place::charge_parent_for_spawn(self, call.agent, left, parent_plan && !kept_plan);

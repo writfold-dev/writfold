@@ -103,7 +103,7 @@ impl OpenAi {
             rows.join("\n\n")
         );
         let (model, _) = self.named(agent);
-        if self.endpoint.wire == crate::providers::Wire::Chat {
+        if self.wire_for(agent).0 == crate::providers::Wire::Chat {
             return super::wire::chat::request::digest_body(model, INSTRUCTIONS, &text);
         }
         let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
@@ -116,19 +116,22 @@ impl OpenAi {
     }
 
     pub(super) fn send_digest(&mut self, agent: AgentId, body: &str) -> Digest {
-        if let Err(why) = self.rekey() {
-            return Digest {
-                text: Err(self.endpoint.key.secret().scrub(&why)),
-                used: None,
-            };
-        }
+        let (endpoint, _) = match self.endpoint_for(agent) {
+            Ok(ep) => ep,
+            Err(why) => {
+                return Digest {
+                    text: Err(self.endpoint.key.secret().scrub(&why)),
+                    used: None,
+                };
+            }
+        };
         let flag = self.cancels.flag(agent);
         let wake = self.cancels.notify(agent);
         let got = self
             .tape
-            .post_notified(&self.endpoint, body, &flag, Some(&wake), &mut |_| {});
+            .post_notified(&endpoint, body, &flag, Some(&wake), &mut |_| {});
         let read = got.map_err(|lost| lost.why).and_then(|got| {
-            let parsed = super::reply::parse(&got, self.endpoint.wire, false);
+            let parsed = super::reply::parse(&got, endpoint.wire, false);
             let stated = self.stated(agent, &got.head, None);
             self.note(agent, parsed.arrived, stated.as_ref());
             parsed.result.map_err(|cut| cut.reason)
@@ -139,7 +142,7 @@ impl OpenAi {
             text => Ok(short(text, LONGEST)),
         });
         Digest {
-            text: text.map_err(|why| self.endpoint.key.secret().scrub(&why)),
+            text: text.map_err(|why| endpoint.key.secret().scrub(&why)),
             used: Some(used),
         }
     }

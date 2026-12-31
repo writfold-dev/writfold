@@ -96,19 +96,32 @@ impl Present {
     /// Ctrl+S on a model: disallow one that is allowed, allow one that is
     /// not, asking first where the file has never listed any.
     fn allow_key(&mut self, id: String, scene: &Scene) -> Step {
-        if id == self.in_use(scene).id {
+        let short = crate::providers::short(&id);
+        let full = crate::providers::full(&id);
+        if full == crate::providers::full(&self.in_use(scene).id) {
             self.note = Some(format!(
-                "{id} is the session's model: subagents may always use it"
+                "{short} is the session's model: subagents may always use it"
             ));
             return Step::Continue;
         }
-        if self.models.allowed.contains(&id) {
-            return Step::Allow { id, on: false };
+        if self
+            .models
+            .allowed
+            .iter()
+            .any(|one| one == &short || one == &full || one == &id)
+        {
+            return Step::Allow {
+                id: short,
+                on: false,
+            };
         }
         if self.listed_children {
-            return Step::Allow { id, on: true };
+            return Step::Allow {
+                id: short,
+                on: true,
+            };
         }
-        self.asking = Some(id);
+        self.asking = Some(short);
         Step::Continue
     }
 
@@ -147,14 +160,37 @@ impl Present {
         let mut models = self.models.clone();
         models.used = self.in_use(scene).clone();
         // The model in use is always a row, whatever could be read.
-        if !models.all.iter().any(|model| model.id == models.used.id) {
-            models
-                .all
-                .push(crate::providers::models::known(&models.used.id));
+        let used_full = crate::providers::full(&models.used.id);
+        let present = models.all.iter().any(|model| {
+            model.id == models.used.id
+                || crate::providers::full(&model.id) == used_full
+                || (!model.provider.is_empty()
+                    && format!("{}/{}", model.provider, model.id) == used_full)
+        });
+        if !present {
+            if models.groups.is_empty() {
+                models
+                    .all
+                    .push(crate::providers::models::known(&models.used.id));
+            } else {
+                let row = crate::providers::for_model(None, &models.used.id);
+                let wire = crate::providers::wire(&models.used.id);
+                models
+                    .all
+                    .push(crate::providers::models::known_for(row.id, &wire));
+            }
         }
         models.own = self.reported.all();
         models.starts = (models.all.iter())
-            .filter_map(|one| Some((one.id.clone(), self.kept.start(&one.id)?.0)))
+            .filter_map(|one| {
+                let key = if one.provider.is_empty() {
+                    one.id.clone()
+                } else {
+                    format!("{}/{}", one.provider, one.id)
+                };
+                let start = self.kept.start(&key).or_else(|| self.kept.start(&one.id))?;
+                Some((one.id.clone(), start.0))
+            })
             .collect();
         models
     }
@@ -193,18 +229,15 @@ impl Present {
         self.declared.reads(line).cloned()
     }
 
-    /// The models to list, and where they are from.
-    pub fn offer(&mut self, header: String, all: impl Iterator<Item = models::Known>, whole: bool) {
-        self.models.header = header;
-        self.models.whole = whole;
-        self.models.all = all.collect();
-    }
-
     /// Why `/model` does not set `choice` unless insisted on.
     pub fn refusal(&self, choice: &ModelChoice) -> Option<String> {
         let mut choice = choice.clone();
         choice.id = crate::providers::short(&choice.id);
-        let listed = self.models.all.iter().find(|one| one.id == choice.id);
+        let full = crate::providers::full(&choice.id);
+        let listed = self.models.all.iter().find(|one| {
+            one.id == choice.id
+                || (!one.provider.is_empty() && format!("{}/{}", one.provider, one.id) == full)
+        });
         let ids = crate::providers::ids();
         let near = writfold_harness::names::near(&choice.id, &ids);
         if let (None, Some((provider, id))) = (listed, near) {
@@ -289,7 +322,7 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         let step = self.viewed(step, screen)?;
-        let step = open_find(self, step, screen, scene, size)?;
+        let step = super::request::open_find(self, step, screen, scene, size)?;
         self.helped(step, screen, size)
     }
 
@@ -401,31 +434,19 @@ impl Present {
     }
 }
 
+/// Grouped multi-provider models to list (#1124).
+pub(crate) fn offer_grouped(
+    present: &mut Present,
+    header: String,
+    groups: Vec<models::ProviderGroup>,
+    all: impl Iterator<Item = models::Known>,
+    whole: bool,
+) {
+    present.models.header = header;
+    present.models.whole = whole;
+    present.models.groups = groups;
+    present.models.all = all.collect();
+}
+
 #[cfg(test)]
 mod tests;
-
-/// `/find TEXT`: open the transcript pager with search active (#1802).
-fn open_find<W: Write>(
-    present: &mut Present,
-    step: Step,
-    screen: &mut Inline<W>,
-    scene: &Scene,
-    size: Size,
-) -> io::Result<Step> {
-    let Step::Slash(slash::Command::Find(query)) = step else {
-        return Ok(step);
-    };
-    let searching = query.is_empty();
-    present.reading = None;
-    present.showing = Showing::Transcript;
-    let room = present.room(size);
-    let (rows, anchors, metas) = super::request::pager_rows_with_meta(present, scene, room, None);
-    let mut pager = Pager::default();
-    pager.set_anchors(anchors);
-    let page = size.height.saturating_sub(1).max(1);
-    pager.start_find(query, Some(scene), None, &rows, &metas, page);
-    present.pager = Some(pager);
-    crate::edge::open_pager_mode(&mut present.reader, searching);
-    present.out_overlay(screen, true)?;
-    Ok(Step::Continue)
-}

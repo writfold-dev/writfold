@@ -2,6 +2,10 @@
 //! signed in to and who said the numbers, then a row a window, the saved
 //! resets and the credits. With no statement there is no meter, only what
 //! to run and the page.
+mod multi;
+pub use multi::ProviderLeft;
+use multi::draw_provider_block;
+
 use super::{
     About, MARGIN, SignIn,
     asked::{Answer, Asked, Credits},
@@ -315,6 +319,18 @@ fn today(about: &About, room: Room) -> Option<Line> {
     line.push(Tone::Dim, &format!(" request{s} answered  "));
     line.push(Tone::Strong, &super::session::short(day.tokens));
     line.push(Tone::Dim, " tokens");
+    if about.today_providers.len() > 1 {
+        let parts: Vec<String> = about
+            .today_providers
+            .iter()
+            .map(|(name, count)| format!("{} {count}", crate::decide::escape(name)))
+            .collect();
+        let tail = format!("  {}", parts.join(" · "));
+        if cells(&line.text, room.measure).saturating_add(cells(&tail, room.measure)) <= room.width
+        {
+            line.push(Tone::Dim, &tail);
+        }
+    }
     Some(fit_line(line, room))
 }
 
@@ -322,6 +338,23 @@ fn today(about: &About, room: Room) -> Option<Line> {
 pub(super) fn rows(scene: &Scene, about: &About, screen: usize, room: Room) -> Vec<Line> {
     let blank = Line::new(Tone::Plain, "");
     let mut out = vec![Line::new(Tone::Strong, "What is left"), blank.clone()];
+    if !about.providers.is_empty() {
+        let clock = Clock {
+            now: about.now,
+            zone: about.zone,
+        };
+        for (idx, block) in about.providers.iter().enumerate() {
+            if idx > 0 {
+                out.push(blank.clone());
+            }
+            draw_provider_block(&mut out, block, clock, screen, room);
+        }
+        if let Some(today) = today(about, room) {
+            out.push(blank);
+            out.push(today);
+        }
+        return out;
+    }
     let from = stated(scene, about);
     match &about.sign_in {
         None if from.is_none() => dim(&mut out, 0, Tone::Dim, "not signed in · /login", room),

@@ -133,7 +133,8 @@ fn briefly(record: &Record) -> Option<&'static str> {
     })
 }
 
-/// The models of the whole record, the most used first.
+/// The models of the whole record, the most used first; grouped by provider
+/// with full `provider/id` names when more than one provider has usage (#1126).
 fn by_model(record: &Record, room: Room) -> Vec<Line> {
     let mut out = vec![Line::new(Tone::Strong, "By model")];
     if let Some(why) = briefly(record) {
@@ -143,10 +144,36 @@ fn by_model(record: &Record, room: Room) -> Vec<Line> {
     let Record::Read(past) = record else {
         return out;
     };
+    let name = room.width.min(LEFT).saturating_sub(15);
+    if super::models::is_multi_provider(past) {
+        let groups = super::models::by_provider(past);
+        let all_models: Vec<&super::past::ByModel> = groups
+            .iter()
+            .flat_map(|(_, _, ms)| ms.iter().copied())
+            .collect();
+        let shares = shares(&all_models.iter().map(|m| m.tokens()).collect::<Vec<_>>());
+        let mut share_iter = shares.into_iter();
+        for (prov, _, models) in groups {
+            if !prov.is_empty() {
+                out.push(Line::new(Tone::Dim, crate::decide::escape(&prov)));
+            }
+            for model in models {
+                let share = share_iter.next().unwrap_or(0);
+                let tokens = short(model.tokens());
+                let blank = 7_usize.saturating_sub(cells(&tokens, room.measure));
+                let text = format!(" {}{tokens}  {share:>3}%", " ".repeat(blank));
+                let mut line = Line::new(
+                    Tone::Plain,
+                    padded(&crate::decide::escape(&model.full_name()), name, room),
+                );
+                line.push(Tone::Plain, &text);
+                out.push(line);
+            }
+        }
+        return out;
+    }
     let models = largest(past);
     let shares = shares(&models.iter().map(|m| m.tokens()).collect::<Vec<_>>());
-    // The tokens take seven cells after a gap, the share four after two.
-    let name = room.width.min(LEFT).saturating_sub(15);
     for (model, share) in models.iter().zip(shares) {
         let tokens = short(model.tokens());
         let blank = 7_usize.saturating_sub(cells(&tokens, room.measure));

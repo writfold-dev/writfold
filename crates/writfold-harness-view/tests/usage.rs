@@ -81,6 +81,8 @@ fn about() -> About {
         zone: 0,
         key_page: Some("https://platform.openai.com/settings/organization/limits".into()),
         codex: None,
+        providers: Vec::new(),
+        today_providers: Vec::new(),
     }
 }
 
@@ -129,6 +131,7 @@ fn past(age: i64) -> Past {
         })
         .collect();
     let model = |name: &str, requests, days, input, cached, output| ByModel {
+        provider: String::new(),
         name: name.to_owned(),
         requests,
         days,
@@ -138,6 +141,7 @@ fn past(age: i64) -> Past {
     };
     Past {
         stated: Default::default(),
+        today_providers: Vec::new(),
         today: TODAY,
         days,
         first: Some(TODAY - age),

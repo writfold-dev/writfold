@@ -66,8 +66,36 @@ mod turn;
 mod usage;
 
 pub use due::after;
+pub(crate) use effort::{rechoose, unchoose};
 pub use files::Bringing;
+pub(crate) use menu::offer_grouped;
+pub(crate) use open::{show_send_box, take_send_box};
 pub use step::Step;
+pub(crate) use usage::{asks_quotas, codex_standing};
+
+/// Multi-provider quota, consent-box, and standing state held by [`Present`]
+/// (#1124, #1126).
+#[derive(Default)]
+pub(crate) struct ProviderState {
+    pub(super) send_box: Option<(
+        writfold_harness_view::open_box::SendProviderBox,
+        ModelChoice,
+        String,
+        String,
+    )>,
+    /// What is left on a plan is asked through this (#1114).
+    pub(super) codex: crate::usage::codex::Codex,
+    /// Remaining-quota cache across all signed-in providers (#1124, #1126).
+    pub(crate) quotas: crate::usage::quotas::Quotas,
+    /// The signed-in ChatGPT account's address.
+    pub(super) own: Option<String>,
+    /// The answers of Codex already painted.
+    pub(super) heard_left: u64,
+    /// The answers of provider quotas already painted.
+    pub(super) heard_quotas: u64,
+    /// Providers approved for this session via `/model` consent box (#1124).
+    pub(crate) allowed_providers: Vec<String>,
+}
 
 /// How many transcript rows the live region may take above the prompt.
 pub const LIVE_ROWS: usize = 12;
@@ -208,12 +236,8 @@ pub struct Present {
     /// Requests carry an API key.
     keyed: bool,
     record: crate::usage::Record,
-    /// What is left on a plan is asked through this (#1114).
-    codex: crate::usage::codex::Codex,
-    /// The signed-in ChatGPT account's address.
-    own: Option<String>,
-    /// The answers of Codex already painted.
-    heard_left: u64,
+    /// Multi-provider quota, consent-box, and standing state (#1124, #1126).
+    pub(crate) providers: ProviderState,
 }
 
 /// What the pager shows.
@@ -303,9 +327,7 @@ impl Present {
             modes: None,
             keyed: false,
             record: Default::default(),
-            codex: Default::default(),
-            own: None,
-            heard_left: 0,
+            providers: ProviderState::default(),
         }
     }
 
@@ -331,7 +353,7 @@ impl Present {
         }
         match &input {
             Input::Draft { text, .. } => self.drafted(text),
-            Input::MailDraft { .. } => clear_mail_news(self),
+            Input::MailDraft { .. } => request::clear_mail_news(self),
             Input::Submit(text) | Input::Prompt(text) => self.brings(text),
             Input::Keyboard if self.owner.given() => self.close_lists_for_box(screen)?,
             _ => {}
@@ -379,7 +401,7 @@ impl Present {
             }
             Outcome::Screen(key) if self.plan.is_some() => self.plan_key(key, screen, scene, size),
             Outcome::Screen(key) => self.modes_key(key, screen, scene),
-            Outcome::Page(Page::Open) => open_pager_anchored(self, screen, scene, size),
+            Outcome::Page(Page::Open) => request::open_pager_anchored(self, screen, scene, size),
             Outcome::Page(Page::Close) => {
                 self.pager = None;
                 self.showing = Showing::Transcript;
@@ -410,19 +432,7 @@ impl Present {
     }
 }
 
-/// Clear notices left by a previous paste when the mail draft changes (#1804).
-fn clear_mail_news(present: &mut Present) {
-    present.refused = None;
-    (present.fields.news.unseen, present.fields.news.folded) = Default::default();
-    present.fields.news.removed = None;
-    present.fields.news.secret = None;
-}
-
-/// A prompt on one row of a list, with what a terminal would act on named.
-fn flat(text: &str) -> String {
-    let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    writfold_harness_view::inert::shown(&words, " ", &[]).text
-}
+use request::flat;
 
 #[cfg(test)]
 mod tests {
@@ -462,26 +472,6 @@ mod tests {
 }
 #[cfg(test)]
 mod counts_tests;
-
-fn open_pager_anchored<W: Write>(
-    present: &mut Present,
-    screen: &mut Inline<W>,
-    scene: &Scene,
-    size: Size,
-) -> io::Result<Step> {
-    let top_place = screen
-        .full
-        .as_ref()
-        .and_then(|f| f.top_place(&|i| present.composer.open_meta(i)));
-    let mut pager = present.open_pager(scene, size);
-    if present.showing == Showing::Transcript
-        && let Some(place) = top_place
-    {
-        pager = Pager::open_at(place);
-    }
-    present.pager = Some(pager);
-    present.out_overlay(screen, true).map(|()| Step::Continue)
-}
 #[cfg(test)]
 mod facts_tests;
 #[cfg(test)]

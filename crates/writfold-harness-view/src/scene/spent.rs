@@ -25,6 +25,25 @@ fn commas(n: u64) -> String {
     out.chars().rev().collect()
 }
 
+/// Whether `agent` shares the main agent's provider prefix (bare ids
+/// share the default provider).
+fn same_provider_as_main(scene: &Scene, agent: AgentId) -> bool {
+    let prefix = |who: AgentId| {
+        let id = scene
+            .models
+            .get(&who)
+            .map(|(choice, _)| choice.id.as_str())
+            .or_else(|| {
+                (who == AgentId::MAIN)
+                    .then(|| scene.model.as_ref().map(|c| c.id.as_str()))
+                    .flatten()
+            })
+            .unwrap_or("");
+        id.split_once('/').map_or("", |(p, _)| p)
+    };
+    prefix(agent).eq_ignore_ascii_case(prefix(AgentId::MAIN))
+}
+
 impl Scene {
     /// What a response counted, and the limits it stated.
     pub(super) fn responded(&mut self, view: &View) {
@@ -42,7 +61,12 @@ impl Scene {
             stated,
         } = view
         {
-            self.limits = Some((*agent, *request, stated.clone()));
+            if let Some(row) = self.agents.iter_mut().find(|r| r.agent == *agent) {
+                row.limits = Some((*request, stated.clone()));
+            }
+            if *agent == AgentId::MAIN || same_provider_as_main(self, *agent) {
+                self.limits = Some((*agent, *request, stated.clone()));
+            }
         }
     }
 

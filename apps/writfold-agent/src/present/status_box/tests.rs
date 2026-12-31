@@ -181,3 +181,77 @@ fn the_line_takes_its_form_from_the_terminals_width() {
         }
     }
 }
+
+/// When an active child runs on another provider whose window is amber or red,
+/// the status line names that provider (e.g. `kimi 5 h 6% left`, #1126).
+#[test]
+fn child_provider_amber_or_red_warning_appears_on_status_line() {
+    use writfold_harness::children::Source as ChildSource;
+    use writfold_harness::event::{ModelChoice, Window};
+    let mut scene = started();
+    scene.apply(&View::AgentAdded {
+        agent: AgentId(1),
+        parent: Some(AgentId::MAIN),
+        name: "reviewer".into(),
+    });
+    scene.apply(&View::AgentStatus {
+        agent: AgentId(1),
+        status: "thinking".into(),
+    });
+    scene.apply(&View::AgentModel {
+        agent: AgentId(1),
+        choice: ModelChoice {
+            id: "kimi/k3.1-pro".into(),
+            effort: Some("high".into()),
+        },
+        source: ChildSource::Spawn,
+    });
+    let mut present = Present::new(Fields::default(), cells);
+    present.now = || 1_000;
+    // Green (80% left) on child provider: NOT shown on status line.
+    present.providers.quotas.set_entry(
+        "kimi",
+        crate::usage::quotas::Entry {
+            at: 1_000,
+            asking: false,
+            outcome: Some(crate::usage::quota::QuotaOutcome::Stated {
+                windows: vec![Window {
+                    name: "5 hours".into(),
+                    length: Some(18_000),
+                    used: Some(2_000),
+                    ..Window::default()
+                }],
+                source: "as Kimi Code answered".into(),
+                undocumented: true,
+            }),
+        },
+    );
+    let fine_line = texts(&present, &scene, 100)[0].clone();
+    assert!(
+        !fine_line.contains("kimi"),
+        "green child should not warn: {fine_line}"
+    );
+    // Amber (6% left) on child provider: shown on status line with provider name!
+    present.providers.quotas.set_entry(
+        "kimi",
+        crate::usage::quotas::Entry {
+            at: 1_000,
+            asking: false,
+            outcome: Some(crate::usage::quota::QuotaOutcome::Stated {
+                windows: vec![Window {
+                    name: "5 hours".into(),
+                    length: Some(18_000),
+                    used: Some(9_400),
+                    ..Window::default()
+                }],
+                source: "as Kimi Code answered".into(),
+                undocumented: true,
+            }),
+        },
+    );
+    let warn_line = texts(&present, &scene, 100)[0].clone();
+    assert!(
+        warn_line.contains("kimi 5 h") && warn_line.contains("6%"),
+        "expected child provider warning on status line: {warn_line}"
+    );
+}

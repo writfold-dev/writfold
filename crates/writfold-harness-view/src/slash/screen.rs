@@ -111,6 +111,15 @@ impl Menu {
         };
         let levels = effort::levels(models, line);
         let at = self.level(&levels);
+        if !models.groups.is_empty() {
+            let under = said.or_else(|| models::hint(models));
+            let focus = self.list.at(rows);
+            let lines = models::grouped::draw(models, rows, focus, at, under, room);
+            return Screen {
+                lines,
+                short: false,
+            };
+        }
         let under = said.or_else(|| models::hint(models));
         let blank = || Line::new(Tone::Plain, "");
         let mut lines = self.lines((header, rows), room);

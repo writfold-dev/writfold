@@ -87,6 +87,10 @@ pub struct Place {
     pub run: String,
     /// Optional command to record this repository as an asset in the KB (#1063).
     pub home_cmd: Option<String>,
+    /// Providers this project's content may go to (#1124).
+    pub providers: Vec<String>,
+    /// One summary line per configured provider (#1124).
+    pub provider_lines: Vec<String>,
 }
 
 /// What `/status` needs beyond the scene.
@@ -206,6 +210,14 @@ fn effort(sent: Option<&str>, stands: &Stands) -> String {
 /// The rows of `/status`.
 pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     let mut facts = vec![fact("signed in", stands.signed_in.as_str())];
+    for line in &stands.place.provider_lines {
+        facts.push(fact("provider", line.as_str()));
+    }
+    if !stands.place.providers.is_empty() {
+        let list = stands.place.providers.join(", ");
+        let undo = "to take one out, remove send:<provider> from ~/.config/writfold/harness.toml";
+        facts.push(fact("allowed providers", format!("{list} · {undo}")));
+    }
     if let Some(model) = &stands.model {
         let effort = effort(model.effort.as_deref(), stands);
         let window = (stands.known.window).map(|size| format!("{} window", tokens(size)));
@@ -310,6 +322,7 @@ mod tests {
                     "writfold kb record asset project --kind repository --name project --locator https://example.invalid/o/p --projects p"
                         .to_owned(),
                 ),
+                ..Place::default()
             },
             kb: "~/kb".to_owned(),
             ..Stands::default()

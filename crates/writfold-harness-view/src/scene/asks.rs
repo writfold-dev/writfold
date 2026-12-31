@@ -47,6 +47,11 @@ impl AskRow {
         let argv = self.argv.as_deref().filter(|_| self.tool == "spawn")?;
         argv.first().map(String::as_str)
     }
+
+    /// Another provider a child spawn would send project content to (#1125).
+    pub fn send_provider(&self) -> Option<&writfold_harness::detail::SendProvider> {
+        self.detail.send_provider()
+    }
 }
 
 /// The calls asked about, and what was answered for those with no block

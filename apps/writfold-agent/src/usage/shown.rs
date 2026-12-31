@@ -32,12 +32,21 @@ fn past(read: Read, today: &str, kept: String) -> Past {
     });
     let models = (read.models.into_iter())
         .map(|(name, model)| ByModel {
+            provider: model.provider,
             name,
             requests: model.sums.requests,
             days: model.days.len() as u64,
             input: model.sums.input,
             cached: model.sums.cached,
             output: model.sums.output,
+        })
+        .collect();
+    let today_providers = read
+        .today_providers
+        .into_iter()
+        .map(|(id, count)| {
+            let name = crate::providers::by_id(&id).map_or(id, |row| row.name.to_owned());
+            (name, count)
         })
         .collect();
     Past {
@@ -49,6 +58,7 @@ fn past(read: Read, today: &str, kept: String) -> Past {
         torn: read.torn,
         kept,
         stated: read.stated,
+        today_providers,
     }
 }
 

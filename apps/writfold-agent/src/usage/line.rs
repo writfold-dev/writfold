@@ -31,6 +31,7 @@ pub struct Line {
 }
 
 impl Line {
+    #[cfg(test)]
     pub fn response(
         at: u64,
         day: String,
@@ -39,10 +40,23 @@ impl Line {
         used: Used,
         stated: Option<&Stated>,
     ) -> Self {
+        Self::response_for(at, day, crate::auth::OPENAI.id, via, model, used, stated)
+    }
+
+    /// One response from `provider` (`openai`, `kimi`, `zai`, ...).
+    pub fn response_for(
+        at: u64,
+        day: String,
+        provider: &str,
+        via: &str,
+        model: &str,
+        used: Used,
+        stated: Option<&Stated>,
+    ) -> Self {
         Line {
             at,
             day,
-            provider: crate::auth::OPENAI.id.to_owned(),
+            provider: provider.to_owned(),
             via: via.to_owned(),
             model: model.chars().take(MODEL).collect(),
             folded: None,
