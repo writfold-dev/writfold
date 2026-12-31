@@ -265,6 +265,20 @@ pub struct Asked<'a> {
 pub trait Policy {
     fn consult(&mut self, asked: Asked<'_>) -> Verdict;
 
+    /// What the policy says of a single look requested inside `compose`
+    /// (#1864). Defaults to `Site::PreTool`; `CorePolicy` overrides it to
+    /// judge under the same rules without auto-loading skills (a look inside
+    /// a script credits nothing).
+    fn consult_compose_look(&mut self, agent: AgentId, call: &Call) -> Verdict {
+        self.consult(Asked {
+            site: Site::PreTool,
+            agent,
+            call: Some(call),
+            outcome: None,
+            said: None,
+        })
+    }
+
     /// The mode in force, told when it is shown: a verdict given after it
     /// holds by it.
     fn mode(&mut self, _shown: &crate::event::ModeShown) {}
@@ -428,6 +442,64 @@ pub trait Tools: Sync {
 
     /// Record the per-agent 1-based local call number for `call` (#1838).
     fn record_call(&self, _agent: AgentId, _call: CallId, _local: u64) {}
+
+    /// Start a live `compose` script stepped look-by-look by the driver
+    /// (#1864). Returns `None` when the tool set does not provide `compose`.
+    fn start_compose(&self, _call: &Call, _allowed: &Allowed) -> Option<Box<dyn LookScript>> {
+        None
+    }
+
+    /// Execute one already-judged look (`read`, `search`, or read-only `kb`)
+    /// inside `compose` without crediting `Seen` or `saw:` witnesses (#1864).
+    fn run_compose_look(&self, _call: &Call, _allowed: &Allowed) -> LookAnswer {
+        LookAnswer::Error("compose look is not supported by this tool set".into())
+    }
+}
+
+/// One journaled look performed inside a `compose` script (#1864).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ComposeLook {
+    pub index: usize,
+    pub line: u32,
+    pub tool: String,
+    pub subject: String,
+    pub status: String,
+    pub digest: String,
+    pub bytes: usize,
+}
+
+/// Host's answer handed back to a paused `compose` script (#1864).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum LookAnswer {
+    Ok {
+        value_json: String,
+        digest: String,
+        bytes: usize,
+    },
+    Error(String),
+    Stopped(String),
+}
+
+/// One pause or completion from a live `compose` script (#1864).
+#[derive(Debug)]
+pub enum LookStep {
+    /// The script asks for one look (`read`, `search`, or read-only `kb`).
+    Look {
+        line: u32,
+        call: crate::event::Named,
+    },
+    /// The script ended (succeeded, failed, or stopped).
+    Done {
+        outcome: Outcome,
+        class: crate::tool::ResultClass,
+    },
+}
+
+/// A live looking script stepped from pause to pause by [`crate::drive::Driver`].
+/// Pure trait: replay never constructs or calls one (#1864).
+pub trait LookScript: Send {
+    fn next(&mut self, answer: Option<LookAnswer>) -> LookStep;
+    fn stop(&mut self);
 }
 
 /// The session journal (#470): every event the engine applied and, for
@@ -472,6 +544,16 @@ pub trait Journal {
     ) -> Result<(), String> {
         Ok(())
     }
+    /// Record one look made inside a `compose` script, with its answer digest (#1864).
+    fn compose_look(
+        &mut self,
+        _call: CallId,
+        _agent: AgentId,
+        _look: &ComposeLook,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+
     /// What the released lines written so far say about `agent`.
     fn counts(&self, agent: AgentId) -> crate::engine::report::Tally;
 }

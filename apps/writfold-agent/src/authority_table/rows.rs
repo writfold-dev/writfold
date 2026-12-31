@@ -361,6 +361,13 @@ fn others() -> Vec<Row> {
         one("adopt", "adopt", Kind::Write, "scout"),
         one("mail", "send", Kind::Mail, "scout"),
         row("ask", "ask", Kind::Ask, "which one?", question()),
+        row(
+            "compose",
+            "compose",
+            Kind::Read,
+            "10 looks",
+            r#"{"script":"1 + 1","looks":10}"#.into(),
+        ),
     ]
 }
 

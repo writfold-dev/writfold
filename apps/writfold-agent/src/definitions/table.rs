@@ -309,4 +309,14 @@ pub const TABLE: &[DefinitionRow] = &[
         acts: &[Act::Read],
         summary: "reads, waits for, or stops a background task started with `run`",
     },
+    // 21. compose (#1863, #1864; List 3 only, looking script)
+    DefinitionRow {
+        tool: "compose",
+        form: "Starlark looking script (read, search, read-only kb)",
+        operation: "look",
+        cells: "files, KB records",
+        bound: Some("at most 200 looks (default 40), 4 MiB total answers, confined worker"),
+        acts: &[Act::Read],
+        summary: "runs a confined Starlark script that only looks and returns a value; changes nothing",
+    },
 ];

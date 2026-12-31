@@ -60,7 +60,19 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         false => shown_rows,
     };
     let form = form((shown_rows, trailer));
-    fold::call_head(out, ("● ", glyph), &block.head, room, form);
+    let lead = if block.head.starts_with("Compose(") {
+        let tone = if block.failed {
+            Tone::Bad
+        } else if block.open {
+            Tone::Amber
+        } else {
+            Tone::Host
+        };
+        ("◆ ", tone)
+    } else {
+        ("● ", glyph)
+    };
+    fold::call_head(out, lead, &block.head, room, form);
     answer(block, room, out);
     let shown = last_lines(&block.body, shown_rows);
     let hidden = block.lines.saturating_sub(shown.len());

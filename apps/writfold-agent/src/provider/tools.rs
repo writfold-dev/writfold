@@ -43,7 +43,7 @@ pub fn definitions() -> Vec<Value> {
 /// 1. reading tools: `read`, `search`, `kb`, `skill`, `mail`
 /// 2. writing tools: prefix 1 + `edit`, `run`
 /// 3. root tools: prefix 2 + `web`, `deliver`, `publish`, `commit`, `worktree`,
-///    `push`, `forward`, `ask`, `report`, `spawn`, `adopt`
+///    `push`, `forward`, `ask`, `report`, `compose`, `spawn`, `adopt`
 pub(super) fn declared_for(allowance: u64) -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
@@ -52,8 +52,25 @@ pub(super) fn declared_for(allowance: u64) -> Vec<Value> {
     list.push(worktree::forward_definition());
     list.push(ask::definition());
     list.push(report());
+    list.push(compose());
     list.extend(fleet::definitions(allowance));
     list
+}
+
+/// The `compose` tool (List 3 only, #1864): a hermetic Starlark script that
+/// only looks (`read`, `search`, read-only `kb`) and returns a value.
+fn compose() -> Value {
+    let text = |about: &str| json!({"type": "string", "description": about});
+    function(
+        "compose",
+        "Run a short Starlark script in a confined worker to perform many looks (`read`, `search`, read-only `kb`) and return one summary value. Use a script for many files or a chain of looks, and a direct call for one. `read(path, range=None)` returns raw text without line numbers (refuses files beyond bound). `search(pattern=..., path=..., glob=..., limit=..., offset=..., regex=...)` returns structs with `.path`, `.line`, `.text` (or path strings for `paths=...`). `kb(line)` runs read-only KB verbs. Changes nothing; `edit`, `run`, `mail`, `skill`, writes, and all other tools are refused with their line number. What the script reads is not in your view and grants no edit license.",
+        &json!({
+            "script": text("Starlark program whose final expression is returned"),
+            "looks": {"type": "integer", "description": "maximum looks the script may make (default 40, at most 200)"},
+            "why": text("optional one-line description of what the script inspects")
+        }),
+        &["script"],
+    )
 }
 
 /// The `report` tool: a draft about a fault of Writfold itself.
@@ -244,6 +261,38 @@ fn report_args(value: &Value) -> Result<(String, String), String> {
     Ok((subject, value.to_string()))
 }
 
+/// A `compose` call: its subject is `why` (or `"0 looks"`), and `args` holds
+/// the JSON object (`script`, optional `looks` 1..=200, optional `why`).
+fn compose_args(value: &Value) -> Result<(String, String), String> {
+    let script = string(value, "script")?;
+    if script.trim().is_empty() {
+        return Err("compose: `script` must not be empty".into());
+    }
+    if let Some(looks) = value.get("looks")
+        && !looks.is_null()
+    {
+        let n = looks
+            .as_u64()
+            .ok_or("compose: `looks` must be a positive integer")?;
+        if n == 0 || n > crate::compose::bounds::MAX_LOOKS as u64 {
+            return Err(format!(
+                "compose: `looks` must be between 1 and {}",
+                crate::compose::bounds::MAX_LOOKS
+            ));
+        }
+    }
+    let why = match value.get("why") {
+        None | Some(Value::Null) => String::new(),
+        Some(_) => string(value, "why")?,
+    };
+    let subject = if why.trim().is_empty() {
+        "0 looks".to_owned()
+    } else {
+        why.trim().to_owned()
+    };
+    Ok((subject, value.to_string()))
+}
+
 /// A search: its subject is the pattern, or `--paths GLOB`; the rest is its
 /// arguments, as the tool reads them.
 fn search_args(value: &Value) -> Result<(String, String), String> {
@@ -303,6 +352,7 @@ fn known(name: &str) -> Option<(&'static str, Kind)> {
         "stop" => ("stop", Kind::Read),
         "hand_over" => ("hand_over", Kind::Read),
         "report" => ("report", Kind::Report),
+        "compose" => ("compose", Kind::Read),
         "task" => ("task", Kind::Shell),
         _ => return None,
     })
@@ -370,6 +420,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "stop" => fleet::stop(&value)?,
         "hand_over" => fleet::hand_over(&value)?,
         "report" => report_args(&value)?,
+        "compose" => compose_args(&value)?,
         "task" => {
             let id = value["id"]
                 .as_u64()

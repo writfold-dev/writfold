@@ -6,6 +6,7 @@ pub mod change;
 mod children;
 mod codec;
 mod compaction;
+pub mod compose;
 pub mod contract;
 mod decode;
 mod decode_host;
@@ -349,6 +350,15 @@ impl Journal for FileJournal {
     ) -> Result<(), String> {
         self.tracker.asked_call.insert(request, call);
         self.write(&outcome::encode_asked(request, agent, call, right), false)
+    }
+
+    fn compose_look(
+        &mut self,
+        call: CallId,
+        agent: AgentId,
+        look: &writfold_harness::port::ComposeLook,
+    ) -> Result<(), String> {
+        self.write(&compose::encode(call, agent, look), false)
     }
 
     fn counts(

@@ -1,6 +1,5 @@
 //! The files the cells are read from, and each tool's own admission.
-use super::Said;
-use super::rows::Row;
+use super::{Said, rows::Row};
 use crate::seen::Seen;
 use crate::tools::effects::{self, Paths};
 use crate::tools::run::args;
@@ -243,6 +242,7 @@ impl Place {
             "edit" => effects::edit(agent, want, &paths),
             "read" => effects::read(agent, want, &paths),
             "search" => effects::search(agent, want, &paths),
+            "compose" => one(Act::Read),
             "commit" | "forward" => Ok(effects::commit(want)),
             "push" => Ok(effects::push(want)),
             "worktree" => Ok(effects::worktree(agent, want, &paths)),

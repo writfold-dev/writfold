@@ -30,9 +30,9 @@ pub(super) const ROWS: [(&str, Scene); 20] = [
 ];
 
 /// The tools of the registry with no row: they change nothing and reach
-/// nothing. `search` is in the authority table, which fails on a
-/// claim that was not held.
-pub(super) const ONLY_READ: [&str; 2] = ["search", "task"];
+/// nothing. `search` and `compose` are in the authority table, which fails on
+/// a claim that was not held.
+pub(super) const ONLY_READ: [&str; 3] = ["compose", "search", "task"];
 
 #[test]
 pub(super) fn what_each_tool_does_is_what_it_claimed() -> TestResult {

@@ -15,11 +15,13 @@ clap
 clap_builder
 clap_derive
 clap_lex
+cmov
 colorchoice
 const-oid
 cpufeatures
 crc32fast
 crypto-common
+ctutils
 defmt
 defmt-macros
 defmt-parser
@@ -92,6 +94,7 @@ proc-macro2
 prodash
 quote
 r-efi
+rand_core
 redox_syscall
 regex
 regex-automata

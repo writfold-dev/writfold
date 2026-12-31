@@ -19,6 +19,10 @@ fn examples() -> Vec<(&'static str, Value)> {
             json!({"pattern": "x", "path": "src", "glob": "*.rs", "limit": 5, "offset": 1, "regex": true}),
         ),
         ("search", json!({"paths": "src/*"})),
+        (
+            "compose",
+            json!({"script": "read('a.rs')", "looks": 10, "why": "inspect"}),
+        ),
         ("edit", json!({"path": "a.rs", "before": "a", "after": "b"})),
         (
             "edit",
@@ -61,6 +65,14 @@ fn examples() -> Vec<(&'static str, Value)> {
             json!({"question": "Which?", "many": false, "typed": true,
                    "options": [{"label": "a", "says": "first"}, {"label": "b", "says": "second"}]}),
         ),
+    ]
+    .into_iter()
+    .chain(fleet_examples())
+    .collect()
+}
+
+fn fleet_examples() -> Vec<(&'static str, Value)> {
+    vec![
         (
             "spawn",
             json!({"profile": "reviewer", "prompt": "review it", "tree": "own", "askable": ["network"]}),

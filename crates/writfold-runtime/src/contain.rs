@@ -13,4 +13,4 @@ pub mod seccomp;
 pub mod sockets;
 
 pub use library::{library_link, named_library};
-pub use sandbox::{Folders, Spec, Tools, available, holds_home, resolve};
+pub use sandbox::{Folders, Spec, Tools, available, empty_worker, holds_home, resolve};

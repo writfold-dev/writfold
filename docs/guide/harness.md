@@ -186,6 +186,40 @@ A search looks at no more than 200,000 entries and takes no more than 20
 seconds, nearest folders first. One that reaches a bound says so, gives what it
 found as `partial`, and names a narrower search. Esc stops it.
 
+## Composing looks
+
+`compose` runs a short Starlark script (`{"script": "...", "looks": 40, "why": "..."}`)
+to perform many looks in one call and return one summary value ([#1863](https://github.com/writfold-dev/writfold/issues/1863),
+[#1864](https://github.com/writfold-dev/writfold/issues/1864), [RFC](../rfcs/2026-12-27-a-script-looks-and-proposes.md)).
+It is offered only to the root session (List 3) and changes nothing: whether a
+script finishes, fails, is stopped, or is cut off by a crash, nothing in the
+work tree or KB is modified.
+
+- **Confined guest:** the Starlark interpreter runs in a dedicated worker
+  process with nothing granted (empty bubblewrap sandbox when available,
+  cleared environment, no network, no work tree, no KB, and kernel memory/file
+  limits), bounded by at most `looks` operations (default 40, max 200), 4 MiB
+  total look-answer bytes, byte-weighted steps, a 64-bit integer cap, and
+  insertion-ordered dicts with no clock, random number, `try`, or pointer
+  addresses.
+- **Offered looks:** `read(path, range=None)` returns raw text without line
+  numbers and refuses files beyond their read bound (never silently cutting);
+  `search(pattern=..., path=..., glob=..., limit=..., offset=..., regex=...)`
+  returns structs with `.path`, `.line`, `.text` (or path strings for
+  `paths=...`); `kb(line)` runs read-only KB verbs only and refuses any write
+  or gate-running verb. Every other tool (`edit`, `run`, `mail`, `publish`,
+  `report`, `skill`, `web`, `spawn`, `ask`, `commit`, `merge`, `worktree`,
+  `task`, `compose`) fails with its line number.
+- **Judged like any call, credits nothing:** each look is stepped through the
+  driver and judged under the agent's own scope, standings, mode, and policy
+  rules; a look that would ask you as a direct call opens its box here. Looks
+  inside a script never add edit views, never satisfy `saw:` witnesses, and
+  never load skills, while still recording `compose_look` lines (with answer
+  digests) in the session journal and invalidating any goal check witness.
+- **Transcript and replay:** the transcript shows `◆ Compose(N looks)` while
+  running and when finished. Replaying a session starts no worker process, and
+  resuming after a cut-off script reports that nothing was changed.
+
 ## Editing a file
 
 `edit PATH` has three forms (#455, #535): `{"before": "…", "after": "…"}`

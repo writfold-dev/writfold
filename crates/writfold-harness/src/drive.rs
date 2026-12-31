@@ -13,6 +13,7 @@ use crate::{
 use std::collections::VecDeque;
 
 mod aside;
+mod compose;
 mod flights;
 mod journaled;
 mod pump;
@@ -424,13 +425,23 @@ impl Driver {
             call.id,
             crate::engine::local_call_of(engine, call.id),
         );
-        let (mut outcome, class) = match tools.find(&call.tool) {
-            // A tool whose declared kind is not the call's kind does not run.
-            Some(tool) if tool.kind() == call.kind => {
-                let edge = (aside.as_deref_mut(), shown);
-                self.ran((tool, call, allowed), engine, ports, edge)
+        let (mut outcome, class) = if call.tool == "compose" {
+            match tools.start_compose(call, allowed) {
+                Some(script) => {
+                    let edge = (aside.as_deref_mut(), shown);
+                    compose::run_compose(self, call, script, engine, ports, edge)
+                }
+                None => (missing(call), crate::tool::ResultClass::OtherError),
             }
-            Some(_) | None => (missing(call), crate::tool::ResultClass::OtherError),
+        } else {
+            match tools.find(&call.tool) {
+                // A tool whose declared kind is not the call's kind does not run.
+                Some(tool) if tool.kind() == call.kind => {
+                    let edge = (aside.as_deref_mut(), shown);
+                    self.ran((tool, call, allowed), engine, ports, edge)
+                }
+                Some(_) | None => (missing(call), crate::tool::ResultClass::OtherError),
+            }
         };
         if let Some(note) = self.notes.remove(&call.agent) {
             outcome.text = format!("note: {note}\n{}", outcome.text);

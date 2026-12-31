@@ -450,6 +450,43 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     cmd
 }
 
+/// An empty bubblewrap worker sandbox with nothing granted (#1863, #1864):
+/// unshared namespaces, cleared environment, no network, no home, no work
+/// tree, no KB, and only read-only system libraries plus the worker binary
+/// itself. Communicates solely over inherited stdin/stdout pipes.
+pub fn empty_worker(exe: &Path, args: &[String]) -> Command {
+    let mut cmd = Command::new("bwrap");
+    cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);
+    for dir in ["/usr", "/lib", "/lib64"] {
+        let path = Path::new(dir);
+        if path.exists() {
+            cmd.arg("--ro-bind").arg(path).arg(path);
+        }
+    }
+    cmd.arg("--ro-bind").arg(exe).arg("/compose-worker");
+    cmd.args([
+        "--dev",
+        "/dev",
+        "--proc",
+        "/proc",
+        "--tmpfs",
+        "/tmp",
+        "--chdir",
+        "/tmp",
+        "--clearenv",
+        "--setenv",
+        "LANG",
+        "C.UTF-8",
+        "--",
+        "/compose-worker",
+    ]);
+    cmd.args(args);
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    cmd
+}
+
 mod outputs;
 #[cfg(test)]
 mod tests;

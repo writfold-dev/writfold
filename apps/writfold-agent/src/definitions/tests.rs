@@ -36,8 +36,8 @@ fn table_holds_all_offered_tools_and_slash_lists_each_once() {
         .collect();
     assert_eq!(
         offered.len(),
-        21,
-        "default [tasks] on=false must offer 21 tools: {offered:?}"
+        22,
+        "default [tasks] on=false must offer 22 tools: {offered:?}"
     );
     assert!(
         !offered.contains("task"),
@@ -49,7 +49,7 @@ fn table_holds_all_offered_tools_and_slash_lists_each_once() {
         offered, listed,
         "table must match offered tools (+ gated task) exactly"
     );
-    assert_eq!(report_facts().len(), 22);
+    assert_eq!(report_facts().len(), 23);
     for row in TABLE {
         if row.operation.contains('+') {
             assert!(

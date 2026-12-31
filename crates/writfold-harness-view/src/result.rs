@@ -159,6 +159,16 @@ pub fn receipt(trailer: &str, did: &[Did], failed: bool, edit: bool) -> Option<(
     Some((tone, fields.join(" · ")))
 }
 
+fn stopped_read_label(head: &str) -> &'static str {
+    if head.starts_with("Compose(") {
+        "a script was cut off: nothing was changed"
+    } else if head.starts_with("Spawn(") {
+        "stopped with its parent"
+    } else {
+        "interrupted · it could not write; output unknown"
+    }
+}
+
 /// A call's closing rows: the receipt line, or the trailer as it is when
 /// it does not parse. With `trailer`, the raw trailer follows the receipt
 /// line, cut by cell so no byte is lost (the pager).
@@ -169,15 +179,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
     let edit = block.head.starts_with("Edit(");
     if block.tail == STOPPED_READ {
         let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
-        rows(
-            out,
-            look,
-            match block.head.starts_with("Spawn(") {
-                true => "stopped with its parent",
-                false => "interrupted · it could not write; output unknown",
-            },
-            room,
-        );
+        rows(out, look, stopped_read_label(&block.head), room);
         if trailer {
             raw(out, &block.tail, room);
         }

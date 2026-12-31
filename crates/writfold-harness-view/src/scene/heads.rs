@@ -10,6 +10,13 @@ fn title(tool: &str) -> String {
 /// A call's head: `Run(ls)`. A listing's subject is the engine's own form;
 /// it is shown as the model gave it, `Search(paths: *)`.
 pub(super) fn called(tool: &str, subject: &str) -> String {
+    if tool == "compose" {
+        let trimmed = subject.trim();
+        if trimmed.ends_with(" look") || trimmed.ends_with(" looks") {
+            return format!("Compose({trimmed})");
+        }
+        return "Compose(0 looks)".to_owned();
+    }
     match subject
         .strip_prefix("--paths ")
         .filter(|_| tool == "search")

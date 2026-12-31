@@ -20,6 +20,7 @@ mod cancels;
 mod child_models;
 mod clipboard;
 mod colours;
+mod compose;
 mod core_policy;
 mod count;
 mod cursor;
@@ -214,6 +215,9 @@ impl Options {
 #[tauten::startup]
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(code) = compose::main_with(&args) {
+        return code;
+    }
     if args == ["--licenses"] {
         return match std::io::stdout().lock().write_all(NOTICES.as_bytes()) {
             Ok(()) => ExitCode::SUCCESS,

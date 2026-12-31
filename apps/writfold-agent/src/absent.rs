@@ -33,6 +33,7 @@ pub fn sat(rows: &[Line]) -> Sat {
         | Line::PictureSettled(_)
         | Line::PictureLeft(_)
         | Line::TextWithheld(_)
+        | Line::ComposeLook(_)
         | Line::External(_)
         | Line::Unknown { .. } => None,
     });

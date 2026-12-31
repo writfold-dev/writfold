@@ -149,6 +149,7 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
             kb: kb.clone(),
         },
         report: report_tool(at, policy),
+        compose: crate::compose::host::ComposeTool,
         deliver: tools::Deliver(delivering.clone()),
         publish: tools::Publish(delivering),
         commit,

@@ -65,6 +65,7 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             | Line::PictureSettled(_)
             | Line::PictureLeft(_)
             | Line::TextWithheld(_)
+            | Line::ComposeLook(_)
             | Line::External(_)
             | Line::Unknown { .. } => None,
         })
@@ -295,6 +296,7 @@ fn row(
         | Line::PictureSettled(_)
         | Line::PictureLeft(_)
         | Line::TextWithheld(_)
+        | Line::ComposeLook(_)
         | Line::External(_)
         | Line::Unknown { .. } => {}
     }

@@ -108,6 +108,9 @@ fn decode_host_more(value: &Value) -> Result<Option<(Line, Option<ResultClass>)>
     if let Some(withheld) = value.get("text_withheld") {
         return super::withhold::decode(withheld).map(|w| Some((Line::TextWithheld(w), None)));
     }
+    if let Some(look) = value.get("compose_look") {
+        return super::compose::decode(look).map(|c| Some((Line::ComposeLook(c), None)));
+    }
     if let Some(ext) = value.get("external") {
         return super::external::decode(ext).map(|e| Some((Line::External(e), None)));
     }

@@ -31,6 +31,7 @@ mod carried;
 mod children;
 mod clock;
 mod compact;
+pub(crate) mod compose;
 pub(crate) mod cut;
 pub(crate) mod effect;
 mod goal;

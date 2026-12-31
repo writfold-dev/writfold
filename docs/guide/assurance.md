@@ -2288,14 +2288,14 @@ Every claimed kernel called outside `crates/writfold-core/` without a planted-mi
 | `writfold_core.native.authority.answer.answer_whole` | `crates/writfold-harness/src/engine/approvals/held.rs`, `crates/writfold-harness/src/engine/says.rs` |
 | `writfold_core.native.authority.child.attenuate` | `crates/writfold-harness/src/engine/authority.rs` |
 | `writfold_core.native.authority.decide.covers` | `crates/writfold-harness/src/engine/approvals/folders.rs`, `crates/writfold-harness/src/engine/approvals/held.rs` |
-| `writfold_core.native.authority.decide.permit` | `crates/writfold-harness/src/engine/authority.rs`, `crates/writfold-harness/src/engine/judge.rs`, `crates/writfold-harness/src/tool/claim.rs` |
+| `writfold_core.native.authority.decide.permit` | `crates/writfold-harness/src/engine/authority.rs`, `crates/writfold-harness/src/engine/compose.rs`, `crates/writfold-harness/src/engine/judge.rs`, `crates/writfold-harness/src/tool/claim.rs` |
 | `writfold_core.native.authority.far` | `crates/writfold-harness/src/engine/approvals/exact.rs`, `crates/writfold-harness/src/standings/words.rs` |
 | `writfold_core.native.authority.mode` | `crates/writfold-harness/src/engine/authority.rs`, `crates/writfold-harness/src/standings.rs` |
 | `writfold_core.native.authority.own_file` | `crates/writfold-harness/src/engine/approvals/exact.rs`, `crates/writfold-harness/src/engine/judge.rs`, `crates/writfold-harness/src/standings/words.rs` |
 | `writfold_core.native.authority.project` | `crates/writfold-harness/src/engine/approvals/exact.rs`, `crates/writfold-harness/src/engine/judge.rs`, `crates/writfold-harness/src/standings/words.rs` |
 | `writfold_core.native.authority.rank` | `crates/writfold-harness/src/engine/approvals/exact.rs` |
 | `writfold_core.native.authority.reserved` | `crates/writfold-harness/src/engine/authority.rs` |
-| `writfold_core.native.authority.rule` | `crates/writfold-harness/src/engine/judge.rs` |
+| `writfold_core.native.authority.rule` | `crates/writfold-harness/src/engine/compose.rs`, `crates/writfold-harness/src/engine/judge.rs` |
 | `writfold_core.native.batch.empty` | `crates/writfold-harness/src/engine/calls.rs`, `crates/writfold-harness/src/engine/spawn_args.rs` |
 | `writfold_core.native.batch.step` | `crates/writfold-harness/src/engine/calls.rs` |
 | `writfold_core.native.budget.child` | `crates/writfold-harness/src/engine/agents.rs`, `crates/writfold-harness/src/engine/lifecycle/cont.rs` |

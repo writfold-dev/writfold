@@ -67,6 +67,7 @@ fn registered(set: &tools::CoreTools) -> [&'static str; 15] {
         web: _,
         adopt: _,
         report: _,
+        compose: _,
         task: _,
         trees: _,
     } = set;

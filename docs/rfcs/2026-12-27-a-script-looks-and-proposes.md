@@ -2,10 +2,10 @@
 rfc: "2026-12-27-a-script-looks-and-proposes"
 title: "A script looks and proposes: `compose`, the coding mode"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors: [Fable]
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-30
 issue: "https://github.com/writfold-dev/writfold/issues/459"
 milestone: "v0.6.0-dev.93.4"
 supersedes: ["2026-12-18-script-runtime"]
@@ -385,3 +385,17 @@ time), by the adapter (size of values, order), or repaired upstream.
   deterministic, hermetic Python-syntax guest (Starlark via `starlark-rust`),
   keeping the same bounds and ten model-written scripts in step 0 (#1863,
   moved from proof-run dev.92.1 into dev.92.9 ahead of #1864).
+- 2026-12-30: Step 0 (#1863) and Step 1 (#1864) implemented.
+  **Guest pin:** `starlark = "=0.14.3"` (Apache-2.0, pure Rust + static
+  musl verified offline, isolated inside `apps/writfold-agent/src/compose/`;
+  Core `writfold` and pure `writfold-harness` do not depend on it).
+  **Verified bounds (`compose::tests::bounds`):**
+  - Look count cap: default 40, max 200 (`DEFAULT_LOOKS = 40`, `MAX_LOOKS = 200`).
+  - Total look-answer cap: 4 MiB (`MAX_TOTAL_LOOK_BYTES = 4_194_304`).
+  - Per-value cap: 512 KiB (`MAX_VALUE_BYTES = 524_288`); final return cap: 64 KiB (`MAX_RETURN_BYTES = 65_536`).
+  - Steps charged by the byte: `1 + delta_peak_heap_bytes / 32` per statement (default cap `500_000` byte-weighted steps) plus Starlark bytecode tick cap (`200_000` loop backedges / calls) and wall-clock timeout (`30_000 ms`).
+  - Integer cap: signed 64-bit (`i64::MIN..=i64::MAX`), enforced on AST literals, per-statement module globals, and host value boundaries (rejecting BigInt shifts and multiplications).
+  - Memory cap: 32 MiB Starlark heap cap (`DEFAULT_MAX_HEAP_BYTES`) plus confined worker `RLIMIT_AS` (512 MiB), `RLIMIT_FSIZE = 0`, `RLIMIT_CORE = 0`, `RLIMIT_CPU = 30 s`, inside an empty bubblewrap sandbox (`contain::empty_worker`, unshared namespaces, cleared environment, no network, no work tree, no KB).
+  - Hermeticity: Starlark dialect with `load` disabled, no `while`, no `try`/`except`, no `class`, no clock/random/os/io, insertion-ordered dicts, and pointer-address rejection on any printed or returned value.
+  **Ten-task trial (`compose::tests::ten_tasks`):** 10/10 repo-inspection scripts (caller counting, RFC frontmatter check, KB cross-reference, Cargo.toml audit, `unwrap(` scan outside tests, module line counts, `pub fn` extraction, TODO collection, KB checklist status, enum variant extraction) passed on the first attempt. All 14 forbidden non-look tools (`edit`, `run`, `mail`, `publish`, `report`, `skill`, `web`, `spawn`, `ask`, `commit`, `merge`, `worktree`, `task`, `compose`) emit exact `line N:` errors with actionable `next:` guidance so a second attempt succeeds cleanly.
+  **Core impact:** none (zero changes to `crates/writfold-core` or `proofs/`; Step 1 steps looks one by one through `writfold-harness`'s pure driver/engine judge).

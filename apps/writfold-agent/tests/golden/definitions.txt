@@ -31,3 +31,4 @@ wait       | wait on owned child handles or timer             | look           |
 stop       | stop and close an owned child agent              | change         | worker                     | -
 hand_over  | hand a live child turn to session or owner       | change         | worker ownership           | -
 task       | read, wait for, or stop a background task        | look + exec    | background task output, process group | one background task by id; bounded read/wait or process-group stop
+compose    | Starlark looking script (read, search, read-only kb) | look           | files, KB records          | at most 200 looks (default 40), 4 MiB total answers, confined worker

@@ -120,8 +120,10 @@ pub fn native_read_event(
 /// The event for `call` by `agent`, with the lines a read returned.
 pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome>) -> SiteEvent {
     let searched = call.tool == "search";
+    let composed = call.tool == "compose";
     if call.kind == Kind::Read
         && !searched
+        && !composed
         && let Some(done) = outcome
     {
         let raw = native_read_event(policy, agent, call, done);
@@ -134,7 +136,11 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
         }
         return event;
     }
-    let mut kind = EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool);
+    let mut kind = if composed {
+        EventKind::Tool
+    } else {
+        EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool)
+    };
     // A search is never a read of any file (`native::receipt::search_saw`).
     if kind == EventKind::FileRead
         && outcome.is_some()

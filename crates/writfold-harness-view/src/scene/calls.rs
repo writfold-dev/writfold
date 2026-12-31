@@ -142,6 +142,14 @@ impl Scene {
         if let Some(block) = self.call(call) {
             // Whole rows, with or without the last line end.
             let chunk = chunk.strip_suffix('\n').unwrap_or(chunk);
+            if block.head.starts_with("Compose(")
+                && let Some(looks) = chunk.strip_prefix("compose: ")
+                && (looks.ends_with(" look") || looks.ends_with(" looks"))
+            {
+                block.head = format!("Compose({looks})");
+                block.rev = block.rev.wrapping_add(1);
+                return;
+            }
             let rows = match block.head.starts_with("Edit(") {
                 true => crate::drawn::edit(chunk),
                 false => crate::drawn::output(chunk),

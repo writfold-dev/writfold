@@ -10,6 +10,7 @@ mod beyond;
 #[cfg(test)]
 mod claimed;
 mod commit;
+mod compose;
 mod deliver;
 mod edit;
 pub(crate) mod effects;
@@ -149,6 +150,7 @@ pub struct CoreTools {
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
+    pub compose: crate::compose::host::ComposeTool,
     pub task: tasks::TaskTool,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
@@ -176,6 +178,7 @@ impl Tools for CoreTools {
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
+            "compose" => Some(&self.compose),
             "task" => Some(&self.task),
             _ => None,
         }
@@ -298,6 +301,22 @@ impl Tools for CoreTools {
         local: u64,
     ) {
         self.read.retained.record_call(agent, call, local);
+    }
+
+    fn start_compose(
+        &self,
+        call: &Call,
+        _allowed: &Allowed,
+    ) -> Option<Box<dyn writfold_harness::port::LookScript>> {
+        Some(crate::compose::host::ComposeScript::start(call))
+    }
+
+    fn run_compose_look(
+        &self,
+        call: &Call,
+        allowed: &Allowed,
+    ) -> writfold_harness::port::LookAnswer {
+        compose::run_look(self, call, allowed)
     }
 }
 

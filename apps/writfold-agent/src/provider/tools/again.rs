@@ -102,6 +102,7 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
             map.remove("model");
             Value::Object(map)
         }
+        "compose" => Value::Object(object(args)),
         _ => json!({"id": subject}),
     }
     .to_string()

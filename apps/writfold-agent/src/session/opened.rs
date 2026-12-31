@@ -302,16 +302,7 @@ fn resume(
     }
     let left_open = |(call, ..): &&(_, _, _)| open.contains(call) && !cleared.contains(call);
     for (call, tool, subject) in read.intents.iter().filter(left_open) {
-        let (word, left) = if engine.may_have_changed(*call) {
-            ("uncertain", "may have taken effect")
-        } else {
-            ("stopped", "could not write, only its output is unknown")
-        };
-        writeln!(
-            out,
-            "{word}: call {} {tool} {subject} {left}; it is not run again",
-            call.0
-        )?;
+        write_left_open(out, &engine, *call, tool, subject)?;
     }
     let settled = settle((at, ws, session), &open, (settled, given_up), out)?;
     let looked = cleared.into_iter().map(View::Cleared);
@@ -324,6 +315,33 @@ fn resume(
     // What is counted as uncertain now is from an earlier sitting (#972).
     driver.push(Event::Uncertain(Count::Carried));
     Ok((engine, commands))
+}
+
+/// Report one call journaled as in-flight with no return when resuming.
+fn write_left_open(
+    out: &mut impl Write,
+    engine: &Engine,
+    call: writfold_harness::id::CallId,
+    tool: &str,
+    subject: &str,
+) -> io::Result<()> {
+    if tool == "compose" {
+        return writeln!(
+            out,
+            "a script was cut off: nothing was changed (call {} compose {subject}); it is not run again",
+            call.0
+        );
+    }
+    let (word, left) = if engine.may_have_changed(call) {
+        ("uncertain", "may have taken effect")
+    } else {
+        ("stopped", "could not write, only its output is unknown")
+    };
+    writeln!(
+        out,
+        "{word}: call {} {tool} {subject} {left}; it is not run again",
+        call.0
+    )
 }
 
 /// Sync every replayed agent's host-assigned address into `policy` (#1838).

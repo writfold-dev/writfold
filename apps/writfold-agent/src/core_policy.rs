@@ -9,7 +9,7 @@
 //! becomes, `native::policy::prerequisite` what the host does for a call
 //! that owes a skill ([`skill_sites`]). Nothing here evaluates a rule.
 use crate::{pin::Pin, refusal, site_event, tools};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::{path::Path, path::PathBuf, time::Instant};
 use stop_input::{event_input, stop_input};
@@ -172,59 +172,7 @@ impl CorePolicy {
 
     /// A call at a site before it runs: Core's guard site, closed.
     fn pre_sited(&mut self, agent: u32, call: &Call) -> Verdict {
-        if let Some(refused) = self.claim_refused(agent, call) {
-            return refused;
-        }
-        let event = site_event::of(self, agent, call, None);
-        let input = event.canonical();
-        let cwd = self.cwd_of(agent);
-        if call.kind == Kind::Shell {
-            let from = writfold_kb::guard::after::ledger_len(&self.ws, &self.session);
-            self.seen.shell_admitted(call.id, from);
-        }
-        let places = (cwd.as_path(), self.home.as_deref());
-        let sited = guard_site::decide(&self.ws, &input, places, self.now(), Posture::Deny);
-        let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
-        if decided == Decision::Pass {
-            return match call.kind {
-                Kind::Deliver => self.delivery_checked(call),
-                Kind::Publish => self.publish_checked(call),
-                Kind::Kb => self.kb_author_verdict(agent, call),
-                _ => Verdict::pass(),
-            };
-        }
-        match self.owed_skills(agent, call, &sited) {
-            Some(skill_sites::Prereqd::Refused(verdict)) => return verdict,
-            Some(skill_sites::Prereqd::Judge(rows)) => {
-                let mut verdict = self.pre(agent, call);
-                verdict.injected.extend(rows);
-                return verdict;
-            }
-            None => {}
-        }
-        let key = format!(
-            "{} {}\n{}",
-            call.tool,
-            call.subject,
-            sited.reasons.join("\n")
-        );
-        let before = self.refused.get(&key).copied().unwrap_or(0);
-        let shown = escalate(decided, refusal::kind(&sited), before, LIMIT);
-        // Counted also once it is put to the operator: open still refuses it.
-        if decided == Decision::Deny {
-            self.refused.insert(key, before.saturating_add(1));
-        }
-        Verdict {
-            decision: refusal::ruling(decided, shown),
-            reason: refusal::reason(&sited),
-            fix: Some(refusal::next(&sited)),
-            injected: Vec::new(),
-            record: None,
-            parts: refusal::parts(
-                &sited,
-                u32::try_from(before).unwrap_or(u32::MAX).saturating_add(1),
-            ),
-        }
+        pre_sited_with(self, agent, call, true)
     }
 
     /// A call that returned: its ledger line, written before its result is
@@ -325,59 +273,78 @@ impl CorePolicy {
             ),
         }
     }
-
-    /// Core's checkpoint draft for `event`; a draft that cannot be written
-    /// refuses. A draft is never a checkpoint: `kb checkpoint` decides.
-    fn draft(&self, event: &str, input: &Map<String, Value>) -> Result<(), Verdict> {
-        writfold_kb::hook::draft(event, &self.ws, input, &self.cwd, self.now())
-            .map(|_| ())
-            .map_err(|why| {
-                Verdict::deny(
-                    &format!("the checkpoint draft was not written at {event}: {why}"),
-                    "put the KB under Git (git init) and free its Git directory",
-                )
-            })
-    }
-
-    /// The context is about to be cut: the ledger's cut and the draft.
-    fn pre_compact(&mut self) -> Verdict {
-        let input = event_input(
-            "PreCompact",
-            &self.session,
-            &self.cwd,
-            &[("trigger", "auto")],
-        );
-        if let Some(why) = ledger::cut_at_compact(&self.ws, &input, self.now()) {
-            return Verdict::deny(
-                &format!("the session ledger was not cut before the context cut: {why}"),
-                "free the disk or fix the permissions of the KB's Git directory",
-            );
-        }
-        match self.draft("pre-compact", &input) {
-            Ok(()) => Verdict::pass(),
-            Err(refused) => refused,
-        }
-    }
-
     /// The session ends: the draft records why. `how` is the main turn's
     /// end, when the host knows it.
     #[cfg(test)]
     pub fn end(&mut self, how: Option<Ended>) -> Verdict {
         self.end_as(writfold_harness::engine::ended_word(how))
     }
+}
 
-    /// The same, in the engine's own word for it.
-    fn end_as(&mut self, reason: &str) -> Verdict {
-        let input = event_input(
-            "SessionEnd",
-            &self.session,
-            &self.cwd,
-            &[("reason", reason)],
-        );
-        match self.draft("session-end", &input) {
-            Ok(()) => Verdict::pass(),
-            Err(refused) => refused,
+/// A call at a site before it runs: Core's guard site, closed.
+///
+/// When `allow_skill_autoload` is false (looks inside `compose`, #1864),
+/// owed skills are not silently autoloaded on the script's behalf.
+fn pre_sited_with(
+    policy: &mut CorePolicy,
+    agent: u32,
+    call: &Call,
+    allow_skill_autoload: bool,
+) -> Verdict {
+    if let Some(refused) = policy.claim_refused(agent, call) {
+        return refused;
+    }
+    let event = site_event::of(policy, agent, call, None);
+    let input = event.canonical();
+    let cwd = policy.cwd_of(agent);
+    if call.kind == Kind::Shell {
+        let from = writfold_kb::guard::after::ledger_len(&policy.ws, &policy.session);
+        policy.seen.shell_admitted(call.id, from);
+    }
+    let places = (cwd.as_path(), policy.home.as_deref());
+    let sited = guard_site::decide(&policy.ws, &input, places, policy.now(), Posture::Deny);
+    let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
+    if decided == Decision::Pass {
+        return match call.kind {
+            Kind::Deliver => policy.delivery_checked(call),
+            Kind::Publish => policy.publish_checked(call),
+            Kind::Kb => policy.kb_author_verdict(agent, call),
+            _ => Verdict::pass(),
+        };
+    }
+    if allow_skill_autoload {
+        match policy.owed_skills(agent, call, &sited) {
+            Some(skill_sites::Prereqd::Refused(verdict)) => return verdict,
+            Some(skill_sites::Prereqd::Judge(rows)) => {
+                let mut verdict = policy.pre(agent, call);
+                verdict.injected.extend(rows);
+                return verdict;
+            }
+            None => {}
         }
+    }
+    let key = format!(
+        "{} {}\n{}",
+        call.tool,
+        call.subject,
+        sited.reasons.join("\n")
+    );
+    let before = policy.refused.get(&key).copied().unwrap_or(0);
+    let shown = escalate(decided, refusal::kind(&sited), before, LIMIT);
+    // Counted also once it is put to the operator: open still refuses it.
+    if decided == Decision::Deny {
+        policy.refused.insert(key, before.saturating_add(1));
+    }
+    Verdict {
+        decision: refusal::ruling(decided, shown),
+        reason: refusal::reason(&sited),
+        fix: Some(refusal::next(&sited)),
+        injected: Vec::new(),
+        record: None,
+        parts: refusal::parts(
+            &sited,
+            u32::try_from(before).unwrap_or(u32::MAX).saturating_add(1),
+        ),
     }
 }
 
@@ -426,6 +393,13 @@ impl Policy for CorePolicy {
         self.record_load(agent.0, skill)
     }
 
+    fn consult_compose_look(&mut self, agent: AgentId, call: &Call) -> Verdict {
+        match self.pinned() {
+            Err(refused) => refused,
+            Ok(()) => pre_sited_with(self, agent.0, call, false),
+        }
+    }
+
     fn consult(&mut self, asked: Asked<'_>) -> Verdict {
         let started = Instant::now();
         let verdict = match self.pinned() {
@@ -462,6 +436,7 @@ mod attempts_site;
 mod author_site;
 mod bind_site;
 mod deliver_site;
+mod draft_site;
 pub(crate) mod edit_read;
 mod goal_site;
 mod holdings;
