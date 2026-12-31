@@ -18,7 +18,7 @@ F|▸ /help           the commands and the keys
  :aaaaa             ddddddddddddddddddddddddddddddddddddddddddd
  |  /compact        cut the context now, with a summary
  :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
- |  … 19 more · type to filter
+ |  … 20 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -140,7 +140,7 @@ F|▸ /help           the commands and the keys
  :aaaaa             dddddddddddddddddddddddddddddddddddddddddf
  |  /compact        cut the context now, with a summary
  :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
- |  … 19 more · type to filter
+ |  … 20 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -262,7 +262,7 @@ F|> /help           the commands and the keys
  :aaaaa             ddddddddddddddddddddddddddddddddddddddddddd
  |  /compact        cut the context now, with a summary
  :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
- |  ~ 19 more - type to filter
+ |  ~ 20 more - type to filter
  :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

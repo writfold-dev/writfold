@@ -957,6 +957,21 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)
 
+== merge
+effects        | Commit Tree work
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: held | open: held
+operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
+project no     | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: held | open: held
+a child        | confirm: refused (this agent holds no commit grant and may not) | auto: refused (this agent holds no commit grant and may not) | flow: refused (this agent holds no commit grant and may not) | open: refused (this agent holds no commit grant: it was started)
+writing child  | confirm: refused (this agent holds no commit grant and may not) | auto: refused (this agent holds no commit grant and may not) | flow: refused (this agent holds no commit grant and may not) | open: refused (this agent holds no commit grant: it was started)
+no operator    | confirm: refused (committing needs the operator's approval and there is no) | auto: refused (committing needs the operator's approval and there is no) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)
+
 == deliver
 effects        | Deliver Tree
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held

@@ -74,6 +74,7 @@ impl Held {
             wants: want.wants,
             unread: want.unread,
             deadline: None,
+            verdict_stamps: super::recheck::VerdictStamps::default(),
         }
     }
 }
@@ -340,7 +341,9 @@ impl Engine {
         let id = call.id.0;
         // A new worktree is asked about every time (#1294), so it is asked
         // here too: in open that ask is held, as a rule's is.
-        if held.is_some_and(|held| held.ruled) || call.kind == Kind::Worktree {
+        if held.is_some_and(|held| held.ruled)
+            || (call.kind == Kind::Worktree && !call.args.contains("\"remove\":true"))
+        {
             said.push(authority::rule(0, false, id));
         }
         if call.kind == Kind::Web {

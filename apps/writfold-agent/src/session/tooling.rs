@@ -42,7 +42,13 @@ fn host_git_tools(
     trees: &crate::trees::Trees,
     work: &crate::work::Folders,
     roots: crate::roots::Shared,
-) -> (tools::Commit, tools::Worktree, tools::Push, tools::Forward) {
+) -> (
+    tools::Commit,
+    tools::Worktree,
+    tools::Push,
+    tools::Forward,
+    tools::Merge,
+) {
     (
         tools::Commit {
             work: work.clone(),
@@ -66,7 +72,21 @@ fn host_git_tools(
             work: work.clone(),
             ..tools::Forward::new(at.cwd.clone(), trees.clone())
         },
+        tools::Merge {
+            work: work.clone(),
+            ..tools::Merge::new(at.cwd.clone(), trees.clone(), policy.seen.clone())
+        },
     )
+}
+
+fn session_undo(policy: &CorePolicy) -> crate::tools::edit::undo::UndoStore {
+    policy
+        .ws
+        .repo
+        .as_ref()
+        .map_or_else(crate::tools::edit::undo::UndoStore::default, |repo| {
+            crate::tools::edit::undo::UndoStore::in_git_dir(&repo.git_dir, &policy.session)
+        })
 }
 
 fn session_pictures(policy: &CorePolicy) -> crate::pictures::Pictures {
@@ -77,6 +97,54 @@ fn session_pictures(policy: &CorePolicy) -> crate::pictures::Pictures {
         .map_or_else(crate::pictures::Pictures::default, |repo| {
             crate::pictures::Pictures::in_dir(crate::pictures::dir(&repo.git_dir, &policy.session))
         })
+}
+
+fn make_read_edit_run(
+    at: &Where,
+    policy: &CorePolicy,
+    trees: &crate::trees::Trees,
+    work: &crate::work::Folders,
+    retained: tools::Retained,
+    (roots, stops): (crate::roots::Shared, Arc<tools::run::stops::Stops>),
+) -> (tools::Read, tools::Edit, tools::Search, tools::Run) {
+    let read = tools::Read {
+        tree: at.cwd.clone(),
+        kb: at.kb.clone(),
+        trees: trees.clone(),
+        work: work.clone(),
+        seen: policy.seen.clone(),
+        retained: retained.clone(),
+        pins: tools::Pins::default(),
+        pictures: session_pictures(policy),
+    };
+    let edit = tools::Edit {
+        work: work.clone(),
+        kb: at.kb.clone(),
+        tree: at.cwd.clone(),
+        trees: trees.clone(),
+        seen: policy.seen.clone(),
+        undo: session_undo(policy),
+    };
+    let search = tools::Search {
+        work: work.clone(),
+        tree: at.cwd.clone(),
+        trees: trees.clone(),
+        stops: stops.clone(),
+    };
+    let run = tools::Run {
+        tree: at.cwd.clone(),
+        trees: trees.clone(),
+        kb: at.kb.clone(),
+        work: work.clone(),
+        seen: policy.seen.clone(),
+        retained,
+        stops,
+        known: Default::default(),
+        roots,
+        session: policy.session.clone(),
+    }
+    .remember();
+    (read, edit, search, run)
 }
 
 pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools {
@@ -94,11 +162,13 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
         crate::work::Folders::default(),
         retained.tasks.clone(),
     );
-    let (commit, worktree, push, forward) =
+    let (commit, worktree, push, forward, merge) =
         host_git_tools(at, policy, &trees, &work, roots.clone());
+    let (read, edit, search, run) =
+        make_read_edit_run(at, policy, &trees, &work, retained, (roots, stops.clone()));
     tools::CoreTools {
         web: tools::Web {
-            stops: stops.clone(),
+            stops,
             ..web_tool(at, policy)
         },
         adopt: tools::Adopt {
@@ -106,43 +176,11 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
             trees: trees.clone(),
             seen: policy.seen.clone(),
         },
-        trees: trees.clone(),
-        read: tools::Read {
-            tree: at.cwd.clone(),
-            kb: at.kb.clone(),
-            trees: trees.clone(),
-            work: work.clone(),
-            seen: policy.seen.clone(),
-            retained: retained.clone(),
-            pins: tools::Pins::default(),
-            pictures: session_pictures(policy),
-        },
-        edit: tools::Edit {
-            work: work.clone(),
-            kb: at.kb.clone(),
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            seen: policy.seen.clone(),
-        },
-        search: tools::Search {
-            work: work.clone(),
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            stops: stops.clone(),
-        },
-        run: tools::Run {
-            tree: at.cwd.clone(),
-            trees,
-            kb: at.kb.clone(),
-            work,
-            seen: policy.seen.clone(),
-            retained,
-            stops,
-            known: Default::default(),
-            roots,
-            session: policy.session.clone(),
-        }
-        .remember(),
+        trees,
+        read,
+        edit,
+        search,
+        run,
         task: tools::tasks::TaskTool { manager: tasks_mgr },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),
@@ -156,6 +194,7 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
         worktree,
         push,
         forward,
+        merge,
         kb,
     }
 }

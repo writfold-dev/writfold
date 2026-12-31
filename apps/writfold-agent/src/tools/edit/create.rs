@@ -10,6 +10,7 @@ use super::{Edit, beyond, digest, hex};
 use crate::tools::{failed, landed};
 use std::io::Write;
 use std::path::{Component, Path};
+use writfold_core::native::change::cell::{CellAdmit, CellStanding, CellWant, Rule, admit_cell};
 use writfold_core::native::run::violates;
 use writfold_core::native::splice::batch::{Made, create};
 use writfold_harness::claim::{Claimed, Claims};
@@ -124,23 +125,16 @@ impl Edit {
             Ok(root) => beyond::held((call, claims), Act::Write, (&root, &call.subject)),
             Err(why) => return failed(why),
         };
-        let place = match &beyond {
+        let target = match match &beyond {
             Some(real) => self.new_beyond(call, &call.subject, real),
             None => self.new_place(call, &call.subject),
-        };
-        let target = match place {
+        } {
             Ok(target) => target,
             Err(why) => return failed(why),
         };
-        let present = target.symlink_metadata().is_ok();
-        let bytes = match create(present, text.as_bytes()) {
-            Made::Created(bytes) => bytes,
-            Made::Exists => {
-                return failed(format!(
-                    "error: {} already exists and a create never overwrites; next: read {}",
-                    call.subject, call.subject
-                ));
-            }
+        let bytes = match admit_create(&call.subject, target.symlink_metadata().is_ok(), text) {
+            Ok(bytes) => bytes,
+            Err(why) => return failed(why),
         };
         let claimed = match claims.path(Act::Write, &target) {
             Ok(claimed) => claimed,
@@ -155,7 +149,16 @@ impl Edit {
         }
         let new = digest(&bytes);
         if let Ok(canonical) = std::fs::canonicalize(&target) {
-            // The session wrote every byte: it holds a whole-file view.
+            self.undo.record_edit(
+                call.id.0,
+                call.agent,
+                vec![super::undo::UndoCell {
+                    path: call.subject.clone(),
+                    canonical: canonical.clone(),
+                    preimage: super::undo::Preimage::Absent,
+                    after_digest: Some(new.clone()),
+                }],
+            );
             self.seen.wrote_whole(call.agent, &canonical, new.clone());
         }
         let rows = bytes.iter().filter(|byte| **byte == b'\n').count();
@@ -180,5 +183,24 @@ impl Edit {
                 lines: None,
             },
         }
+    }
+}
+
+fn admit_create(subject: &str, present: bool, text: &str) -> Result<Vec<u8>, String> {
+    let standing = if present {
+        CellStanding::Moved
+    } else {
+        CellStanding::Absent
+    };
+    if let CellAdmit::Refused(_) = admit_cell(true, CellWant::Absent, Rule::Put, standing) {
+        return Err(format!(
+            "error: {subject} already exists and a create never overwrites; next: read {subject}"
+        ));
+    }
+    match create(present, text.as_bytes()) {
+        Made::Created(bytes) => Ok(bytes),
+        Made::Exists => Err(format!(
+            "error: {subject} already exists and a create never overwrites; next: read {subject}"
+        )),
     }
 }

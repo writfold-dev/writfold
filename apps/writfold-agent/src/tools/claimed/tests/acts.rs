@@ -120,6 +120,37 @@ pub(super) fn forwarded() -> TestResult {
     check(&world, &session.places(&world, &home), row)
 }
 
+pub(super) fn merged() -> TestResult {
+    let world = World::new("merge")?;
+    let (session, home) = (session(), world.root.join("home"));
+    world.git(&["checkout", "-q", "-b", "ahead"])?;
+    put(&world.tree.join("extra.txt"), "new\n")?;
+    world.git(&["add", "extra.txt"])?;
+    world.git(&["commit", "-q", "-m", "ahead"])?;
+    world.git(&["checkout", "-q", "main"])?;
+    let tool = Merge {
+        tree: world.tree.clone(),
+        trees: Default::default(),
+        work: Default::default(),
+        seen: Default::default(),
+        env: world.env(),
+        bound: std::time::Duration::from_secs(30),
+    };
+    let args = r#"{"how":"forward","from":"ahead"}"#;
+    let mut asked = call("merge", Kind::Forward, "ahead", args);
+    asked.commit = tool.planned(AgentId::MAIN, args).map(Box::new);
+    let row = Row {
+        tool: &tool,
+        call: asked,
+        judge: Judge::default(),
+        claims: &["commit tree main"],
+        also: &["tree/.git", "tree/extra.txt"],
+        reaches: &["git"],
+        changes: &["tree/.git/refs/heads/main", "tree/extra.txt"],
+    };
+    check(&world, &session.places(&world, &home), row)
+}
+
 pub(super) fn a_worktree_added() -> TestResult {
     let world = World::new("worktree")?;
     let (session, home) = (session(), world.root.join("home"));

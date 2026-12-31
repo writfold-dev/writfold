@@ -65,10 +65,10 @@ pub enum Command {
     Effort { word: Option<String>, force: bool },
     /// Open the list of earlier sessions.
     Sessions,
-    /// Open the list of report drafts (#890).
-    Reports,
-    /// Show this draft in its box.
-    Report(String),
+    /// Open the list of report drafts, or show one draft in its box (#890).
+    Report(Option<String>),
+    /// Undo the last file change (or a named edit call, #1739).
+    Undo(Option<u64>),
     /// End this session and open this one (#849).
     Resume(String),
     /// End this session and start another.
@@ -88,7 +88,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 24] = [
+const COMMANDS: [(&str, &str); 25] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     (
@@ -117,6 +117,7 @@ const COMMANDS: [(&str, &str); 24] = [
         "/work",
         "work folders: /work DIR adds one, /work drop N ends one",
     ),
+    ("/undo", "undo the last file change"),
     ("/skills", "the declared skills; enter loads one"),
     ("/agents", "the declared agent profiles"),
     ("/resume", "an earlier session of this work tree"),
@@ -237,8 +238,17 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/agents", id] => Ok(Command::Agents(Some((*id).to_owned()))),
         ["/resume" | "/sessions"] => Ok(Command::Sessions),
         ["/resume", id] => Ok(Command::Resume((*id).to_owned())),
-        ["/reports"] => Ok(Command::Reports),
-        ["/reports", id] => Ok(Command::Report((*id).to_owned())),
+        ["/reports"] => Ok(Command::Report(None)),
+        ["/reports", id] => Ok(Command::Report(Some((*id).to_owned()))),
+        ["/undo"] => Ok(Command::Undo(None)),
+        ["/undo", id] => id
+            .parse::<u64>()
+            .ok()
+            .filter(|&n| n > 0)
+            .map(|n| Command::Undo(Some(n)))
+            .ok_or_else(|| {
+                Refused::Unknown(format!("/undo {id}: a positive call number is needed"))
+            }),
         // The hand knows it from elsewhere; nothing is cleared.
         ["/new" | "/clear"] => Ok(Command::New),
         ["/login"] => Ok(Command::Login(None)),

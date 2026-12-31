@@ -271,7 +271,7 @@ impl Reports {
         (scene, live, busy): (&mut Scene, &Live, bool),
     ) {
         match step {
-            Step::Slash(Command::Report(id)) => self.open(present, scene, (live, &id)),
+            Step::Slash(Command::Report(Some(id))) => self.open(present, scene, (live, &id)),
             Step::Report(Choice::Edit) => self.edit((present, screen), scene, live),
             Step::Report(Choice::Post) if busy => {
                 present.say("a turn is running: post it when it has ended".to_owned());

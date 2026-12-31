@@ -6,6 +6,7 @@ use super::ops::{FileOp, Meta, Planned, dev_of_ancestor, lost_of, refusal_text, 
 use crate::seen::AgentView;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use writfold_core::native::change::cell::{CellAdmit, CellStanding, CellWant, Rule, admit_cell};
 use writfold_core::native::change::{Admitted, Entry, Standing, Want, admit, move_cells};
 use writfold_core::native::splice::batch::{Edited, Replace, apply_all};
 use writfold_harness::claim::Claims;
@@ -360,6 +361,45 @@ impl Edit {
                 lost: None,
             });
             return Err(refusal_text(why, &meta));
+        }
+        // Verify each individual cell through unified `change::cell::admit_cell` (#1737).
+        for (idx, entry) in st.entries.iter().enumerate() {
+            let meta = st.metas.get(idx);
+            let (want, rule) = match (entry.want, meta.map(|m| m.verb)) {
+                (Want::Absent, _) => (CellWant::Absent, Rule::Put),
+                (Want::Named | Want::Found, _) => (CellWant::Bytes, Rule::Splice),
+                (Want::Whole { allow_absent: true }, _) => {
+                    (CellWant::View { whole: true }, Rule::Put)
+                }
+                (
+                    Want::Whole {
+                        allow_absent: false,
+                    },
+                    Some("delete"),
+                ) => (CellWant::View { whole: true }, Rule::Delete),
+                (
+                    Want::Whole {
+                        allow_absent: false,
+                    },
+                    _,
+                ) => (CellWant::View { whole: true }, Rule::Move),
+            };
+            let standing = match entry.standing {
+                Standing::Absent => CellStanding::Absent,
+                Standing::Moved => CellStanding::Moved,
+                Standing::Unknown => CellStanding::Unknown,
+                Standing::Stands { held, generation } => CellStanding::Stands {
+                    digest: 0,
+                    held,
+                    generation,
+                },
+            };
+            if let CellAdmit::Refused(_) = admit_cell(true, want, rule, standing) {
+                let path = meta.map_or(call.subject.as_str(), |m| m.path.as_str());
+                return Err(format!(
+                    "refused: {path} failed unified cell admission; nothing was changed"
+                ));
+            }
         }
         if let Some(err) = st.splice_err {
             return Err(err);

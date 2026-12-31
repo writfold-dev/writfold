@@ -341,6 +341,17 @@ pub trait Policy {
     fn settle(&mut self, _about: &str, _label: &str) -> String {
         String::new()
     }
+
+    /// Cell identities read by this policy when judging `call` (#1741).
+    fn read_stamps(&mut self, _agent: AgentId, _call: &Call) -> Vec<crate::site::CellStamp> {
+        Vec::new()
+    }
+
+    /// Re-sample the present identities of `stamps` right before the performer
+    /// starts (#1741). Defaults to unchanged when the policy tracks no cells.
+    fn resample(&mut self, stamps: &[crate::site::CellStamp]) -> Vec<u64> {
+        stamps.iter().map(|s| s.at_judgement).collect()
+    }
 }
 
 /// What is said of a tree of a child's own as it is made.

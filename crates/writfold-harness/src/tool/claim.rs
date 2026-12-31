@@ -153,6 +153,11 @@ fn written(want: &Want) -> String {
 }
 
 impl<'a> Claims<'a> {
+    /// True only when constructed via [`Claims::unchecked`] in unit tests.
+    pub fn is_unchecked(&self) -> bool {
+        self.unchecked
+    }
+
     pub fn new(call: &'a Call, allowed: &'a Allowed, places: &'a dyn Places) -> Self {
         Claims {
             call,

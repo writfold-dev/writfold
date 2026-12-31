@@ -53,6 +53,7 @@ fn first_look_edit_refused_by_read_rule_and_allowed_after_read_with_one_consult(
         work: Default::default(),
         kb: at.clone(),
         seen: policy.seen.clone(),
+        undo: Default::default(),
     };
     let wants = edit_tool.effects(AgentId::MAIN, &edit_call, &SimplePlaces)?;
     let acts: Vec<Act> = wants.must.iter().map(|w| w.act).collect();

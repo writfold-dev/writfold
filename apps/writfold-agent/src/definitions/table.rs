@@ -96,12 +96,12 @@ pub const TABLE: &[DefinitionRow] = &[
     // 7. worktree
     DefinitionRow {
         tool: "worktree",
-        form: "create worktree at path",
+        form: "create worktree at path, or remove clean linked worktree (`remove: true`)",
         operation: "change",
         cells: "refs, tree",
         bound: None,
         acts: &[Act::Write],
-        summary: "creates one local Git worktree on a branch",
+        summary: "creates one local Git worktree on a branch, or removes a clean linked worktree",
     },
     // 7b. push (#858)
     DefinitionRow {
@@ -124,6 +124,18 @@ pub const TABLE: &[DefinitionRow] = &[
         ),
         acts: &[Act::Commit],
         summary: "fast-forwards the checked-out branch in the work tree or a work folder to a local commit; no hooks",
+    },
+    // 7d. merge (#1738)
+    DefinitionRow {
+        tool: "merge",
+        form: "forward, clean merge (commit-tree + update-ref), or adopt child",
+        operation: "look + change",
+        cells: "refs, tree, files",
+        bound: Some(
+            "one local fast-forward, conflict-free merge commit, or child adopt; never fetches or rewrites history",
+        ),
+        acts: &[Act::Commit],
+        summary: "fast-forwards, cleanly merges (commit-tree + update-ref), or adopts a child's work; no hooks",
     },
     // 8. adopt
     DefinitionRow {

@@ -50,6 +50,7 @@ pub(super) fn declared_for(allowance: u64) -> Vec<Value> {
     list.push(worktree::definition());
     list.push(worktree::push_definition());
     list.push(worktree::forward_definition());
+    list.push(worktree::merge_definition());
     list.push(ask::definition());
     list.push(report());
     list.push(compose());
@@ -344,6 +345,7 @@ fn known(name: &str) -> Option<(&'static str, Kind)> {
         "worktree" => ("worktree", Kind::Worktree),
         "push" => ("push", Kind::Push),
         "forward" => ("forward", Kind::Forward),
+        "merge" => ("merge", Kind::Forward),
         "ask" => ("ask", Kind::Ask),
         "spawn" => ("spawn", Kind::Spawn),
         "mail" => ("mail", Kind::Mail),
@@ -412,6 +414,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "worktree" => worktree::args(&value)?,
         "push" => worktree::push_args(&value)?,
         "forward" => worktree::forward_args(&value)?,
+        "merge" => worktree::merge_args(&value)?,
         "ask" => ask::decode(&value)?,
         "spawn" => fleet::spawn(&value)?,
         "mail" => fleet::mail(&value)?,

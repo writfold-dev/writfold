@@ -358,6 +358,7 @@ impl Table<'_> {
             Step::Slash(Command::Kb(line)) => workers.looks.kb(&live.facts.kb, line),
             Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
             Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
+            Step::Slash(Command::Undo(id)) => tell(live, Msg::Undo(id)),
             Step::Slash(Command::Settle) => settle(present, (scene, busy), live),
             Step::Login(provider) => workers.signin.open(provider.as_deref(), present),
             Step::Offer(choice) => workers.first.answer(choice, (present, scene), live),

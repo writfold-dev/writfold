@@ -348,6 +348,8 @@ fn reading<S: AsRef<str>>(args: &[S]) -> bool {
             "cat-file" | "check-ref-format" | "diff" | "diff-tree" | "log" | "ls-files"
             | "merge-base" | "rev-parse" | "show-ref",
         ) => true,
+        Some("status") => has("--porcelain"),
+        Some("worktree") => args.get(1).is_some_and(|w| w.as_ref() == "list"),
         Some("config") => has("--list") || has("--get"),
         // With one ref it reads; with two it moves the first.
         Some("symbolic-ref") => has("--short") && args.len() == 4,

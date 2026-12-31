@@ -194,6 +194,19 @@ impl CorePolicy {
                 self.seen.recorded(call.id);
                 let agent_cwd = self.cwd_of(agent);
                 shell_site::record_written_paths(&self.seen, &agent_cwd, agent, call, outcome);
+                if outcome.is_some_and(|done| done.status == Status::Ok) {
+                    match call.kind {
+                        Kind::Shell if call.tool == "run" => {
+                            self.seen
+                                .record_non_undoable(call.id.0, false, call.subject.clone());
+                        }
+                        Kind::Push | Kind::Publish => {
+                            self.seen
+                                .record_non_undoable(call.id.0, true, call.subject.clone());
+                        }
+                        _ => {}
+                    }
+                }
                 self.shell_written(agent, call, outcome);
                 let record = u64::try_from(self.recorded).unwrap_or(u64::MAX);
                 // Host skill reloads (`post-compact`) are not model calls (#1588).
@@ -389,6 +402,16 @@ impl Policy for CorePolicy {
     fn settle(&mut self, about: &str, label: &str) -> String {
         (self.roots.answer(about, label)).unwrap_or_else(|| self.attempts_settle(about, label))
     }
+    fn read_stamps(
+        &mut self,
+        agent: AgentId,
+        call: &Call,
+    ) -> Vec<writfold_harness::site::CellStamp> {
+        stamps::collect(self, agent, call)
+    }
+    fn resample(&mut self, list: &[writfold_harness::site::CellStamp]) -> Vec<u64> {
+        stamps::resample(list)
+    }
     fn loaded(&mut self, agent: AgentId, skill: &str) -> Result<(), String> {
         self.record_load(agent.0, skill)
     }
@@ -448,6 +471,7 @@ mod request_site;
 mod shell_site;
 mod skill_sites;
 mod spawn_site;
+mod stamps;
 mod stands;
 mod stop_input;
 #[cfg(test)]

@@ -69,7 +69,7 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         },
         "edit" => {
             let map = object(args);
-            if map.contains_key("changes") {
+            if map.contains_key("changes") || map.contains_key("undo") {
                 Value::Object(map)
             } else {
                 with("path")
@@ -95,7 +95,7 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         "adopt" | "stop" | "hand_over" => json!({"agent": subject}),
         "wait" => Value::Object(object(args)),
         // The subject is the message's first line, which `args` holds whole.
-        "commit" | "worktree" | "push" | "forward" => Value::Object(object(args)),
+        "commit" | "worktree" | "push" | "forward" | "merge" => Value::Object(object(args)),
         "report" => {
             // The host added the model; the model never says it.
             let mut map = object(args);

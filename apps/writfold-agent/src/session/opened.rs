@@ -14,16 +14,22 @@ use writfold_harness::{
 use writfold_harness_view::scene::Scene;
 use writfold_kb::guard::ledger;
 
-/// Report cut-off multi-file changes read-only on startup without writing (#1736).
+/// Report cut-off multi-file/ref changes read-only on startup without writing (#1736, #1737).
 fn recover_open_changes(
     open_changes: Vec<journal::change::OpenChange>,
     policy: &CorePolicy,
     file: &mut journal::FileJournal,
     out: &mut impl Write,
 ) -> io::Result<Vec<Command>> {
+    let git_dir = policy.ws.repo.as_ref().map(|r| r.git_dir.as_path());
     let mut notices = Vec::new();
     for open in open_changes {
-        let (text, recovered) = journal::change::recover(&open);
+        let (text, recovered) = if open.cells.iter().any(|c| c.canonical.starts_with("ref:")) {
+            let (_, text, recovered) = journal::change::recover_after(&open, git_dir);
+            (text, recovered)
+        } else {
+            journal::change::recover(&open)
+        };
         for cell in recovered {
             match cell.digest {
                 Some(bytes) => {

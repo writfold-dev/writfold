@@ -12,7 +12,7 @@ mod claimed;
 mod commit;
 mod compose;
 mod deliver;
-mod edit;
+pub(crate) mod edit;
 pub(crate) mod effects;
 mod ignored;
 pub(crate) mod kb;
@@ -27,7 +27,7 @@ pub(crate) mod tasks;
 pub mod web;
 
 pub use adopt::Adopt;
-pub use commit::{Commit, Forward, ProvenanceContext, Push, Worktree};
+pub use commit::{Commit, Forward, Merge, ProvenanceContext, Push, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 #[cfg(test)]
@@ -149,6 +149,7 @@ pub struct CoreTools {
     pub worktree: Worktree,
     pub push: Push,
     pub forward: Forward,
+    pub merge: Merge,
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
@@ -177,6 +178,7 @@ impl Tools for CoreTools {
             "worktree" => Some(&self.worktree),
             "push" => Some(&self.push),
             "forward" => Some(&self.forward),
+            "merge" => Some(&self.merge),
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
@@ -271,6 +273,7 @@ impl Tools for CoreTools {
             "worktree" => self.worktree.planned(agent, args),
             "push" => self.push.planned(agent, args),
             "forward" => self.forward.planned(agent, args),
+            "merge" => self.merge.planned(agent, args),
             _ => None,
         }
     }

@@ -21,9 +21,12 @@
 mod change;
 mod create;
 mod many;
+mod op;
+pub(crate) mod perform;
+pub mod undo;
 
 use super::beyond;
-use super::{failed, landed};
+use super::landed;
 use crate::seen::{Seen, digest};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -44,6 +47,8 @@ pub struct Edit {
     /// The KB's root: reserved, like `.git` and `.writfold/`.
     pub kb: PathBuf,
     pub seen: Seen,
+    /// Session-local preimage retention for `/undo` and `edit {"undo": N}` (#1739).
+    pub undo: undo::UndoStore,
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -311,24 +316,27 @@ fn numbered(before: &str, after: &str, line: usize) -> Vec<String> {
 }
 
 impl Edit {
+    /// Undo the last recorded file change (or `target_call` if named) (#1739).
+    pub fn undo_change(&self, target_call: Option<u64>) -> Result<String, String> {
+        let host_call = Call {
+            id: writfold_harness::id::CallId(0),
+            agent: AgentId::MAIN,
+            tool: "edit".into(),
+            kind: Kind::Write,
+            subject: "undo".into(),
+            args: String::new(),
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+        };
+        let allowed = Allowed::host(vec![writfold_harness::wants::Want::tree(Act::Write)]);
+        let claims = Claims::new(&host_call, &allowed, &writfold_harness::wants::Unread);
+        let claimed = claims.act(writfold_harness::wants::Want::tree(Act::Write))?;
+        self.undo.undo(&claimed, target_call, None, &self.seen)
+    }
+
     fn apply(&self, call: &Call, claims: &Claims<'_>) -> Outcome {
-        let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
-        if change::is_change_form(&args) {
-            return self.apply_change(call, claims, &args);
-        }
-        if let Some(text) = args.get("create") {
-            let others = ["before", "after", "edits"]
-                .iter()
-                .any(|key| args.get(key).is_some());
-            return match text.as_str() {
-                Some(text) if !others => self.create(call, claims, text),
-                _ => failed("a create is {\"create\": \"the new file's text\"} alone".into()),
-            };
-        }
-        match many::replacements(&args) {
-            Ok(list) => self.replace(call, claims, &list),
-            Err(why) => failed(why),
-        }
+        perform::dispatch(self, call, claims, true)
     }
 }
 

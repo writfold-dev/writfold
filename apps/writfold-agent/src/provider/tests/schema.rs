@@ -32,6 +32,7 @@ fn examples() -> Vec<(&'static str, Value)> {
         ("edit", json!({"path": "b.rs", "write": "whole text"})),
         ("edit", json!({"path": "b.rs", "delete": true})),
         ("edit", json!({"path": "a.rs", "move": "c.rs"})),
+        ("edit", json!({"undo": 1})),
         (
             "edit",
             json!({"changes": [{"path": "a.rs", "before": "a", "after": "b"}, {"path": "c.rs", "create": "new"}]}),
@@ -56,10 +57,22 @@ fn examples() -> Vec<(&'static str, Value)> {
                    "path": "../docs-topic"}),
         ),
         (
+            "worktree",
+            json!({"repository": "/r/docs", "path": "../docs-topic", "remove": true}),
+        ),
+        (
             "push",
             json!({"branch": "topic", "remote": "origin", "repository": "/r/docs"}),
         ),
         ("forward", json!({"to": "main", "repository": "/r/docs"})),
+        (
+            "merge",
+            json!({"how": "forward", "to": "main", "repository": "/r/docs"}),
+        ),
+        (
+            "merge",
+            json!({"how": "merge", "from": "topic", "message": "Merge topic"}),
+        ),
         (
             "ask",
             json!({"question": "Which?", "many": false, "typed": true,

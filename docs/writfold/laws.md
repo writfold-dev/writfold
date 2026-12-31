@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=22 laws_only_of_them=78`
+`NOT_RUN kernels=14 laws_only_of_them=58`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -2381,7 +2381,7 @@ Soundness: `judgeOp` dispatches a performer only when the operation is within it
 step_sound (req : OpRequest) (k : OpKind) (h : judgeOp req = .perform k) : req.withinBound = true ∧ req.inScope = true ∧ req.verdictPassed = true ∧ req.stampFresh = true ∧ req.kind = k
 ```
 
-- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Implemented by: `native.turn.op.judge_op`
 - Caught by: `turn-law-op-ignores-bound`, `turn-law-op-ignores-scope`, `turn-law-op-ignores-stamp`
 
 ### `Calculus.Turn.nothing_beyond_scope`
@@ -2392,7 +2392,7 @@ Nothing beyond scope: an operation outside the agent's scope never reaches `perf
 nothing_beyond_scope (req : OpRequest) (h : req.inScope = false) (k : OpKind) : judgeOp req ≠ .perform k
 ```
 
-- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Implemented by: `native.turn.op.judge_op`
 - Caught by: `turn-law-op-ignores-scope`
 
 ### `Calculus.Turn.out_of_bound_faults`
@@ -2403,7 +2403,7 @@ A tool asking for an operation outside its declared bound faults and performs no
 out_of_bound_faults (req : OpRequest) (h : req.withinBound = false) : judgeOp req = .faultOutOfBound
 ```
 
-- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Implemented by: `native.turn.op.judge_op`
 - Caught by: `turn-law-op-ignores-bound`
 
 ### `Calculus.Turn.stale_stamp_rejudges`
@@ -2414,7 +2414,7 @@ An operation passed by the judge whose verdict stamp moved before start is sent 
 stale_stamp_rejudges (req : OpRequest) (hb : req.withinBound = true) (hs : req.inScope = true) (hv : req.verdictPassed = true) (hf : req.stampFresh = false) : judgeOp req = .rejudge
 ```
 
-- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Implemented by: `native.turn.op.judge_op`
 - Caught by: `turn-law-op-ignores-stamp`
 
 ### `Calculus.Turn.judge_op_iff`
@@ -2425,7 +2425,7 @@ Exact admission condition for `judgeOp`.
 judge_op_iff (req : OpRequest) : judgeOp req = .perform req.kind ↔ req.withinBound = true ∧ req.inScope = true ∧ req.verdictPassed = true ∧ req.stampFresh = true
 ```
 
-- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Implemented by: `native.turn.op.judge_op`
 - Caught by: `turn-law-op-ignores-bound`, `turn-law-op-ignores-scope`, `turn-law-op-ignores-stamp`
 
 ## Where a conversation may be cut: between turns, results with their calls, never when the owed rows do not fit
@@ -4123,7 +4123,7 @@ No cell outside the held scope is ever admitted by `admitCell`.
 admit_cell_requires_scope (want : CellWant) (rule : Rule) (standing : CellStanding) : admitCell false want rule standing ≠ .admit
 ```
 
-- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Implemented by: `native.change.cell.admit_cell`
 - Caught by: `change-law-cell-ignores-scope`, `change-law-cell-unknown-admits`
 
 ### `Calculus.Change.admit_cell_unknown_refused`
@@ -4134,7 +4134,7 @@ A cell whose standing is unknown is refused by `admitCell`, whatever is wanted.
 admit_cell_unknown_refused (inScope : Bool) (want : CellWant) (rule : Rule) : admitCell inScope want rule .unknown = .refused .unknown
 ```
 
-- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Implemented by: `native.change.cell.admit_cell`
 - Caught by: `change-law-cell-unknown-admits`
 
 ### `Calculus.Change.admit_cell_digest_exact`
@@ -4145,7 +4145,7 @@ A digest-pinned cell admits iff it is in scope, stands at the exact expected dig
 admit_cell_digest_exact (inScope : Bool) (expected : Nat) (rule : Rule) (standing : CellStanding) : admitCell inScope (.digest expected) rule standing = .admit ↔ inScope = true ∧ ∃ held gen, standing = .stands expected held gen ∧ admitsNamed held gen = true
 ```
 
-- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Implemented by: `native.change.cell.admit_cell`
 - Caught by: `change-law-cell-unknown-admits`, `change-law-cell-digest-unmatched`
 
 ### `Calculus.Change.admit_cell_whole_needs_whole`
@@ -4156,7 +4156,7 @@ A whole-view requirement over an existing cell admits only with a current whole-
 admit_cell_whole_needs_whole (inScope : Bool) (rule : Rule) (digest : Nat) (held : Held) (gen : Nat) (h : admitCell inScope (.view true) rule (.stands digest held gen) = .admit) : inScope = true ∧ held = .whole gen
 ```
 
-- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Implemented by: `native.change.cell.admit_cell`
 - Caught by: `change-law-cell-whole-uses-named`
 
 ### `Calculus.Change.stands_after_writes_nothing`
@@ -4167,7 +4167,7 @@ Recovery from `standsAfter` performs no write.
 stands_after_writes_nothing (cells : List CellOutcome) : recoveryWrites (standsAfter cells) = []
 ```
 
-- Proved, not yet run (#1737): `native.change.cell.stands_after`
+- Implemented by: `native.change.cell.stands_after`
 - Derived: definition of recoveryWrites returns empty list: change-law-stands-writes breaks recoveryWrites
 
 ### `Calculus.Change.stands_after_exact`
@@ -4178,7 +4178,7 @@ stands_after_writes_nothing (cells : List CellOutcome) : recoveryWrites (standsA
 stands_after_exact (cells : List CellOutcome) : (standsAfter cells = .all ↔ cells ≠ [] ∧ ∀ c ∈ cells, outcomeHolds c = true) ∧ (∀ n, standsAfter cells = .some n ↔ n = (cells.filter outcomeHolds).length ∧ 0 < n ∧ n < cells.length) ∧ (standsAfter cells = .none ↔ ∀ c ∈ cells, outcomeHolds c = false)
 ```
 
-- Proved, not yet run (#1737): `native.change.cell.stands_after`
+- Implemented by: `native.change.cell.stands_after`
 - Caught by: `change-law-stands-after-counts-all`
 
 ### `Calculus.Change.change_cas`
@@ -19702,7 +19702,7 @@ One read cell is unchanged iff its identity at start equals its identity at judg
 cell_unchanged_iff (atJudgement atStart : Nat) : cellUnchanged atJudgement atStart = true ↔ atJudgement = atStart
 ```
 
-- Proved, not yet run (#1741): `native.verdict.cell_unchanged`
+- Implemented by: `native.verdict.cell_unchanged`
 - Caught by: `verdict-law-cell-always-unchanged`
 
 ### `Calculus.Verdict.all_unchanged_iff`
@@ -19713,7 +19713,7 @@ Every cell the verdict read is unchanged iff every stamp matches.
 all_unchanged_iff (stamps : List ReadStamp) : allUnchanged stamps = true ↔ ∀ s ∈ stamps, s.atJudgement = s.atStart
 ```
 
-- Proved, not yet run (#1741): `native.verdict.all_unchanged`
+- Implemented by: `native.verdict.all_unchanged`
 - Caught by: `verdict-law-all-unchanged-ignores-head`
 
 ### `Calculus.Verdict.start_only_while_unchanged`
@@ -19724,7 +19724,7 @@ A performer starts only while no cell the verdict read has moved.
 start_only_while_unchanged (changed : Bool) : recheck changed = .start ↔ changed = false
 ```
 
-- Proved, not yet run (#1741): `native.verdict.recheck`
+- Implemented by: `native.verdict.recheck`
 - Caught by: `verdict-law-recheck-always-starts`
 
 ### `Calculus.Verdict.changed_triggers_rejudge`
@@ -19735,7 +19735,7 @@ Any moved cell among the verdict's reads triggers re-judgement, never a start on
 changed_triggers_rejudge : recheck true = .rejudge
 ```
 
-- Proved, not yet run (#1741): `native.verdict.recheck`
+- Implemented by: `native.verdict.recheck`
 - Caught by: `verdict-law-recheck-always-starts`
 
 ### `Calculus.Verdict.check_stamps_start_iff`
@@ -19746,7 +19746,7 @@ Checking a verdict's read stamps starts the performer iff every cell the verdict
 check_stamps_start_iff (stamps : List ReadStamp) : checkStamps stamps = .start ↔ ∀ s ∈ stamps, s.atJudgement = s.atStart
 ```
 
-- Proved, not yet run (#1741): `native.verdict.check_stamps`
+- Implemented by: `native.verdict.check_stamps`
 - Derived: composes start_only_while_unchanged and all_unchanged_iff (broken by verdict-law-recheck-always-starts and verdict-law-all-unchanged-ignores-head)
 
 ### `Calculus.Verdict.check_stamps_moved_rejudges`
@@ -19757,7 +19757,7 @@ If any cell the verdict read moved between judgement and start, `checkStamps` re
 check_stamps_moved_rejudges (stamps : List ReadStamp) (s : ReadStamp) (hs : s ∈ stamps) (hm : s.atJudgement ≠ s.atStart) : checkStamps stamps = .rejudge
 ```
 
-- Proved, not yet run (#1741): `native.verdict.check_stamps`
+- Implemented by: `native.verdict.check_stamps`
 - Caught by: `verdict-law-recheck-always-starts`
 
 ### `Calculus.Verdict.approval_holds_iff`
@@ -19768,7 +19768,7 @@ An operator's approval holds iff neither what they were shown moved nor they rev
 approval_holds_iff (shownChanged revoked : Bool) : approvalHolds shownChanged revoked = true ↔ shownChanged = false ∧ revoked = false
 ```
 
-- Proved, not yet run (#1741): `native.verdict.approval_holds`
+- Implemented by: `native.verdict.approval_holds`
 - Caught by: `verdict-law-approval-ignores-revoked`, `verdict-law-approval-ignores-moved`
 
 ### `Calculus.Verdict.revoked_voids_approval`
@@ -19779,7 +19779,7 @@ Revoking an approval before start voids it immediately.
 revoked_voids_approval (shownChanged : Bool) : approvalHolds shownChanged true = false
 ```
 
-- Proved, not yet run (#1741): `native.verdict.approval_holds`
+- Implemented by: `native.verdict.approval_holds`
 - Caught by: `verdict-law-approval-ignores-revoked`
 
 ### `Calculus.Verdict.moved_shown_voids_approval`
@@ -19790,7 +19790,7 @@ Moving what the person was shown voids their approval.
 moved_shown_voids_approval (revoked : Bool) : approvalHolds true revoked = false
 ```
 
-- Proved, not yet run (#1741): `native.verdict.approval_holds`
+- Implemented by: `native.verdict.approval_holds`
 - Caught by: `verdict-law-approval-ignores-moved`
 
 ## Agents and messages on the pool: rely-guarantee, tree narrowing, frame, locality, licensed births, fuel cell conservation, lifted independent swap, and one-way tell verdicts (#1842)
@@ -20346,15 +20346,7 @@ kernel that runs, or it goes.
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.absent.waits` | #1085 | `Calculus.Absent.unset_never_waits`, `Calculus.Absent.absent_wait_bounded`, `Calculus.Absent.present_wait_unchanged` | — |
 | `native.batch.apart` | #1748 | `Calculus.Batch.apart_sym`, `Calculus.Batch.write_command_runs_alone`, `Calculus.Batch.verdict_read_blocks_parallel`, `Calculus.Batch.apart_commutes` | — |
-| `native.change.cell.admit_cell` | #1737 | `Calculus.Change.admit_cell_requires_scope`, `Calculus.Change.admit_cell_unknown_refused`, `Calculus.Change.admit_cell_digest_exact`, `Calculus.Change.admit_cell_whole_needs_whole` | — |
-| `native.change.cell.stands_after` | #1737 | `Calculus.Change.stands_after_writes_nothing`, `Calculus.Change.stands_after_exact` | — |
 | `native.relay.passes` | #1085 | `Calculus.Relay.no_always_taken`, `Calculus.Relay.program_yes_needs_listed`, `Calculus.Relay.program_yes_closed`, `Calculus.Relay.never_passed_on`, `Calculus.Relay.absent_never_session`, `Calculus.Relay.terminal_unchanged`, `Calculus.Relay.approvals_once` | — |
-| `native.turn.op.judge_op` | #1744 | `Calculus.Turn.step_sound`, `Calculus.Turn.nothing_beyond_scope`, `Calculus.Turn.out_of_bound_faults`, `Calculus.Turn.stale_stamp_rejudges`, `Calculus.Turn.judge_op_iff` | — |
-| `native.verdict.all_unchanged` | #1741 | `Calculus.Verdict.all_unchanged_iff` | — |
-| `native.verdict.approval_holds` | #1741 | `Calculus.Verdict.approval_holds_iff`, `Calculus.Verdict.revoked_voids_approval`, `Calculus.Verdict.moved_shown_voids_approval` | — |
-| `native.verdict.cell_unchanged` | #1741 | `Calculus.Verdict.cell_unchanged_iff` | — |
-| `native.verdict.check_stamps` | #1741 | `Calculus.Verdict.check_stamps_start_iff`, `Calculus.Verdict.check_stamps_moved_rejudges` | — |
-| `native.verdict.recheck` | #1741 | `Calculus.Verdict.start_only_while_unchanged`, `Calculus.Verdict.changed_triggers_rejudge` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 | `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |
 

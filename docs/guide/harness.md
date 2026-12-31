@@ -819,10 +819,23 @@ will not run. It starts on No and has no answer for the session: every worktree
 is asked. A yes makes the worktree and makes the new folder a work folder, so
 `read`, `edit`, `run` and `commit` work in it by full paths with no further
 question about the folder. In `open` mode nothing is asked, and a
-`git worktree add` typed into `run` is not refused. The host runs `git worktree add` as you, with no
-hook and no file system monitor, and nothing else of Git. It removes no
-worktree and fetches nothing. A second later it refreshes the new tree's
-index once, so that a status there does not read every file again.
+`git worktree add` typed into `run` is not refused. The host runs `git worktree add` as you, with no hook and no file system monitor, and fetches nothing. A second later it refreshes the new tree's index once, so that a status there does not read every file again.
+
+To remove a linked worktree when its work is settled, call `worktree` with `path` and `remove: true` ([#1738](https://github.com/writfold-dev/writfold/issues/1738)). The host refuses to remove the main worktree, any path that is not a linked worktree of the repository, or any worktree with uncommitted changes or untracked non-ignored files. The branch itself stays intact.
+
+## Merging local branches and adopting child work
+
+`merge` ([#1738](https://github.com/writfold-dev/writfold/issues/1738)) integrates local Git work with every hook off and without rewriting history or fetching from a remote. It takes `how`:
+
+- `how: "forward"` fast-forwards the checked-out branch to `from` (or `to`) when the current tip is an ancestor and no dirty file stands in the way, advancing the ref atomically with `git update-ref` pinned to the planned old tip.
+- `how: "merge"` performs a conflict-free merge: the host computes the merged tree off-ref (`git merge-tree --write-tree`), builds the planned merge commit off-ref (`git commit-tree`) so its SHA is recorded in the session journal before any ref moves, updates the tree, and moves the ref atomically with `git update-ref` pinned to the old tip. Any conflict or moved tip is refused with the conflicting files named and nothing changed.
+- `how: "adopt"` adopts a finished child's sealed worktree changes into the parent tree under the same preimage checks as `adopt`.
+
+## Undoing file changes (`/undo`)
+
+Before every `edit` write (`replace`, `create`, `write`, `delete`, `move`, or `changes`), the harness preserves each modified file's preimage in a session-local store under `<git-dir>/writfold/undo/<session>/` ([#1739](https://github.com/writfold-dev/writfold/issues/1739)). It uses a zero-copy hard link when on the same filesystem and falls back to a copy capped at 64 MiB per session (evicting oldest copies first); preimages stay on this machine and are never committed or sent with a run.
+
+Type `/undo` (or `/undo N` for a specific call number) in the composer—or let a model call `edit {"undo": N}` for a call of its own—to undo the change as a compare-and-swap change admitted through `admit_cell`. If any file in the change was modified afterwards, the undo is refused whole and names the moved file. Commands (`run`) keep no preimage and emits (`push`, `publish`) leave the machine, so neither can be undone.
 
 No box is shown, and nothing is made, when:
 

@@ -44,6 +44,7 @@ mod moded;
 pub(crate) mod owed;
 mod place;
 mod questions;
+pub(crate) mod recheck;
 mod refusals;
 mod release;
 pub mod report;
@@ -255,6 +256,8 @@ pub(crate) struct Held {
     pub wants: Option<crate::event::Said>,
     /// The call's arguments did not read (#1836).
     pub unread: bool,
+    /// Stamps read when this call's verdict was made, compared at start (#1741).
+    pub verdict_stamps: recheck::VerdictStamps,
 }
 
 /// A session's state.

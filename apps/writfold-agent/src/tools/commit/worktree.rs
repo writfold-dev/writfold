@@ -2,6 +2,8 @@
 //! made by the host as `commit` is. The engine asks the operator for each one
 //! over what [`Worktree::planned`] found, and adds the folder as a work
 //! folder when this succeeds. The Git commands are tested, not proved.
+mod remove;
+
 use super::{
     super::failed,
     git::{BOUND, Git, Program, runnable},
@@ -140,8 +142,11 @@ impl Worktree {
         ))
     }
 
-    /// What the call would make, as things are now.
+    /// What the call would make (or remove), as things are now.
     pub fn planned(&self, agent: AgentId, args: &str) -> Option<PlannedCommit> {
+        if let Some(rm) = remove::parse_remove(args) {
+            return Some(remove::planned(self, agent, &rm));
+        }
         let asked = asked(args)?;
         Some(self.planned_as(agent, &asked).unwrap_or_else(empty))
     }
@@ -211,8 +216,11 @@ impl Worktree {
         })
     }
 
-    /// Add the worktree that was shown; the outcome, or why nothing was.
+    /// Add (or remove) the worktree that was shown; the outcome, or why nothing was.
     fn make(&self, claims: &Claims<'_>, call: &Call) -> Result<Outcome, String> {
+        if let Some(rm) = remove::parse_remove(&call.args) {
+            return remove::execute(self, claims, call, &rm);
+        }
         let shown = call
             .commit
             .as_deref()

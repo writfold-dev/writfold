@@ -1,6 +1,7 @@
 //! The edit tool over a real file: refused unread, stale, absent or ambiguous;
 //! applied exactly once with nothing else moved; never outside the work tree.
 mod rows;
+mod undo_1739;
 
 use super::*;
 use rows::call;
@@ -27,6 +28,10 @@ fn tool(name: &str) -> Result<(Dir, Edit), String> {
             work: Default::default(),
             trees: Default::default(),
             kb: tree.clone(),
+            undo: super::undo::UndoStore::with_cap(
+                tree.join(".undo-store"),
+                super::undo::COPY_CAP_BYTES,
+            ),
             tree,
             seen: Seen::default(),
         },

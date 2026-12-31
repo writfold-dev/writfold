@@ -214,6 +214,15 @@ pub(super) fn handle_quiet(
             super::reports::send::answer(asked, at, policy, file);
         }
         super::waited::Next::Work(words) => work_typed(&words, (at, set, engine), (driver, seen)),
+        super::waited::Next::Undo(id) => {
+            let text = match set.edit.undo_change(id) {
+                Ok(msg) | Err(msg) => msg,
+            };
+            drop(seen.send(vec![View::Notice {
+                agent: writfold_harness::id::AgentId::MAIN,
+                text,
+            }]));
+        }
         super::waited::Next::Goal(op) => held.between(op, cancel, (driver, seen)),
         super::waited::Next::Tick => {}
         super::waited::Next::Over => {

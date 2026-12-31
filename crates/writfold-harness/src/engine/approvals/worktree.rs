@@ -56,6 +56,14 @@ impl Engine {
         if let Some(barred) = &plan.barred {
             return deny(barred, AGAIN);
         }
+        // `worktree` with `remove: true` removes an existing clean linked worktree (#1738).
+        let is_remove = call.args.contains("\"remove\":true");
+        if is_remove && plan.made.is_none() {
+            return match self.wants(call) {
+                Ok(wants) => self.judged(call, &wants, verdict),
+                Err(why) => deny(&why, "name an existing clean linked worktree to remove"),
+            };
+        }
         let Some(made) = &plan.made else {
             return deny("the worktree was not planned", AGAIN);
         };

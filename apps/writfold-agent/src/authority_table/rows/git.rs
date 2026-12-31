@@ -1,9 +1,9 @@
-//! Authority table rows for `push` (#858) and `forward` (#1313).
+//! Authority table rows for `push` (#858), `forward` (#1313), and `merge` (#1738).
 use super::{Row, row};
 use writfold_harness::event::{PlannedCommit, PlannedForward, PlannedPush};
 use writfold_harness::tool::Kind;
 
-pub(super) fn rows() -> [Row; 2] {
+pub(super) fn rows() -> [Row; 3] {
     let mut push = row(
         "push",
         "push",
@@ -59,5 +59,13 @@ pub(super) fn rows() -> [Row; 2] {
             commits: vec![("9b1e2d3".into(), "advance".into())],
         }),
     }));
-    [push, forward]
+    let mut merge = row(
+        "merge",
+        "merge",
+        Kind::Forward,
+        "main",
+        "{\"how\":\"forward\",\"to\":\"main\"}".into(),
+    );
+    merge.wanted.commit = forward.wanted.commit.clone();
+    [push, forward, merge]
 }

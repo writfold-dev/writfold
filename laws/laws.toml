@@ -7970,8 +7970,6 @@ why = "standing-cell branch helper of native.change.cell.admit_cell; proved insi
 
 [[link]]
 function = "native.change.cell.admit_cell"
-runs = false
-issue = 1737
 implements = "Calculus.Change.admitCell"
 theorem = "Writfold.Core.Conform.change_admit_cell_implements"
 laws = [
@@ -7983,8 +7981,6 @@ laws = [
 
 [[link]]
 function = "native.change.cell.stands_after"
-runs = false
-issue = 1737
 implements = "Calculus.Change.standsAfter"
 theorem = "Writfold.Core.Conform.change_stands_after_implements"
 laws = [
@@ -8079,24 +8075,18 @@ why = "pair of cell identities at judgement and at start, not a KB sort; nativeR
 
 [[link]]
 function = "native.verdict.cell_unchanged"
-runs = false
-issue = 1741
 implements = "Calculus.Verdict.cellUnchanged"
 theorem = "Writfold.Core.Conform.native_verdict_cell_unchanged_implements"
 laws = ["Calculus.Verdict.cell_unchanged_iff"]
 
 [[link]]
 function = "native.verdict.all_unchanged"
-runs = false
-issue = 1741
 implements = "Calculus.Verdict.allUnchanged"
 theorem = "Writfold.Core.Conform.native_verdict_all_unchanged_implements"
 laws = ["Calculus.Verdict.all_unchanged_iff"]
 
 [[link]]
 function = "native.verdict.recheck"
-runs = false
-issue = 1741
 implements = "Calculus.Verdict.recheck"
 theorem = "Writfold.Core.Conform.native_verdict_recheck_implements"
 laws = [
@@ -8110,8 +8100,6 @@ why = "start-vs-rejudge verdict stamp freshness check (#1741): unchanged refers 
 
 [[link]]
 function = "native.verdict.check_stamps"
-runs = false
-issue = 1741
 implements = "Calculus.Verdict.checkStamps"
 theorem = "Writfold.Core.Conform.native_verdict_check_stamps_implements"
 laws = [
@@ -8121,8 +8109,6 @@ laws = [
 
 [[link]]
 function = "native.verdict.approval_holds"
-runs = false
-issue = 1741
 implements = "Calculus.Verdict.approvalHolds"
 theorem = "Writfold.Core.Conform.native_verdict_approval_holds_implements"
 laws = [
@@ -8147,8 +8133,6 @@ why = "pre-performer admission outcome (Perform, Refuse, Rejudge, FaultOutOfBoun
 
 [[link]]
 function = "native.turn.op.judge_op"
-runs = false
-issue = 1744
 implements = "Calculus.Turn.judgeOp"
 theorem = "Writfold.Core.Conform.turn_judge_op_implements"
 laws = [

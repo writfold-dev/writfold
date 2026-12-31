@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use writfold_core::native::change::cell::{CellOutcome, stands_after};
 use writfold_core::native::change::{Found, Stands, stands};
 use writfold_harness::id::{AgentId, CallId};
 
@@ -198,4 +199,180 @@ pub fn recover(open: &OpenChange) -> (String, Vec<RecoveredCell>) {
         "a change of {count} files was cut off when this session stopped\n{summary}\nnothing was finished: ask for the rest if it is still wanted"
     );
     (text, recovered)
+}
+
+/// Deterministic 64-bit hash of a hex digest or commit OID for `CellOutcome`.
+fn tag_of(hex_text: Option<&str>) -> u64 {
+    let Some(text) = hex_text else {
+        return 0;
+    };
+    u64::from_str_radix(text.get(..16).unwrap_or(text), 16).unwrap_or_else(|_| {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for b in text.as_bytes() {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x1000_0000_01b3);
+        }
+        h
+    })
+}
+
+fn git_read_at_dir(dir: &Path, subcommand: &str, args: &[&str]) -> Option<std::process::Output> {
+    use writfold_runtime::git::start::{self, At, Does, Env, Git};
+    let bin = start::host_git().ok()?;
+    let mut cmd = start::start(
+        Git::Found(&bin),
+        Env::Operator,
+        At::Repository {
+            git_dir: dir,
+            work_tree: None,
+        },
+        Does::Reads,
+        subcommand,
+    )
+    .ok()?;
+    cmd.args(args);
+    cmd.output().ok()
+}
+
+/// Inspect one cell (file or `refs/...` git ref) into a unified [`CellOutcome`]
+/// for the proved `native::change::cell::stands_after` (#1737).
+fn outcome_of(cell: &CellDigest, git_dir: Option<&Path>) -> (CellOutcome, Found) {
+    if let Some(ref_name) = cell.canonical.strip_prefix("ref:") {
+        let expected = tag_of(cell.after.as_deref());
+        let Some(dir) = git_dir else {
+            return (
+                CellOutcome {
+                    expected,
+                    actual: 0,
+                    is_ancestor: false,
+                    readable: false,
+                },
+                Found::Other,
+            );
+        };
+        let tip = git_read_at_dir(dir, "rev-parse", &["-q", "--verify", ref_name])
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned());
+        let Some(tip) = tip else {
+            return (
+                CellOutcome {
+                    expected,
+                    actual: 0,
+                    is_ancestor: false,
+                    readable: false,
+                },
+                Found::Other,
+            );
+        };
+        let actual = tag_of(Some(&tip));
+        let is_ancestor = cell.after.as_deref().is_some_and(|want| {
+            tip == want
+                || git_read_at_dir(dir, "merge-base", &["--is-ancestor", want, &tip])
+                    .is_some_and(|o| o.status.success())
+        });
+        let found = if cell.after.as_deref() == Some(tip.as_str()) || is_ancestor {
+            Found::New
+        } else if cell.before.as_deref() == Some(tip.as_str()) {
+            Found::Old
+        } else {
+            Found::Other
+        };
+        return (
+            CellOutcome {
+                expected,
+                actual,
+                is_ancestor,
+                readable: true,
+            },
+            found,
+        );
+    }
+    let path = Path::new(&cell.canonical);
+    let expected = tag_of(cell.after.as_deref());
+    let (readable, present) = match std::fs::read(path) {
+        Ok(bytes) => (true, Some(hex(&Sha256::digest(&bytes)))),
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => (true, None),
+        Err(_) => (false, None),
+    };
+    let actual = tag_of(present.as_deref());
+    let found = if !readable {
+        Found::Other
+    } else if present == cell.after {
+        Found::New
+    } else if present == cell.before {
+        Found::Old
+    } else {
+        Found::Other
+    };
+    (
+        CellOutcome {
+            expected,
+            actual,
+            is_ancestor: false,
+            readable,
+        },
+        found,
+    )
+}
+
+/// Unified post-stop recovery across files and refs via the proved
+/// `native::change::cell::stands_after` (#1737). Performs no writes.
+pub fn recover_after(
+    open: &OpenChange,
+    git_dir: Option<&Path>,
+) -> (Stands, String, Vec<RecoveredCell>) {
+    let mut outcomes = Vec::with_capacity(open.cells.len());
+    let mut hold_new = Vec::new();
+    let mut as_before = Vec::new();
+    let mut moved = Vec::new();
+    let mut recovered = Vec::new();
+    for cell in &open.cells {
+        let (outcome, state) = outcome_of(cell, git_dir);
+        outcomes.push(outcome);
+        match state {
+            Found::New => {
+                hold_new.push(cell.path.as_str());
+                if !cell.canonical.starts_with("ref:") {
+                    recovered.push(RecoveredCell {
+                        agent: open.agent,
+                        canonical: PathBuf::from(&cell.canonical),
+                        digest: cell.after.as_deref().and_then(unhex),
+                        whole: cell.whole,
+                    });
+                }
+            }
+            Found::Old => as_before.push(cell.path.as_str()),
+            Found::Other => moved.push(cell.path.as_str()),
+        }
+    }
+    let standing = stands_after(&outcomes);
+    let summary = match standing {
+        Stands::All => format!("  hold the new value: {}", hold_new.join(", ")),
+        Stands::None => {
+            let mut parts = Vec::new();
+            if !as_before.is_empty() {
+                parts.push(format!("as before: {}", as_before.join(", ")));
+            }
+            if !moved.is_empty() {
+                parts.push(format!("differ from tip: {}", moved.join(", ")));
+            }
+            format!("  {}", parts.join("      "))
+        }
+        Stands::Some { .. } => {
+            let mut parts = vec![format!("hold the new value: {}", hold_new.join(", "))];
+            if !as_before.is_empty() {
+                parts.push(format!("as before: {}", as_before.join(", ")));
+            }
+            if !moved.is_empty() {
+                parts.push(format!("differ from tip: {}", moved.join(", ")));
+            }
+            format!("  {}", parts.join("      "))
+        }
+    };
+    let count = open.cells.len();
+    let text = format!(
+        "a change of {count} cell{} was cut off when this session stopped\n{summary}\nnothing was finished: ask for the rest if it is still wanted",
+        if count == 1 { "" } else { "s" }
+    );
+    (standing, text, recovered)
 }

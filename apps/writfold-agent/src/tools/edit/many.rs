@@ -219,10 +219,23 @@ impl Edit {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
         };
+        let preimage = self
+            .undo
+            .capture_file(&claimed, call.id.0, &target.io, now.clone());
         if let Err(why) = publish(&claimed, call.id.0, &target.io, &bytes, &now) {
             return failed(format!("{}: not edited: {why}", call.subject));
         }
         let new = digest(&bytes);
+        self.undo.record_edit(
+            call.id.0,
+            call.agent,
+            vec![super::undo::UndoCell {
+                path: call.subject.clone(),
+                canonical: file.clone(),
+                preimage,
+                after_digest: Some(new.clone()),
+            }],
+        );
         self.seen.wrote_splice(call.agent, &file, new.clone());
         let (diff, line) = report(&call.subject, &text, list, &now, &new);
         Outcome {

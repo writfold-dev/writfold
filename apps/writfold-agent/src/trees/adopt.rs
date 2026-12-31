@@ -2,6 +2,8 @@
 //! that did not move, and never merged.
 use super::{Trees, git_at, read, said, short};
 use std::path::Path;
+use writfold_core::native::change::Held;
+use writfold_core::native::change::cell::{CellAdmit, CellStanding, CellWant, Rule, admit_cell};
 use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
 
@@ -30,8 +32,22 @@ impl Trees {
         };
         let ancestor = read(main, &["merge-base", "--is-ancestor", &head, "HEAD"]).is_ok();
         let clean = ancestor && self.unchanged_since(main, &base, &sealed.paths);
+        let head_tag = u64::from_str_radix(head.get(..16).unwrap_or("0"), 16).unwrap_or(0);
+        let standing = if clean && !done {
+            CellStanding::Stands {
+                digest: head_tag,
+                held: Held::Named(0),
+                generation: 0,
+            }
+        } else {
+            CellStanding::Moved
+        };
+        let cell_ok = admit_cell(true, CellWant::Digest(head_tag), Rule::Put, standing);
         match fleet::adopt(done, ancestor, clean) {
-            Adopt::Apply => {}
+            Adopt::Apply if cell_ok == CellAdmit::Admit => {}
+            Adopt::Apply => {
+                return Err("the tree moved before adopt could apply; nothing was changed".into());
+            }
             Adopt::Again => return Err("it was adopted already".into()),
             Adopt::BaseMoved => {
                 return Err(format!(

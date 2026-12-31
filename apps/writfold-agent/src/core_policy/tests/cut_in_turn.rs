@@ -271,6 +271,7 @@ fn edit_after_mid_turn_cut_matches_edit_after_post_turn_cut() -> TestResult {
             work: Default::default(),
             kb: at.clone(),
             seen: policy.seen.clone(),
+            undo: Default::default(),
         },
     };
     let step1 = vec![

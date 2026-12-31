@@ -40,6 +40,7 @@ fn a_file_longer_than_a_read_takes_in_says_that_there_is_more() -> Result<(), St
         kb: tree.clone(),
         tree: tree.clone(),
         seen: read.seen.clone(),
+        undo: Default::default(),
     };
     let change = Call {
         tool: "edit".into(),

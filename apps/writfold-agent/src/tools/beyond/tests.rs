@@ -80,6 +80,7 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
         trees: Default::default(),
         kb: tree,
         seen: Default::default(),
+        undo: Default::default(),
     };
     let new = call(
         "edit",

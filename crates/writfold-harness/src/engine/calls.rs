@@ -337,7 +337,10 @@ impl Engine {
         let passed = verdict.decision == Decision::Pass;
         self.say_let_through(agent, ruled.filter(|_| passed), out);
         let input = match phase {
-            Phase::Judging(_, wait) => turn::Input::Judged(wait, verdict.decision.word()),
+            Phase::Judging(_, wait) => {
+                super::recheck::record_on_verdict(self, agent, pos, passed);
+                turn::Input::Judged(wait, verdict.decision.word())
+            }
             Phase::Settling(done, _) if passed => {
                 if let Some(held) = self
                     .agents

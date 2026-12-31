@@ -102,6 +102,8 @@ pub struct Driver {
     /// Closed outcome class recorded when each call finished, passed to the
     /// journal just before `ToolReturned` (#1514).
     classes: std::collections::BTreeMap<crate::id::CallId, crate::tool::ResultClass>,
+    /// Policy read stamps captured at judgement for pre-performer re-check (#1741).
+    stamps: std::collections::BTreeMap<crate::id::CallId, Vec<crate::site::CellStamp>>,
     /// Tool calls currently running concurrently across agents (#919).
     running: running::Running,
 }
@@ -247,6 +249,16 @@ impl Driver {
             outcome,
             said,
         });
+        if matches!(
+            site,
+            crate::site::Site::PreTool | crate::site::Site::Publish
+        ) && let Some(held) = call
+        {
+            let read = ports.policy.read_stamps(agent, held);
+            if !read.is_empty() {
+                self.stamps.insert(held.id, read);
+            }
+        }
         let settles = matches!(
             site,
             crate::site::Site::PostTool | crate::site::Site::SubagentReturn

@@ -208,6 +208,9 @@ pub(crate) fn edit_with(
     needs_read: &dyn Fn(&str) -> bool,
 ) -> Result<Wants, String> {
     let args: serde_json::Value = serde_json::from_str(&want.args).unwrap_or_default();
+    if args.get("undo").is_some() {
+        return Ok(Wants::one(Act::Write));
+    }
     let mut must = Vec::new();
     let mut add = |path: &str, creates_only: bool, move_dst: Option<&str>| -> Result<(), String> {
         open_to(agent, path, places)?;
@@ -286,12 +289,13 @@ pub(crate) fn push(want: &Call) -> Wants {
     Wants::must(vec![Want::new(Act::Push, At::Beyond, name)])
 }
 
-/// A new worktree: one write, of the new folder, where the classifier says
-/// that folder lies.
+/// A new worktree (or removal of an existing linked worktree, #1738):
+/// one write, of the folder, where the classifier says that folder lies.
 pub(crate) fn worktree(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
     let made = (want.commit.as_deref()).and_then(|plan| plan.made.as_ref());
-    let (at, folder) = made.map_or((At::Beyond, Vec::new()), |made| {
-        places.path(agent, &made.path)
-    });
+    let path = made
+        .map(|m| m.path.as_str())
+        .or_else(|| (want.commit.as_deref()).and_then(|plan| plan.folder.as_deref()));
+    let (at, folder) = path.map_or((At::Beyond, Vec::new()), |p| places.path(agent, p));
     Wants::must(vec![Want::new(Act::Write, at, folder)])
 }

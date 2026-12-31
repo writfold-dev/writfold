@@ -15,6 +15,7 @@ use crate::{
     tool::{Allowed, Call, Outcome, ResultClass, failed},
 };
 
+mod recheck;
 mod scoped;
 mod state;
 
@@ -268,7 +269,10 @@ fn prepare_candidate(
             return Prepared::Handled;
         }
     }
-    match engine.at_start(&call) {
+    let Some(decision) = recheck::recheck_before_start(driver, &call, engine, ports, shown) else {
+        return Prepared::Handled;
+    };
+    match decision {
         AtStart::Start(allowed) => {
             let spec = classify(&call, &allowed, engine);
             if !driver.running.can_start(&spec) {

@@ -15,6 +15,8 @@ fn a_subcommand_runs_only_where_the_table_has_it() {
                 // `Writes` strictly for #1781's untracked cache setup.
                 let shared = *subcommand == "hash-object"
                     || (*subcommand == "config" && matches!(other, Does::Reads | Does::Writes(_)))
+                    || (*subcommand == "worktree"
+                        && matches!(other, Does::Reads | Does::Writes(_)))
                     || (*subcommand == "status"
                         && matches!(other, Does::Tree(_) | Does::Writes(_)));
                 let listed = other == does || shared;
@@ -39,6 +41,18 @@ fn a_read_does_not_write_through_its_arguments() {
     };
     assert!(ask(Does::Reads, "config", &["--get", "a.b"]));
     assert!(!ask(Does::Reads, "config", &["a.b", "c"]));
+    assert!(ask(Does::Reads, "worktree", &["list", "--porcelain"]));
+    assert!(!ask(Does::Reads, "worktree", &["remove", "/tmp/wt"]));
+    assert!(ask(
+        Does::Writes(Programs::Off),
+        "merge-tree",
+        &["--write-tree", "--name-only", "HEAD", "topic"]
+    ));
+    assert!(!ask(
+        Does::Writes(Programs::Off),
+        "merge-tree",
+        &["--merge-base=HEAD", "a", "b"]
+    ));
     assert!(ask(
         Does::Writes(Programs::Off),
         "config",

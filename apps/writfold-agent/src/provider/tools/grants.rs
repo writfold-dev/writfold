@@ -49,7 +49,7 @@ fn offered_under(name: &str, acts: &[Act]) -> bool {
         "skill" => has(Act::Skill),
         "deliver" => has(Act::Deliver),
         "publish" | "push" => has(Act::Publish) || has(Act::Push),
-        "commit" | "forward" => has(Act::Commit),
+        "commit" | "forward" | "merge" => has(Act::Commit),
         "ask" => has(Act::Ask),
         "spawn" | "wait" | "stop" | "hand_over" => has(Act::Spawn),
         "mail" => has(Act::Mail),

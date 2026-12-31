@@ -26,6 +26,21 @@ use writfold_core::native::{asked, authority::Act, batch::Slot, grants};
 
 pub(super) const MIN_WORDS: usize = 2;
 
+fn refusal_reason(engine: &Engine, call: &Call, said: Option<String>) -> String {
+    let cp_refusal = super::unlisted::cross_provider_spawn(engine, call)
+        .map(|cp| super::unlisted::provider_refusal(engine, &cp.id));
+    match (said.filter(|text| !text.trim().is_empty()), cp_refusal) {
+        (Some(text), Some(base)) => {
+            format!("{base}; the operator said: {text:?} (the operator's words)")
+        }
+        (None, Some(base)) => base,
+        (Some(text), None) => {
+            format!("the operator refused it and said: {text:?} (the operator's words)")
+        }
+        (None, None) => "the operator refused it".to_owned(),
+    }
+}
+
 /// One request to the operator.
 #[derive(Debug)]
 pub(crate) struct Open {
@@ -202,18 +217,7 @@ impl Engine {
             self.show_approvals(out);
         }
         if !allowed {
-            let cp_refusal = super::unlisted::cross_provider_spawn(self, &open.call)
-                .map(|cp| super::unlisted::provider_refusal(self, &cp.id));
-            let reason = match (said.filter(|text| !text.trim().is_empty()), cp_refusal) {
-                (Some(text), Some(base)) => {
-                    format!("{base}; the operator said: {text:?} (the operator's words)")
-                }
-                (None, Some(base)) => base,
-                (Some(text), None) => {
-                    format!("the operator refused it and said: {text:?} (the operator's words)")
-                }
-                (None, None) => "the operator refused it".to_owned(),
-            };
+            let reason = refusal_reason(self, &open.call, said);
             self.refuse_call(
                 open.agent,
                 pos,
@@ -222,13 +226,14 @@ impl Engine {
                 out,
             );
         }
-        if let Some(held) =
-            (self.agents.get_mut(&open.agent)).and_then(|state| state.calls.get_mut(pos))
-        {
+        if let Some(held) = (self.agents.get_mut(&open.agent)).and_then(|s| s.calls.get_mut(pos)) {
             held.answered = allowed;
             if allowed {
                 held.answers.append(&mut held.asked);
             }
+        }
+        if allowed {
+            super::recheck::record_approved(self, open.agent, pos);
         }
         self.note_passed_owed(open.agent, pos, answer, out);
         self.settle_call(open.agent, pos, open.consult, allowed, out);

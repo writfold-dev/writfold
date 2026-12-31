@@ -5,11 +5,13 @@
 mod apart;
 mod forward;
 mod git;
+pub mod merge;
 mod plan;
 pub mod provenance;
 mod push;
 mod worktree;
 pub use forward::Forward;
+pub use merge::Merge;
 pub use provenance::Context as ProvenanceContext;
 pub use push::Push;
 pub use worktree::Worktree;
@@ -56,6 +58,29 @@ fn writable(tree: &Path, trees: &crate::trees::Trees) -> Vec<PathBuf> {
     std::iter::once(top)
         .chain(kids.and_then(|at| std::fs::canonicalize(at).ok()))
         .collect()
+}
+
+/// Admit the ref preimage against `now_parent` via `native::change::cell::admit_cell`.
+fn admit_commit_tip(shown_parent: Option<&str>, now_parent: Option<&str>) -> bool {
+    use writfold_core::native::change::Held;
+    use writfold_core::native::change::cell::{
+        CellAdmit, CellStanding, CellWant, Rule, admit_cell,
+    };
+    let tag = |s: &str| u64::from_str_radix(s.get(..16).unwrap_or(s), 16).unwrap_or(0);
+    let (want, standing) = match (shown_parent, now_parent) {
+        (None, None) => (CellWant::Absent, CellStanding::Absent),
+        (None, Some(_)) => (CellWant::Absent, CellStanding::Moved),
+        (Some(w), None) => (CellWant::Digest(tag(w)), CellStanding::Absent),
+        (Some(w), Some(n)) => (
+            CellWant::Digest(tag(w)),
+            CellStanding::Stands {
+                digest: tag(n),
+                held: Held::Named(0),
+                generation: 0,
+            },
+        ),
+    };
+    admit_cell(true, want, Rule::Put, standing) == CellAdmit::Admit
 }
 
 impl Commit {
@@ -168,7 +193,7 @@ impl Commit {
         }
         let apart = folder.is_none() && self.trees.snapshot_of(call.agent).is_some();
         let now = self.plan_in(&mut git, call.agent, folder, &asked);
-        if now != *shown {
+        if !admit_commit_tip(shown.parent.as_deref(), now.parent.as_deref()) || now != *shown {
             return Err(now.barred.unwrap_or_else(|| {
                 "HEAD or the files changed since this commit was shown; call commit again"
                     .to_owned()

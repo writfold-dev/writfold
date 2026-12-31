@@ -243,7 +243,7 @@ impl Place {
             "read" => effects::read(agent, want, &paths),
             "search" => effects::search(agent, want, &paths),
             "compose" => one(Act::Read),
-            "commit" | "forward" => Ok(effects::commit(want)),
+            "commit" | "forward" | "merge" => Ok(effects::commit(want)),
             "push" => Ok(effects::push(want)),
             "worktree" => Ok(effects::worktree(agent, want, &paths)),
             "deliver" => one(Act::Deliver),
@@ -269,25 +269,15 @@ impl Place {
                     trees: Default::default(),
                     kb: self.tree.clone(),
                     seen: self.seen(call.agent)?,
+                    undo: Default::default(),
                 };
                 self.ran(&edit, (permit, &Default::default()))
             }
-            Then::Read | Then::Attached => {
-                let read = crate::tools::Read {
-                    pictures: Default::default(),
-                    work: Default::default(),
-                    tree: self.tree.clone(),
-                    kb: self.tree.clone(),
-                    trees: Default::default(),
-                    seen: Seen::default(),
-                    retained: Default::default(),
-                    pins: Default::default(),
-                };
-                self.ran(&read, (permit, &Default::default()))
-            }
-            Then::Shown => {
+            Then::Read | Then::Attached | Then::Shown => {
                 let work = crate::work::Folders::default();
-                work.set(&[self.beyond.display().to_string()]);
+                if matches!(row.then, Then::Shown) {
+                    work.set(&[self.beyond.display().to_string()]);
+                }
                 let read = crate::tools::Read {
                     pictures: Default::default(),
                     work: work.clone(),

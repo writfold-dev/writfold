@@ -157,6 +157,8 @@ struct State {
     shell: BTreeMap<CallId, Shell>,
     /// Per-file write calls (`(call_id, agent)`) since the last commit seal (#1405).
     write_calls: BTreeMap<PathBuf, Vec<(u64, AgentId)>>,
+    /// Non-undoable mutating calls (`run` commands and `push`/`publish` emits) (#1739).
+    non_undoable: Vec<(u64, bool, String)>,
     /// Optional journal handle for multi-file change open/close lines (#1736).
     journal: Option<crate::journal::log::Log>,
 }
@@ -447,6 +449,36 @@ impl Seen {
                 let key = std::fs::canonicalize(file).unwrap_or_else(|_| file.clone());
                 state.write_calls.remove(&key);
             }
+        }
+    }
+
+    /// Record a non-undoable command (`is_emit = false`) or emit (`is_emit = true`) (#1739).
+    pub fn record_non_undoable(&self, call_id: u64, is_emit: bool, summary: String) {
+        if let Ok(mut state) = self.0.lock() {
+            state.non_undoable.push((call_id, is_emit, summary));
+        }
+    }
+
+    /// Find a non-undoable call matching `call_id` (if `Some`), or the latest one
+    /// whose call id is strictly greater than `after_call` (if `None`).
+    pub fn non_undoable_for(
+        &self,
+        target_call: Option<u64>,
+        after_call: Option<u64>,
+    ) -> Option<(u64, bool, String)> {
+        let state = self.0.lock().ok()?;
+        match target_call {
+            Some(id) => state
+                .non_undoable
+                .iter()
+                .rev()
+                .find(|(cid, _, _)| *cid == id)
+                .cloned(),
+            None => state
+                .non_undoable
+                .last()
+                .filter(|(cid, _, _)| after_call.is_none_or(|e| *cid > e))
+                .cloned(),
         }
     }
 }

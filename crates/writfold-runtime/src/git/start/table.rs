@@ -63,7 +63,7 @@ impl Does {
     }
 }
 
-const READS: [&str; 15] = [
+const READS: [&str; 16] = [
     "blame",
     "cat-file",
     "check-ref-format",
@@ -79,6 +79,7 @@ const READS: [&str; 15] = [
     "show-ref",
     "symbolic-ref",
     "var",
+    "worktree",
 ];
 
 const TREE: [&str; 6] = [
@@ -90,13 +91,14 @@ const TREE: [&str; 6] = [
     "check-attr",
 ];
 
-const WRITES: [&str; 18] = [
+const WRITES: [&str; 19] = [
     "add",
     "apply",
     "checkout",
     "config",
     "init",
     "merge",
+    "merge-tree",
     "reset",
     "commit",
     "commit-tree",
@@ -244,6 +246,12 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
         (Does::Writes(_), "config") => args != ["--local", "core.untrackedCache", "true"],
         // `merge` is restricted strictly to fast-forward only (`forward` tool, #1313).
         (Does::Writes(_), "merge") => !is_ff_only_merge(args),
+        // `merge-tree` is restricted to off-ref `--write-tree --name-only` (#1738).
+        (Does::Writes(_), "merge-tree") => {
+            args.len() != 4 || args[0] != "--write-tree" || args[1] != "--name-only"
+        }
+        // `worktree` under Reads only lists registered worktrees (#1738).
+        (Does::Reads, "worktree") => args != ["list", "--porcelain"],
         (Does::Writes(_), "status") => {
             args != [
                 "--ignore-submodules=dirty",

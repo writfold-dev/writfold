@@ -11,9 +11,10 @@ web        | http/https URL                                   | tell           |
 skill      | declared skill id                                | look           | declared skills            | -
 edit       | replace, create, write, delete, move, or multi-file changes | change         | files                      | -
 commit     | named paths, optional branch                     | look + change  | files, refs                | one commit on named paths; never pushes
-worktree   | create worktree at path                          | change         | refs, tree                 | -
+worktree   | create worktree at path, or remove clean linked worktree (`remove: true`) | change         | refs, tree                 | -
 push       | branch, optional remote                          | emit           | remote refs                | -
 forward    | fast-forward checked-out branch to local commit  | look + change  | refs, tree                 | one fast-forward of a checked-out branch to a local commit; never fetches or rewrites history
+merge      | forward, clean merge (commit-tree + update-ref), or adopt child | look + change  | refs, tree, files          | one local fast-forward, conflict-free merge commit, or child adopt; never fetches or rewrites history
 adopt      | child worktree changes                           | change         | files                      | -
 run        | sandboxed command (optional write/network/folders) | exec           | process, tree              | one supervised process group with timeout; optional write, network, or shown folders
 run        | command with outside=true                        | exec           | process outside sandbox    | one supervised process group without sandbox; requires operator approval

@@ -115,6 +115,9 @@ impl Engine {
     pub(crate) fn revoke(&mut self, approval: u64, out: &mut Vec<Command>) {
         let found = self.answers.iter().position(|held| held.id == approval);
         let gone = found.map(|at| self.answers.remove(at));
+        if gone.is_some() {
+            super::recheck::mark_revoked(self);
+        }
         let network = matches!(gone.as_ref().map(|held| &held.form), Some(Form::Network));
         let text = match gone.map(|held| held.form) {
             Some(Form::Words(_) | Form::Run { .. } | Form::Origin(_)) => {

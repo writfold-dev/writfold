@@ -41,6 +41,8 @@ pub enum Msg {
     Named(Vec<String>),
     /// The words after `/work` (#1293).
     Work(String),
+    /// `/undo [N]` (#1739): undo the last file change or named edit call.
+    Undo(Option<u64>),
     /// The goal's box approved, or `/goal done` and `drop` (#1600).
     Goal(goal::Op),
     /// `/settle`, with the calls the view holds as uncertain (#1555).

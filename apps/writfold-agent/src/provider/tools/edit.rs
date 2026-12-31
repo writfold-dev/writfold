@@ -33,6 +33,7 @@ pub(super) fn schema() -> (&'static str, Value) {
         "write": text("whole new text for `path` (absent or requires whole-file view)"),
         "delete": {"type": "boolean", "description": "true to delete `path` (requires whole-file view)"},
         "move": text("destination path to move `path` to (target must be absent)"),
+        "undo": {"type": "integer", "description": "undo one prior edit call of yours by call number (refused if any file changed since)"},
         "changes": {
             "type": "array",
             "description": "several file changes decided together before the first write",
@@ -105,8 +106,23 @@ fn edit_one(value: &Value) -> Result<Value, String> {
     Ok(json!({"move": string(value, "move")?}))
 }
 
-/// Decode an `edit` call: single-file forms (`path` + one form) or `changes`.
+/// Decode an `edit` call: single-file forms (`path` + one form), `changes`, or `undo`.
 pub(super) fn call(value: &Value) -> Result<(String, String), String> {
+    if let Some(id) = value.get("undo") {
+        let other = [
+            "path", "before", "after", "edits", "create", "write", "delete", "move", "changes",
+        ]
+        .iter()
+        .any(|k| value.get(k).is_some());
+        if other {
+            return Err("edit: `undo` cannot be combined with other arguments".into());
+        }
+        let n = id
+            .as_u64()
+            .filter(|&n| n > 0)
+            .ok_or("edit: `undo` must be a positive call number")?;
+        return Ok((format!("undo:{n}"), json!({"undo": n}).to_string()));
+    }
     if let Some(list) = value.get("changes") {
         let other = [
             "path", "before", "after", "edits", "create", "write", "delete", "move",

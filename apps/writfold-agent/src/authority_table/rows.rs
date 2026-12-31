@@ -334,7 +334,7 @@ fn others() -> Vec<Row> {
         "{\"branch\":\"topic\",\"path\":\"../repo-topic\"}".into(),
     );
     worktree.wanted.commit = Some(Box::new(new_worktree()));
-    let [push, forward] = git::rows();
+    let [push, forward, merge] = git::rows();
     let one = |name, tool, kind, subject| row(name, tool, kind, subject, String::new());
     vec![
         spawn(
@@ -354,6 +354,7 @@ fn others() -> Vec<Row> {
         worktree,
         push,
         forward,
+        merge,
         one("deliver", "deliver", Kind::Deliver, "c1"),
         one("publish", "publish", Kind::Publish, "c1"),
         one("report", "report", Kind::Report, "a fault"),
@@ -373,14 +374,8 @@ fn others() -> Vec<Row> {
 
 /// The spawn that makes the child of the `a child` lines.
 pub(super) fn plain_spawn() -> Wanted {
-    row(
-        "",
-        "spawn",
-        Kind::Spawn,
-        "child",
-        r#"{"task":"look"}"#.into(),
-    )
-    .wanted
+    let args = r#"{"task":"look"}"#;
+    row("", "spawn", Kind::Spawn, "child", args.into()).wanted
 }
 
 /// The spawn that makes the child of the `writing child` lines: it holds

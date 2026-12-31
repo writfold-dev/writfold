@@ -1,7 +1,7 @@
 //! What a report can be about: the names the binary declares.
 
 /// The harness's tools.
-const TOOLS: [&str; 25] = [
+const TOOLS: [&str; 26] = [
     "adopt",
     "ask",
     "commit",
@@ -14,6 +14,7 @@ const TOOLS: [&str; 25] = [
     "hand_over",
     "kb",
     "mail",
+    "merge",
     "plan",
     "publish",
     "push",

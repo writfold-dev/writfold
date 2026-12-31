@@ -23,6 +23,7 @@ pub(super) enum Next {
     Event(Event),
     Report(ReportRequest),
     Work(String),
+    Undo(Option<u64>),
     Goal(goal::Op),
     Tick,
     Over,
@@ -50,6 +51,7 @@ fn waited(
         Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Work(words)) => Next::Work(words),
+        Ok(Msg::Undo(id)) => Next::Undo(id),
         Ok(Msg::Goal(op)) => Next::Goal(op),
         Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
         // The skills are loaded at the loop's top, before their prompt.

@@ -9,7 +9,7 @@ use syn::visit::{self, Visit};
 use syn::{ExprPath, ImplItemFn, Item};
 
 /// The files that may, each with why.
-const MAY: [(&str, &str); 9] = [
+const MAY: [(&str, &str); 10] = [
     ("crates/writfold-runtime/src/fs/replace.rs", "the owner"),
     (
         "crates/writfold-index/src/atomic.rs",
@@ -42,6 +42,10 @@ const MAY: [(&str, &str); 9] = [
     (
         "apps/writfold-agent/src/tools/edit/create.rs",
         "spec/HarnessEdit.tla",
+    ),
+    (
+        "apps/writfold-agent/src/tools/edit/undo.rs",
+        "zero-copy preimage hard link before edit (#1739)",
     ),
 ];
 

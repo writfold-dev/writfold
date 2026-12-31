@@ -1,7 +1,7 @@
 //! The world a row runs in, and how what was done is compared with what
 //! was claimed.
 pub(super) use crate::tools::{
-    Commit, Deliver, Delivering, Edit, Forward, Publish, Push, Report, Retained, Run, Web,
+    Commit, Deliver, Delivering, Edit, Forward, Merge, Publish, Push, Report, Retained, Run, Web,
     Worktree, effects::Paths,
 };
 pub(super) use std::collections::BTreeMap;
@@ -303,5 +303,6 @@ pub(super) fn edit(world: &World) -> Edit {
         work: Default::default(),
         kb: world.tree.clone(),
         seen: Default::default(),
+        undo: Default::default(),
     }
 }

@@ -54,8 +54,8 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         | Command::Efforts
         | Command::Effort { .. }
         | Command::Sessions
-        | Command::Reports
         | Command::Report(_)
+        | Command::Undo(_)
         | Command::Resume(_)
         | Command::New => None,
     }

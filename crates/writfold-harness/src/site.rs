@@ -230,6 +230,17 @@ impl PartialEq<Decision> for Ruling {
     }
 }
 
+/// One cell read by a policy verdict at judgement time (#1741).
+/// Re-sampled right before the performer starts so a call never starts on a
+/// stale pass.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CellStamp {
+    /// Target identifier (path, ref, ledger, or policy file).
+    pub target: String,
+    /// Deterministic fingerprint captured when the verdict was made.
+    pub at_judgement: u64,
+}
+
 /// One site's answer.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Verdict {

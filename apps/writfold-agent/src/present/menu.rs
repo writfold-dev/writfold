@@ -273,7 +273,7 @@ impl Present {
                 self.fill(sessions::WORD.to_owned(), true);
                 Step::Continue
             }
-            Ok(slash::Command::Reports) => {
+            Ok(slash::Command::Report(None)) => {
                 self.fill(writfold_harness_view::drafts::WORD.to_owned(), true);
                 Step::Continue
             }
