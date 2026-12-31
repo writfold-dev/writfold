@@ -110,6 +110,9 @@ pub(in crate::provider) fn build_request(
 
 /// Render the JSON request body for `agent`'s conversation as it stands.
 pub(in crate::provider) fn request_body(openai: &OpenAi, agent: AgentId) -> String {
+    if openai.endpoint.wire == crate::providers::Wire::Chat {
+        return crate::provider::wire::chat::request::body(openai, agent);
+    }
     let brief_row = openai.brief_for(agent);
     let brief = brief_row
         .iter()

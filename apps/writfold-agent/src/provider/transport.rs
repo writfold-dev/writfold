@@ -8,7 +8,10 @@ use super::{
     limits,
     retry::{self, Failure},
 };
-use crate::providers::key::{self, Held};
+use crate::providers::{
+    Wire,
+    key::{self, Held},
+};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -93,6 +96,10 @@ pub struct Endpoint {
     pub base: String,
     pub key: Held,
     pub limits: Limits,
+    /// Wire protocol (`Responses` or `Chat`).
+    pub wire: Wire,
+    /// Whether reasoning output from this provider is sent back to it.
+    pub keeps: bool,
 }
 
 /// A response's bytes, and how they ended.
@@ -156,6 +163,19 @@ impl Endpoint {
             base,
             key,
             limits: Limits::default(),
+            wire: Wire::Responses,
+            keeps: true,
+        }
+    }
+
+    /// Construct an endpoint for a specific wire protocol and reasoning-keep flag.
+    pub fn with_wire(base: String, key: Held, wire: Wire, keeps: bool) -> Self {
+        Endpoint {
+            base,
+            key,
+            limits: Limits::default(),
+            wire,
+            keeps,
         }
     }
 
@@ -222,7 +242,14 @@ impl Endpoint {
         loop {
             cancel.check()?;
             made = made.saturating_add(1);
-            match wire::post_once((&self.base, &self.key, self.limits), body, cancel, tap).await? {
+            match wire::post_once(
+                (&self.base, self.wire, &self.key, self.limits),
+                body,
+                cancel,
+                tap,
+            )
+            .await?
+            {
                 Ok(got) => return Ok(got),
                 Err((how, lost)) => {
                     let Some(wait) = retry::admit(made, how, false) else {
@@ -277,9 +304,27 @@ async fn nap_async(wait: Duration, cancel: &wire::Cancel<'_>) -> Result<(), Stri
     }
 }
 
-pub(super) fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {
-    let quota = body.contains("insufficient_quota") || super::plan::spent(body);
+pub(super) fn failure_for(wire: Wire, code: u16, body: &str, wait: Option<u64>) -> Failure {
+    let mut quota = body.contains("insufficient_quota") || super::plan::spent(body);
+    if !quota && wire == Wire::Chat && code == 429 && chat_limit_words(body) {
+        quota = true;
+    }
     Failure::Status { code, quota, wait }
+}
+
+/// On Chat Completions (Kimi, Z.ai), a 429 carrying the provider's words about
+/// a reached limit is not retried (#1121, #1122).
+fn chat_limit_words(body: &str) -> bool {
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(body) else {
+        return false;
+    };
+    let text = parsed["error"]["message"]
+        .as_str()
+        .or_else(|| parsed["message"].as_str())
+        .or_else(|| parsed["detail"].as_str())
+        .unwrap_or("")
+        .trim();
+    !text.is_empty()
 }
 
 /// What the provider said was wrong, in one short line.
@@ -293,7 +338,16 @@ pub(super) fn summary(code: u16, body: &str) -> String {
     let said = body["error"]["message"]
         .as_str()
         .or(body["detail"].as_str())
+        .or(body["message"].as_str())
         .map(str::to_owned);
     let said: String = said.unwrap_or_default().chars().take(200).collect();
+    if code == 401 {
+        let suffix = if said.is_empty() {
+            String::new()
+        } else {
+            format!(": {said}")
+        };
+        return format!("sign-in failed (401){suffix} · check your key with /login");
+    }
     format!("the provider answered {code}: {said}")
 }

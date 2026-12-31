@@ -2,13 +2,10 @@
 //! same model with no tools, the dropped part as text under a fixed
 //! instruction. It is words of the model's, never evidence, and the cut is
 //! made without it when it cannot be had.
-use super::{OpenAi, history::Item, plan, sse, stream, transport};
+use super::{OpenAi, history::Item, plan};
 use crate::providers::models;
 use serde_json::json;
-use writfold_harness::{
-    event::{Digest, Used},
-    id::AgentId,
-};
+use writfold_harness::{event::Digest, id::AgentId};
 
 /// The room of what a cut keeps, in tokens: a quarter of the model's
 /// window, and no more than this.
@@ -106,6 +103,9 @@ impl OpenAi {
             rows.join("\n\n")
         );
         let (model, _) = self.named(agent);
+        if self.endpoint.wire == crate::providers::Wire::Chat {
+            return super::wire::chat::request::digest_body(model, INSTRUCTIONS, &text);
+        }
         let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
             "input": [plan::item(json!({"role": "user", "content": text}))],
             "stream": true, "store": false});
@@ -128,10 +128,10 @@ impl OpenAi {
             .tape
             .post_notified(&self.endpoint, body, &flag, Some(&wake), &mut |_| {});
         let read = got.map_err(|lost| lost.why).and_then(|got| {
-            let (read, arrived) = read(&got);
+            let parsed = super::reply::parse(&got, self.endpoint.wire, false);
             let stated = self.stated(agent, &got.head, None);
-            self.note(agent, arrived, stated.as_ref());
-            read
+            self.note(agent, parsed.arrived, stated.as_ref());
+            parsed.result.map_err(|cut| cut.reason)
         });
         let used = read.as_ref().map(|reply| reply.used).unwrap_or_default();
         let text = read.and_then(|reply| match reply.text.trim() {
@@ -143,19 +143,6 @@ impl OpenAi {
             used: Some(used),
         }
     }
-}
-
-fn read(got: &transport::Got) -> (Result<stream::Reply, String>, Option<Used>) {
-    let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
-    for frame in parser.feed(&got.body) {
-        reader.frame(&frame);
-    }
-    let cut = got
-        .cut
-        .clone()
-        .or_else(|| (parser.unfinished()).then(|| "the stream stopped inside a frame".to_owned()));
-    let arrived = reader.arrived();
-    (reader.finish(cut).map_err(|cut| cut.reason), arrived)
 }
 
 /// When a cut is due, in tokens of context: `WRITFOLD_COMPACT_AT`, else the

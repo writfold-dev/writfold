@@ -1,75 +1,240 @@
-//! What the provider says of its models, from its own pages
-//! (<https://developers.openai.com/api/docs/models>, read 22 December
-//! 2026). A model that is not here has no window on screen and no list of
-//! efforts: none is guessed. OpenAI documents no other window for a
-//! ChatGPT plan.
+//! What each provider says of its models, from its own pages (OpenAI,
+//! Kimi Code, Z.ai GLM; read 22–23 December 2026). A model that is not here
+//! has no window on screen and no list of efforts: none is guessed.
 use writfold_core::native::picture::Takes;
 use writfold_harness_view::models::{Efforts, Known};
 
 const LOW_TO_MAX: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 const NONE_TO_MAX: &[&str] = &["none", "low", "medium", "high", "xhigh", "max"];
+const LOW_TO_HIGH: &[&str] = &["low", "medium", "high"];
+const THINKING_SWITCH: &[&str] = &["none", "high"];
+const NO_EFFORT: &[&str] = &[];
 
 /// Default stated token ceiling for a picture when a model takes images (#1577).
 pub const DEFAULT_IMAGE_TOKENS: u64 = 4_096;
 
-type Row = (
-    &'static str,
-    u64,
-    &'static [&'static str],
-    Takes,
-    Option<u64>,
-);
+/// How a model's effort word is encoded on the wire.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EffortWire {
+    /// OpenAI Responses API: `"reasoning": {"effort": word}`.
+    Responses,
+    /// Chat Completions API: `"reasoning_effort": word`.
+    ReasoningEffort,
+    /// Chat Completions API thinking switch: `"thinking": {"type": "disabled" | "enabled"}`.
+    ThinkingSwitch,
+}
 
-/// A model, its context window in tokens, its efforts, whether it takes
-/// images, and its stated token ceiling for one picture.
-const TABLE: [Row; 4] = [
-    (
+/// One row of the known-model table.
+#[derive(Clone, Copy, Debug)]
+pub struct ModelRow {
+    pub provider: &'static str,
+    pub id: &'static str,
+    pub window: u64,
+    pub efforts: &'static [&'static str],
+    pub effort_wire: EffortWire,
+    pub images: Takes,
+    #[expect(dead_code, reason = "read by /model provider groups (#1124) and tests")]
+    pub tools: bool,
+    #[expect(dead_code, reason = "read by /model provider groups (#1124) and tests")]
+    pub cache: bool,
+    pub image_tokens: Option<u64>,
+}
+
+const fn row(
+    provider: &'static str,
+    id: &'static str,
+    window: u64,
+    efforts: &'static [&'static str],
+    effort_wire: EffortWire,
+    images: Takes,
+    (tools, cache): (bool, bool),
+) -> ModelRow {
+    let image_tokens = match images {
+        Takes::Yes => Some(DEFAULT_IMAGE_TOKENS),
+        Takes::No | Takes::Unstated => None,
+    };
+    ModelRow {
+        provider,
+        id,
+        window,
+        efforts,
+        effort_wire,
+        images,
+        tools,
+        cache,
+        image_tokens,
+    }
+}
+
+/// Known models across OpenAI, Kimi Code (#1122), and Z.ai GLM (#1123).
+pub const TABLE: [ModelRow; 14] = [
+    // OpenAI
+    row(
+        "openai",
         "gpt-6.3-astra",
         1_050_000,
         LOW_TO_MAX,
+        EffortWire::Responses,
         Takes::Yes,
-        Some(DEFAULT_IMAGE_TOKENS),
+        (true, true),
     ),
-    (
+    row(
+        "openai",
         "gpt-6.2-sol",
         1_050_000,
         LOW_TO_MAX,
+        EffortWire::Responses,
         Takes::Yes,
-        Some(DEFAULT_IMAGE_TOKENS),
+        (true, true),
     ),
-    (
+    row(
+        "openai",
         "gpt-6.1-terra",
         1_050_000,
         NONE_TO_MAX,
+        EffortWire::Responses,
         Takes::Yes,
-        Some(DEFAULT_IMAGE_TOKENS),
+        (true, true),
     ),
-    (
+    row(
+        "openai",
         "gpt-6-luna",
         1_050_000,
         NONE_TO_MAX,
+        EffortWire::Responses,
         Takes::Yes,
-        Some(DEFAULT_IMAGE_TOKENS),
+        (true, true),
+    ),
+    // Kimi Code (#1122)
+    row(
+        "kimi",
+        "k3.2-flash",
+        256_000,
+        NO_EFFORT,
+        EffortWire::ReasoningEffort,
+        Takes::Unstated,
+        (true, false),
+    ),
+    row(
+        "kimi",
+        "k3.1-pro",
+        256_000,
+        LOW_TO_HIGH,
+        EffortWire::ReasoningEffort,
+        Takes::Yes,
+        (true, false),
+    ),
+    row(
+        "kimi",
+        "k3.1-pro-highspeed",
+        256_000,
+        LOW_TO_HIGH,
+        EffortWire::ReasoningEffort,
+        Takes::Yes,
+        (true, false),
+    ),
+    row(
+        "kimi",
+        "k3",
+        128_000,
+        NO_EFFORT,
+        EffortWire::ReasoningEffort,
+        Takes::Unstated,
+        (true, false),
+    ),
+    row(
+        "kimi",
+        "k3-256k",
+        256_000,
+        NO_EFFORT,
+        EffortWire::ReasoningEffort,
+        Takes::Unstated,
+        (true, false),
+    ),
+    row(
+        "kimi",
+        "kimi-for-coding",
+        256_000,
+        THINKING_SWITCH,
+        EffortWire::ThinkingSwitch,
+        Takes::Yes,
+        (true, true),
+    ),
+    row(
+        "kimi",
+        "kimi-for-coding-highspeed",
+        256_000,
+        THINKING_SWITCH,
+        EffortWire::ThinkingSwitch,
+        Takes::Yes,
+        (true, true),
+    ),
+    // Z.ai (GLM) (#1123)
+    row(
+        "zai",
+        "glm-5.4",
+        128_000,
+        THINKING_SWITCH,
+        EffortWire::ThinkingSwitch,
+        Takes::Yes,
+        (true, true),
+    ),
+    row(
+        "zai",
+        "glm-5.3",
+        128_000,
+        THINKING_SWITCH,
+        EffortWire::ThinkingSwitch,
+        Takes::Yes,
+        (true, true),
+    ),
+    row(
+        "zai",
+        "glm-5.3-flash",
+        128_000,
+        NO_EFFORT,
+        EffortWire::ThinkingSwitch,
+        Takes::Unstated,
+        (true, false),
     ),
 ];
 
-/// The IDs of the table.
-pub fn ids() -> Vec<String> {
-    TABLE.iter().map(|(id, ..)| (*id).to_owned()).collect()
+/// Look up a table row by bare or `provider/id` name.
+pub fn lookup(id: &str) -> Option<&'static ModelRow> {
+    let wire = super::wire(id);
+    TABLE.iter().find(|row| row.id == wire)
 }
 
-/// What is known of `id`.
+/// The IDs of the default provider (`openai`) in the table.
+pub fn ids() -> Vec<String> {
+    ids_for(super::OPENAI.id)
+}
+
+/// The known model IDs for a specific provider (`openai`, `kimi`, `zai`).
+pub fn ids_for(provider: &str) -> Vec<String> {
+    TABLE
+        .iter()
+        .filter(|row| row.provider == provider)
+        .map(|row| row.id.to_owned())
+        .collect()
+}
+
+/// What is known of `id`. Unknown models have `None` window, `Efforts::Unknown`,
+/// and `Takes::Unstated` (shown as `·`, never guessed).
 pub fn known(id: &str) -> Known {
-    let row = TABLE.iter().find(|(name, ..)| *name == id);
+    let row = lookup(id);
     Known {
         id: id.to_owned(),
-        window: row.map(|(_, window, ..)| *window),
-        efforts: row.map_or(Efforts::Unknown, |(_, _, efforts, ..)| {
-            Efforts::Takes(efforts)
-        }),
-        images: row.map_or(Takes::Unstated, |(_, _, _, images, _)| *images),
-        image_tokens: row.and_then(|(.., tokens)| *tokens),
+        window: row.map(|row| row.window),
+        efforts: row.map_or(Efforts::Unknown, |row| Efforts::Takes(row.efforts)),
+        images: row.map_or(Takes::Unstated, |row| row.images),
+        image_tokens: row.and_then(|row| row.image_tokens),
     }
+}
+
+/// How effort is encoded on the wire for `id`.
+pub fn effort_wire(id: &str) -> EffortWire {
+    lookup(id).map_or(EffortWire::ReasoningEffort, |row| row.effort_wire)
 }
 
 /// Whether `id` takes images (`Takes::Unstated` when not in the table).

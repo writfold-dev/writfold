@@ -6,7 +6,7 @@ use crate::{
     auth::{browser, check::Checked, flow::Progress},
     cursor::HIDE_CURSOR,
     inline::{self, BEGIN, END, Inline},
-    login::{Card, Dialog, Move, Task},
+    login::{Card, Dialog, LeftWindow, Move, Task},
     select::{Pane, Picking, Unit},
     surface::Outcome,
 };
@@ -84,8 +84,13 @@ impl Present {
         self.dialog(|dialog| dialog.checking(base));
     }
 
+    #[cfg(test)]
     pub fn login_checked(&mut self, checked: &Checked, base: &str) {
-        self.dialog(|dialog| dialog.checked(checked, base));
+        self.login_checked_with(checked, base, Vec::new());
+    }
+
+    pub fn login_checked_with(&mut self, checked: &Checked, base: &str, windows: Vec<LeftWindow>) {
+        self.dialog(|dialog| dialog.checked_with(checked, base, windows));
     }
 
     /// A step ended without a sign-in.

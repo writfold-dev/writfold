@@ -31,6 +31,8 @@ pub struct Way {
     pub notice: Option<Notice>,
     /// What else is said under the masked row.
     pub said: Option<String>,
+    /// True for a plan-backed pasted key (e.g. GLM Coding Plan).
+    pub plan_key: bool,
 }
 
 /// Where a provider's sign-in comes from now.
@@ -87,15 +89,17 @@ pub fn when(at: u64, zone: i64) -> String {
 /// address, or the one the operator's environment names.
 fn ways(source: &Source) -> Vec<Way> {
     let owned = |text: &str| text.to_owned();
+    let env_base = source.var(source.provider().base_var);
     let way = |way: &SignIn| Way {
         kind: way.kind,
         name: owned(way.name),
         label: owned(way.label),
         note: owned(way.note),
         page: way.page.map(owned),
-        places: match way.places {
-            [] => vec![(source.base(), String::new())],
-            places => (places.iter())
+        places: match (way.places, &env_base) {
+            (_, Some(override_base)) => vec![(override_base.clone(), String::new())],
+            ([], None) => vec![(source.base(), String::new())],
+            (places, None) => (places.iter())
                 .map(|(base, which)| (owned(base), owned(which)))
                 .collect(),
         },
@@ -105,6 +109,7 @@ fn ways(source: &Source) -> Vec<Way> {
             instead: notice.instead,
         }),
         said: way.said.map(owned),
+        plan_key: way.plan_key,
     };
     source.provider().sign_ins.iter().map(way).collect()
 }
@@ -120,6 +125,53 @@ fn tail(key: &str) -> String {
     }
 }
 
+fn detail_lines(
+    held: &Held,
+    ended: bool,
+    ways: &[Way],
+    check: Option<crate::auth::store::Check>,
+    (here, zone): (bool, i64),
+) -> Vec<String> {
+    let browser = ways.iter().find(|way| way.kind == Kind::Browser);
+    let plan_way = ways.iter().find(|way| way.plan_key);
+    let count = check.and_then(|check| check.models);
+    let mut detail = Vec::new();
+    match held {
+        Held::Nothing if ended => {
+            let at = check.map_or_else(String::new, |check| when(check.at, zone));
+            detail.push(format!("it ran out on {at}, and could not be renewed"));
+            detail.push("enter signs in again".to_owned());
+        }
+        Held::Nothing => {
+            let line = if let Some(way) = browser {
+                format!("your {}, or an API key", way.name)
+            } else if let Some(plan) = plan_way {
+                format!("an API key, pay as you go, or a {} key", plan.name)
+            } else if let Some(first) = ways.first() {
+                first.note.clone()
+            } else {
+                "an API key".to_owned()
+            };
+            detail.push(line);
+        }
+        Held::Environment(_) => {
+            detail.push("set by the environment: unset it there to sign out".to_owned());
+            detail.extend(count.map(|count| format!("{count} models")));
+        }
+        Held::Plan | Held::Key => {
+            detail.extend(count.map(|count| format!("{count} models")));
+            detail.push(match check.filter(|check| check.models.is_some()) {
+                Some(check) => format!("checked {}", when(check.at, zone)),
+                None => "not checked".to_owned(),
+            });
+        }
+    }
+    if here && *held != Held::Nothing {
+        detail.push("the session's model is here".to_owned());
+    }
+    detail
+}
+
 /// The card of one provider, as `source` reads it now.
 pub fn card(source: &Source, here: bool, zone: i64) -> Card {
     let provider = source.provider();
@@ -127,13 +179,23 @@ pub fn card(source: &Source, here: bool, zone: i64) -> Card {
     let (stored, check) = (source.stored(), source.checked());
     let env = source.var(provider.env).is_some();
     let browser = ways.iter().find(|way| way.kind == Kind::Browser);
+    let plan_way = ways.iter().find(|way| way.plan_key);
     let (held, kind, whose) = match &stored {
         _ if env => (
             Held::Environment(provider.env.to_owned()),
             "API key".to_owned(),
             provider.env.to_owned(),
         ),
-        Some(Credential::ApiKey { key }) => (Held::Key, "API key".to_owned(), tail(key.reveal())),
+        Some(Credential::ApiKey {
+            key, plan: true, ..
+        }) => (
+            Held::Key,
+            plan_way.map_or_else(|| "plan key".to_owned(), |way| way.name.clone()),
+            tail(key.reveal()),
+        ),
+        Some(Credential::ApiKey { key, .. }) => {
+            (Held::Key, "API key".to_owned(), tail(key.reveal()))
+        }
         Some(Credential::Chatgpt { client, .. }) => (
             Held::Plan,
             browser.map_or_else(String::new, |way| way.name.clone()),
@@ -148,35 +210,7 @@ pub fn card(source: &Source, here: bool, zone: i64) -> Card {
         Held::Nothing if ended => State::Ended,
         Held::Nothing => State::NotSignedIn,
     };
-    let count = check.and_then(|check| check.models);
-    let mut detail = Vec::new();
-    match &held {
-        Held::Nothing if ended => {
-            let at = check.map_or_else(String::new, |check| when(check.at, zone));
-            detail.push(format!("it ran out on {at}, and could not be renewed"));
-            detail.push("enter signs in again".to_owned());
-        }
-        Held::Nothing => {
-            detail.push(match browser {
-                Some(way) => format!("your {}, or an API key", way.name),
-                None => "an API key".to_owned(),
-            });
-        }
-        Held::Environment(_) => {
-            detail.push("set by the environment: unset it there to sign out".to_owned());
-            detail.extend(count.map(|count| format!("{count} models")));
-        }
-        Held::Plan | Held::Key => {
-            detail.extend(count.map(|count| format!("{count} models")));
-            detail.push(match check.filter(|check| check.models.is_some()) {
-                Some(check) => format!("checked {}", when(check.at, zone)),
-                None => "not checked".to_owned(),
-            });
-        }
-    }
-    if here && held != Held::Nothing {
-        detail.push("the session's model is here".to_owned());
-    }
+    let detail = detail_lines(&held, ended, &ways, check, (here, zone));
     Card {
         id: provider.id.to_owned(),
         row: Row {

@@ -12,7 +12,7 @@ use crate::auth::{
     flow::{self, Failed, Hooks, Progress},
     store::Check,
 };
-use crate::login::{Dialog, Task, card};
+use crate::login::{Dialog, LeftWindow, Task, card};
 use crate::present::Present;
 use crate::provider::Secret;
 use crate::providers::{PROVIDERS, Provider, key::Held};
@@ -27,15 +27,18 @@ use writfold_harness_view::clock::Cause;
 /// How long a browser sign-in waits for the operator.
 const WAIT: Duration = Duration::from_secs(300);
 
+struct CheckedOutcome {
+    row: Provider,
+    credential: Credential,
+    base: String,
+    checked: Checked,
+    windows: Vec<LeftWindow>,
+}
+
 enum Told {
     Progress(Progress),
     Done(Result<Credential, Failed>),
-    Checked {
-        row: Provider,
-        credential: Credential,
-        base: String,
-        checked: Checked,
-    },
+    Checked(Box<CheckedOutcome>),
 }
 
 pub struct SignIn {
@@ -87,9 +90,23 @@ impl SignIn {
         card::cards(&self.source, self.source.provider().id, zone)
     }
 
-    /// `/login`: open the screen.
-    pub fn open(&self, present: &mut Present) {
-        present.open_login(Dialog::new(self.cards(), String::new()));
+    /// `/login [provider]`: open the screen, on `provider`'s row when named (#1204).
+    pub fn open(&self, provider: Option<&str>, present: &mut Present) {
+        let cards = self.cards();
+        match provider {
+            None => present.open_login(Dialog::new(cards, String::new())),
+            Some(id) => match Dialog::on_provider(cards, String::new(), id) {
+                Some(dialog) => present.open_login(dialog),
+                None => present.say(format!(
+                    "no such provider: {id} · providers: {}",
+                    PROVIDERS
+                        .iter()
+                        .map(|p| p.id)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )),
+            },
+        }
     }
 
     /// Remove `id`'s sign-in, and no other's: what was done, in one line.
@@ -108,10 +125,41 @@ impl SignIn {
         }
     }
 
-    /// `/logout`, answered under the prompt.
-    pub fn command(&self, present: &mut Present, live: &Live) {
-        let said = self.sign_out(self.source.provider().id, present, live);
-        present.say(said);
+    /// `/logout [provider]`: with a provider, asks its sign-out confirmation
+    /// directly on the `/login` screen (#1204); without one, signs out the
+    /// session's provider under the prompt.
+    pub fn command(&self, provider: Option<&str>, present: &mut Present, live: &Live) {
+        let Some(id) = provider else {
+            let said = self.sign_out(self.source.provider().id, present, live);
+            present.say(said);
+            return;
+        };
+        let Some(found) = row(id) else {
+            present.say(format!(
+                "no such provider: {id} · providers: {}",
+                PROVIDERS
+                    .iter()
+                    .map(|p| p.id)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+            return;
+        };
+        let target = self.source.of(found);
+        if target.var(found.env).is_some() {
+            present.say(format!(
+                "set by {} in the environment; unset it there to sign out",
+                found.env
+            ));
+            return;
+        }
+        if target.stored().is_none() {
+            present.say(format!("{}: not signed in", found.name));
+            return;
+        }
+        if let Some(dialog) = Dialog::sign_out_provider(self.cards(), String::new(), found.id) {
+            present.open_login(dialog);
+        }
     }
 
     /// The screen asked for work.
@@ -125,6 +173,7 @@ impl SignIn {
                 provider,
                 base,
                 key,
+                plan,
             } => {
                 let made = row(&provider)
                     .ok_or_else(|| "no such provider".to_owned())
@@ -132,7 +181,8 @@ impl SignIn {
                 match made {
                     Ok((row, key)) => {
                         self.attempt = self.attempt.saturating_add(1);
-                        self.check(row, Credential::ApiKey { key }, base);
+                        let cred = Credential::api_key_at(key, Some(base.clone()), plan);
+                        self.check(row, cred, base);
                     }
                     Err(why) => present.login_failed(why),
                 }
@@ -159,7 +209,13 @@ impl SignIn {
                 let held = self.unchecked.take();
                 if let Some((row, credential, base)) = held.filter(|_| keep) {
                     let silent = Checked::Silent("it would not list models".to_owned());
-                    self.settle((row, &credential, &base), &silent, present, live);
+                    self.settle(
+                        (row, &credential, &base),
+                        &silent,
+                        Vec::new(),
+                        present,
+                        live,
+                    );
                 }
             }
             // The presentation's own: they reach no loop.
@@ -168,23 +224,41 @@ impl SignIn {
     }
 
     /// Ask the provider about `credential`, on a thread; nothing is stored
-    /// until it has not refused it.
+    /// until it has not refused it. When the check succeeds and the provider
+    /// supports remaining-quota queries, fetch its left windows (#1204).
     fn check(&self, row: Provider, credential: Credential, base: String) {
         let (to, attempt) = (self.to.clone(), self.attempt);
+        let ask_enabled = {
+            let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+            crate::standings::asks(home.as_deref(), &[])
+        };
         crate::runtime::spawn_blocking(move || {
             let held = match &credential {
-                Credential::ApiKey { key } => Held::of(&row, key.clone(), false, Some(&base)),
+                Credential::ApiKey { key, .. } => Held::of(&row, key.clone(), false, Some(&base)),
                 Credential::Chatgpt { access, .. } => {
                     Held::of(&row, access.clone(), true, Some(&base))
                 }
             };
             let checked = check::check(&held, &base, check::PATIENCE, row.scope_codes);
-            let told = Told::Checked {
+            let windows = if matches!(checked, Checked::Models(_)) {
+                let plan_key = credential.is_plan_key();
+                match crate::usage::quota::fetch(&row, &held, &base, plan_key, ask_enabled) {
+                    crate::usage::quota::QuotaOutcome::Stated { windows, .. } => {
+                        let zone = crate::usage::day::zone(crate::auth::now());
+                        crate::usage::quota::to_login_windows(&windows, zone)
+                    }
+                    crate::usage::quota::QuotaOutcome::Unavailable { .. } => Vec::new(),
+                }
+            } else {
+                Vec::new()
+            };
+            let told = Told::Checked(Box::new(CheckedOutcome {
                 row,
                 credential,
                 base,
                 checked,
-            };
+                windows,
+            }));
             #[expect(
                 clippy::let_underscore_must_use,
                 reason = "a closed channel means the receiver has gone, and there is no one left to tell"
@@ -239,13 +313,14 @@ impl SignIn {
         &self,
         (row, credential, base): (Provider, &Credential, &str),
         checked: &Checked,
+        windows: Vec<LeftWindow>,
         present: &mut Present,
         live: &Live,
     ) {
         let source = self.source.of(row);
         let models = match checked {
             Checked::Refused(_) | Checked::Unsent(_) | Checked::Forbidden { .. } => {
-                return present.login_checked(checked, base);
+                return present.login_checked_with(checked, base, Vec::new());
             }
             Checked::Models(models) => u64::try_from(models.len()).ok(),
             Checked::Silent(_) => None,
@@ -268,7 +343,7 @@ impl SignIn {
             self.changed(present, live, mode);
         }
         present.login_cards(self.cards());
-        present.login_checked(checked, base);
+        present.login_checked_with(checked, base, windows);
     }
 
     /// What the threads have said since the last look.
@@ -295,17 +370,19 @@ impl SignIn {
                     present.login_checking(&base);
                     self.check(row, credential, base);
                 }
-                Told::Checked {
-                    row,
-                    credential,
-                    base,
-                    checked,
-                } => {
+                Told::Checked(outcome) => {
+                    let CheckedOutcome {
+                        row,
+                        credential,
+                        base,
+                        checked,
+                        windows,
+                    } = *outcome;
                     if let Checked::Forbidden { .. } = checked {
-                        present.login_checked(&checked, &base);
+                        present.login_checked_with(&checked, &base, Vec::new());
                         self.unchecked = Some((row, credential, base));
                     } else {
-                        self.settle((row, &credential, &base), &checked, present, live);
+                        self.settle((row, &credential, &base), &checked, windows, present, live);
                     }
                 }
             }

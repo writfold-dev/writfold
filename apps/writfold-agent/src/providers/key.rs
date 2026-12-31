@@ -38,6 +38,18 @@ fn local(origin: &Origin) -> bool {
     )
 }
 
+/// Whether `address` matches one of `provider`'s declared sign-in places.
+fn is_declared_place(provider: &Provider, address: &str) -> bool {
+    let Some(given) = origin(address) else {
+        return false;
+    };
+    provider
+        .sign_ins
+        .iter()
+        .flat_map(|way| way.places.iter())
+        .any(|(place, _)| origin(place).as_ref() == Some(&given))
+}
+
 /// A secret and where it may go. It has no way onto a request but
 /// [`Held::authorize`].
 #[derive(Clone, Debug)]
@@ -47,10 +59,21 @@ pub struct Held {
 }
 
 impl Held {
-    /// `provider`'s sign-in: its row's origin, and the one the operator
-    /// named in the environment for an API key. A plan's token follows the
-    /// operator only to this machine.
+    /// `provider`'s sign-in: its chosen place's origin (when the provider has
+    /// distinct host places such as Kimi outside China vs China, the key goes
+    /// ONLY to the chosen host), else its row's origin plus any gateway the
+    /// operator named in the environment for an API key. A plan's token
+    /// follows the operator only to this machine.
     pub fn of(provider: &Provider, secret: Secret, plan: bool, named: Option<&str>) -> Self {
+        if let Some(addr) = named
+            && is_declared_place(provider, addr)
+            && let Some(place_origin) = origin(addr)
+        {
+            return Held {
+                secret,
+                own: vec![place_origin],
+            };
+        }
         let named = named.and_then(origin);
         let named = named.filter(|origin| !plan || local(origin));
         Held {

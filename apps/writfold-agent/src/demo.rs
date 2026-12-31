@@ -357,7 +357,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             | Step::Opened(_)
             | Step::Goal(_)
             | Step::Auth(_) => {}
-            Step::Login => present.say("the demo has no provider to sign in to".to_owned()),
+            Step::Login(_) => present.say("the demo has no provider to sign in to".to_owned()),
             Step::Allow { .. } => present.say("the demo writes no files".to_owned()),
             Step::Answer(replies) => {
                 answer_all(&mut session, replies, pace.now());

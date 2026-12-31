@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="564" viewBox="0 0 876 564" role="img" aria-label="Z.ai (GLM): two sign-ins and mandatory plan notice: Z.ai&#x27;s pay-as-you-go key (`api.z.ai/api/paas/v4`) and GLM Coding Plan key (`api.z.ai/api/coding/paas/v4`) are not interchangeable. Choosing the plan opens the policy notice starting on `Not now`; pressing Enter alone stores nothing, and the masked key row opens only after the third choice.">
+<title>Z.ai (GLM): two sign-ins and mandatory plan notice: Z.ai&#x27;s pay-as-you-go key (`api.z.ai/api/paas/v4`) and GLM Coding Plan key (`api.z.ai/api/coding/paas/v4`) are not interchangeable. Choosing the plan opens the policy notice starting on `Not now`; pressing Enter alone stores nothing, and the masked key row opens only after the third choice.</title>
+<rect width="876" height="564" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="12.0" y="84" width="852.0" height="22" rx="4" fill="#23262E"/>
+<path d="M18 205.0h17M236 205.0H858" stroke="#2A2D36"/>
+<rect x="12.0" y="436" width="852.0" height="22" rx="4" fill="#23262E"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Z.ai (GLM)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#858B98">1</tspan><tspan x="76.8" fill="#F5F6F9" font-weight="700">Paste an API key</tspan><tspan x="328.8" fill="#858B98">pay as you go</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#858B98">2</tspan><tspan x="60.0" fill="#E5E7EC">  Paste a GLM Coding Plan key   </tspan><tspan x="328.8" fill="#858B98">a note comes first</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">back</tspan><tspan x="102.0" fill="#E5E7EC">   ENTER </tspan><tspan x="177.6" fill="#858B98">choose</tspan><tspan x="228.0" fill="#E5E7EC">   ↑↓ </tspan><tspan x="278.4" fill="#858B98">move</tspan><tspan x="706.8" fill="#858B98">login · Z.ai (GLM)</tspan></text>
+<text x="43.2" y="209" fill="#858B98" font-style="italic">after the second choice</text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Z.ai (GLM)</tspan><tspan x="186.0" fill="#505562"> › </tspan><tspan x="211.2" fill="#F5F6F9" font-weight="700">GLM Coding Plan</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  Z.ai limits the Coding Plan to the tools it lists. Writfold is not on that list, and Z.ai says</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  use in other tools may restrict the plan&#x27;s benefits.</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  It is your account and your decision.</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#7E9EF0">https://docs.z.ai/devpack/usage-policy</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#858B98">1</tspan><tspan x="76.8" fill="#F5F6F9" font-weight="700">Not now</tspan><tspan x="379.2" fill="#858B98">nothing is changed</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="51.6" fill="#858B98">2</tspan><tspan x="60.0" fill="#E5E7EC">  Use the pay-as-you-go key instead   </tspan><tspan x="379.2" fill="#858B98">no such limit</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="51.6" fill="#858B98">3</tspan><tspan x="60.0" fill="#E5E7EC">  Use my plan key anyway              </tspan><tspan x="379.2" fill="#858B98">the key is asked for next</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">not now</tspan><tspan x="127.2" fill="#E5E7EC">   ENTER </tspan><tspan x="202.8" fill="#858B98">choose</tspan><tspan x="253.2" fill="#E5E7EC">   ↑↓ </tspan><tspan x="303.6" fill="#858B98">move</tspan><tspan x="706.8" fill="#858B98">login · Z.ai (GLM)</tspan></text>
+</g>
+</svg>

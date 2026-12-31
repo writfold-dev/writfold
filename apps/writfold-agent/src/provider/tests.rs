@@ -5,6 +5,8 @@ mod adapter;
 mod adversarial;
 mod answered;
 mod brief;
+mod chat;
+mod chat_http;
 mod compact;
 mod cut_groups;
 mod cut_in_turn;

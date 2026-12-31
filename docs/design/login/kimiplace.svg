@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="542" viewBox="0 0 876 542" role="img" aria-label="Kimi Code: place first, then masked key: Kimi Code has two hosts (`api.kimi.ai` outside China and `api.kimi.com` China). The operator chooses the place before pasting a key, and `Held::authorize` pins the key exclusively to that host. Every request identifies itself as `writfold/&lt;version&gt;`.">
+<title>Kimi Code: place first, then masked key: Kimi Code has two hosts (`api.kimi.ai` outside China and `api.kimi.com` China). The operator chooses the place before pasting a key, and `Held::authorize` pins the key exclusively to that host. Every request identifies itself as `writfold/&lt;version&gt;`.</title>
+<rect width="876" height="542" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="12.0" y="128" width="852.0" height="22" rx="4" fill="#23262E"/>
+<path d="M18 249.0h17M77 249.0H858" stroke="#2A2D36"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Kimi Code</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Where is your account?</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#858B98">1</tspan><tspan x="76.8" fill="#F5F6F9" font-weight="700">api.kimi.ai</tspan><tspan x="202.8" fill="#858B98">outside China</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#858B98">2</tspan><tspan x="60.0" fill="#E5E7EC">  api.kimi.com   </tspan><tspan x="202.8" fill="#858B98">China</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">back</tspan><tspan x="102.0" fill="#E5E7EC">   ENTER </tspan><tspan x="177.6" fill="#858B98">choose</tspan><tspan x="228.0" fill="#E5E7EC">   ↑↓ </tspan><tspan x="278.4" fill="#858B98">move</tspan><tspan x="715.2" fill="#858B98">login · Kimi Code</tspan></text>
+<text x="43.2" y="253" fill="#858B98" font-style="italic">then</text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Kimi Code</tspan><tspan x="177.6" fill="#505562"> › </tspan><tspan x="202.8" fill="#F5F6F9" font-weight="700">key</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#858B98">Keys are made here:</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#7E9EF0">https://www.kimi.ai/code/console</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  key  ••••••••••••••••••••••••••••••••••••••••••••••••</tspan><tspan x="480.0" fill="#F05D3B">█</tspan><tspan x="505.2" fill="#858B98">48 characters</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#858B98">Kept in ~/.config/writfold/auth.json, readable only by you. Sent to api.kimi.ai and nowhere else.</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#858B98">Writfold says it is Writfold in every request. Kimi&#x27;s rules ask for that.</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">gives up</tspan><tspan x="135.6" fill="#E5E7EC">   ENTER </tspan><tspan x="211.2" fill="#858B98">checks it</tspan><tspan x="286.8" fill="#E5E7EC">   ^U </tspan><tspan x="337.2" fill="#858B98">clears</tspan><tspan x="715.2" fill="#858B98">login · Kimi Code</tspan></text>
+</g>
+</svg>

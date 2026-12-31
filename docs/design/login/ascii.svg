@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="`/login` in ASCII and `NO_COLOR`: Every state has a distinct glyph and word, and the focused row keeps its arrow, so nothing depends on colour or box-drawing characters.">
+<title>`/login` in ASCII and `NO_COLOR`: Every state has a distinct glyph and word, and the focused row keeps its arrow, so nothing depends on colour or box-drawing characters.</title>
+<rect width="876" height="366" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#858B98">  Login</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#858B98">----------------------------------------------------------------------------------------------------</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#858B98">  &gt; OpenAI       * signed in       ChatGPT plan  a~@example.com                    weekly 38% left</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#858B98">    12 models - checked 23 Dec 14:02 - the session&#x27;s model is here</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#858B98">    Kimi Code    * signed in       API key       ~7f3a                              month 91% left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#858B98">    7 models - checked 23 Dec 13:58</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#858B98">    Z.ai (GLM)   o not signed in</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#858B98">    an API key, pay as you go, or a GLM Coding Plan key</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#858B98">  A key in the environment wins over a stored sign-in.</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#858B98">  ESC back   up/down move   ENTER or a click opens   x signs out                             login</tspan></text>
+</g>
+</svg>

@@ -7,100 +7,11 @@ use crate::auth::flow::Progress;
 
 pub mod card;
 mod page;
+mod types;
 
 pub use card::{Card, Held, Kind};
-
-/// A key of the screen's choosing stages.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Key {
-    Up,
-    Down,
-    Enter,
-    Esc,
-    /// A row by its number, from 1.
-    Digit(u8),
-    /// `x`: sign out of the row in focus.
-    SignOut,
-    Yes,
-    No,
-}
-
-/// What the loop is asked to do.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Task {
-    /// Check this key at `base`, and store it unless it is refused.
-    Key {
-        provider: String,
-        base: String,
-        key: Hidden,
-    },
-    /// Start the sign-in in the browser.
-    Browser(String),
-    /// The address the operator's browser ended on, pasted.
-    Pasted(Hidden),
-    /// Give up what is under way.
-    Cancel,
-    SignOut(String),
-    Copy(String),
-    /// Open the browser at the address again.
-    Open(String),
-    /// Open `/model`.
-    Models,
-    /// Keep the key the provider would not list models for, or store nothing.
-    Keep(bool),
-}
-
-/// What a key did to the screen.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Move {
-    Stay,
-    Close,
-    Do(Task),
-}
-
-/// Where the operator is. `card` and `way` are places in the lists.
-#[derive(Clone, Debug, Eq, PartialEq)]
-enum Stage {
-    List,
-    Ways,
-    Notice {
-        way: usize,
-    },
-    Place {
-        way: usize,
-    },
-    /// The masked row for a key, and what was said of the last one.
-    Key {
-        way: usize,
-        base: String,
-        refused: Option<String>,
-    },
-    Browser {
-        link: String,
-        url: String,
-        opened: bool,
-    },
-    /// The masked row for the address the browser ended on.
-    Paste {
-        link: String,
-        url: String,
-        opened: bool,
-    },
-    /// Something is under way: what it is.
-    Wait(String),
-    Works {
-        models: Vec<String>,
-    },
-    /// Stored, and not checked: why.
-    Silent(String),
-    SignOut,
-    /// 403: what the provider said, and whether to keep the key.
-    Forbidden {
-        code: u16,
-        said: String,
-        base: String,
-    },
-}
+use types::Stage;
+pub use types::{Key, LeftWindow, Move, Task};
 
 pub struct Dialog {
     cards: Vec<Card>,
@@ -135,6 +46,25 @@ impl Dialog {
             failed: false,
             done: None,
         }
+    }
+
+    /// Open `/login <provider>` focused directly on that provider's row (#1204).
+    pub fn on_provider(cards: Vec<Card>, model: String, id: &str) -> Option<Self> {
+        let idx = cards.iter().position(|c| c.id.eq_ignore_ascii_case(id))?;
+        let mut dialog = Dialog::new(cards, model);
+        dialog.card = idx;
+        dialog.focus = idx;
+        Some(dialog)
+    }
+
+    /// Open `/logout <provider>` asking its sign-out confirmation directly (#1204).
+    pub fn sign_out_provider(cards: Vec<Card>, model: String, id: &str) -> Option<Self> {
+        let idx = cards.iter().position(|c| c.id.eq_ignore_ascii_case(id))?;
+        let mut dialog = Dialog::new(cards, model);
+        dialog.card = idx;
+        dialog.focus = idx;
+        dialog.ask_out();
+        Some(dialog)
     }
 
     /// The cards as they are now.
@@ -351,9 +281,14 @@ impl Dialog {
     }
 
     fn key_row(&mut self, way: usize, base: String) {
+        let plan = self
+            .here()
+            .and_then(|card| card.ways.get(way))
+            .is_some_and(|way| way.plan_key);
         self.go(Stage::Key {
             way,
             base,
+            plan,
             refused: None,
         });
     }
@@ -386,14 +321,16 @@ impl Dialog {
             self.note = Some("nothing was entered".to_owned());
             return Move::Stay;
         }
-        if let Stage::Key { base, .. } = &self.stage {
+        if let Stage::Key { base, plan, .. } = &self.stage {
             let base = base.clone();
+            let plan = *plan;
             let provider = self.here().map(|card| card.id.clone()).unwrap_or_default();
             self.go(Stage::Wait(format!("checking with {}…", card::host(&base))));
             return Move::Do(Task::Key {
                 provider,
                 base,
                 key: text,
+                plan,
             });
         }
         self.go(Stage::Wait("finishing the sign-in…".to_owned()));
@@ -417,7 +354,14 @@ impl Dialog {
 
     /// What the check of a sign-in came to. A refused key leaves the masked
     /// row to try again; anything else is a short screen.
+    #[cfg(test)]
     pub fn checked(&mut self, checked: &Checked, base: &str) {
+        self.checked_with(checked, base, Vec::new());
+    }
+
+    /// Same as [`Self::checked`], with any remaining-quota windows the provider
+    /// stated after the check passed (#1204).
+    pub fn checked_with(&mut self, checked: &Checked, base: &str, windows: Vec<LeftWindow>) {
         let name = self
             .here()
             .map(|card| card.row.name.clone())
@@ -427,6 +371,7 @@ impl Dialog {
                 self.done = Some(format!("signed in to {name} · {} models", models.len()));
                 self.go(Stage::Works {
                     models: models.clone(),
+                    windows,
                 });
             }
             Checked::Forbidden { code, said } => self.go(Stage::Forbidden {
@@ -450,10 +395,21 @@ impl Dialog {
     fn refused(&mut self, why: String, base: &str) {
         self.failed = true;
         let ways = self.here().map(|card| card.ways.as_slice());
-        let way = ways.and_then(|ways| ways.iter().position(|way| way.kind == Kind::Key));
+        let way = ways.and_then(|ways| {
+            ways.iter()
+                .position(|way| {
+                    way.kind == Kind::Key && way.places.iter().any(|(place, _)| place == base)
+                })
+                .or_else(|| ways.iter().position(|way| way.kind == Kind::Key))
+        });
+        let way_idx = way.unwrap_or(0);
+        let plan = ways
+            .and_then(|ways| ways.get(way_idx))
+            .is_some_and(|way| way.plan_key);
         self.go(Stage::Key {
-            way: way.unwrap_or(0),
+            way: way_idx,
             base: base.to_owned(),
+            plan,
             refused: Some(why),
         });
     }

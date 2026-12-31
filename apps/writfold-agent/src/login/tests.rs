@@ -13,6 +13,7 @@ fn way(kind: Kind, name: &str) -> Way {
         places: vec![("https://api.example.invalid/v1".to_owned(), String::new())],
         notice: None,
         said: None,
+        plan_key: false,
     }
 }
 
@@ -123,6 +124,7 @@ fn a_provider_with_places_asks_where_and_the_key_goes_there_and_no_frame_holds_i
             provider: "beta".to_owned(),
             base: "https://api.two.invalid/v1".to_owned(),
             key: Hidden::new("sk-SECRET".into()),
+            plan: false,
         })
     );
     assert!(!format!("{sent:?}").contains("SECRET"));
@@ -274,4 +276,100 @@ fn x_is_offered_only_where_something_can_be_signed_out() {
     for held in [Held::Nothing, Held::Environment("A_KEY".into())] {
         assert!(!keys(held)[0].contains("x signs out"));
     }
+}
+
+#[test]
+fn on_provider_and_sign_out_provider_open_directly_at_target() {
+    let d = Dialog::on_provider(dialog().cards, "alpha/m".into(), "beta");
+    assert!(d.is_some());
+    let d = d.unwrap_or_else(dialog);
+    assert_eq!(d.focus(), 1);
+    assert_eq!(d.stage(), 1);
+
+    let out = Dialog::sign_out_provider(dialog().cards, "alpha/m".into(), "alpha");
+    assert!(out.is_some());
+    let mut out = out.unwrap_or_else(dialog);
+    assert!(shown(&out).contains("Sign out of ALPHA?"));
+    assert_eq!(out.focus(), 0, "starts on No");
+    assert_eq!(out.key(Key::Yes), Move::Do(Task::SignOut("alpha".into())));
+}
+
+#[test]
+fn post_check_works_page_shows_left_windows_when_stated() {
+    let mut d = dialog();
+    d.key(Key::Digit(3));
+    d.key(Key::Digit(1));
+    d.entered(Hidden::new("sk-test".into()));
+    d.checked_with(
+        &Checked::Models(vec!["m1".into(), "m2".into()]),
+        "https://api.one.invalid/v1",
+        vec![
+            LeftWindow {
+                label: "month".into(),
+                left: 91,
+                resets: Some("8 Jan 06:00".into()),
+            },
+            LeftWindow {
+                label: "5 hours".into(),
+                left: 100,
+                resets: None,
+            },
+        ],
+    );
+    let page = d.page();
+    let windows: Vec<&Item> = page
+        .items
+        .iter()
+        .filter(|i| matches!(i, Item::Window { .. }))
+        .collect();
+    assert_eq!(windows.len(), 2);
+}
+
+#[test]
+fn real_zai_card_blocks_plan_key_behind_mandatory_notice_starting_on_not_now() -> Result<(), String>
+{
+    let tmp = crate::auth::tests::Tmp::new("zai-card")?;
+    let store = crate::auth::store::Store::at(tmp.path().join("auth.json"));
+    let src = crate::auth::Source::with(
+        crate::providers::OPENAI,
+        Some(store),
+        std::sync::Arc::new(|_| None),
+        || 1_000,
+        None,
+    );
+    let cards = card::cards(&src, "openai", 0);
+    let mut d = Dialog::on_provider(cards, "openai/gpt-6.3-astra".into(), "zai")
+        .ok_or("missing zai card")?;
+    // Open Z.ai ways: pay-as-you-go is 1, GLM Coding Plan is 2.
+    d.key(Key::Enter);
+    assert!(shown(&d).contains("Paste an API key"));
+    assert!(shown(&d).contains("Paste a GLM Coding Plan key"));
+    // Choosing 2 opens mandatory policy notice starting on Not now (focus 0).
+    d.key(Key::Digit(2));
+    let notice_text = shown(&d);
+    assert!(
+        notice_text.contains(crate::providers::ZAI_USAGE_POLICY),
+        "{notice_text}"
+    );
+    assert!(notice_text.contains("Not now"), "{notice_text}");
+    assert_eq!(d.focus(), 0);
+    // Enter alone does NOT reach key entry!
+    d.key(Key::Enter);
+    assert_eq!(d.stage(), 1, "Enter on Not now must not open key entry");
+
+    // Re-open notice and choose 3 ("Use my plan key anyway") -> reaches key row with plan=true.
+    d.key(Key::Digit(2));
+    d.key(Key::Digit(3));
+    assert_eq!(d.stage(), 2);
+    let task = d.entered(Hidden::new("sk-zai-plan-key".into()));
+    assert_eq!(
+        task,
+        Move::Do(Task::Key {
+            provider: "zai".into(),
+            base: crate::providers::ZAI_BASE_PLAN.into(),
+            key: Hidden::new("sk-zai-plan-key".into()),
+            plan: true,
+        })
+    );
+    Ok(())
 }

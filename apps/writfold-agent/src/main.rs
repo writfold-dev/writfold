@@ -151,8 +151,8 @@ struct Options {
     /// at every site, and print the transcript.
     #[arg(long, conflicts_with_all = ["prompt", "model_id", "record", "replay_provider"])]
     script: Option<PathBuf>,
-    /// The model provider (default: openai). Uses `/login` or `OPENAI_API_KEY`.
-    #[arg(long, conflicts_with = "script", value_parser = ["openai"])]
+    /// The model provider (default: openai; also kimi, zai). Uses `/login` or the provider's API key env var.
+    #[arg(long, conflicts_with = "script", value_parser = ["openai", "kimi", "zai"])]
     model: Option<String>,
     /// The provider's model ID (default: the adapter's current default).
     #[arg(long)]

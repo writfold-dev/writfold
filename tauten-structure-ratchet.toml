@@ -36,7 +36,7 @@ variants = 30
 inherent_methods = 56
 
 [adts."writfold_agent::login::Dialog"]
-inherent_methods = 36
+inherent_methods = 32
 
 [adts."writfold_agent::present::Present"]
 fields = 72

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="300" viewBox="0 0 876 300" role="img" aria-label="Signing out of one provider: Only the named provider&#x27;s credential is removed; other providers stay signed in. When the session&#x27;s current model uses that provider, a warning row explains that the next request will fail until another model is chosen.">
+<title>Signing out of one provider: Only the named provider&#x27;s credential is removed; other providers stay signed in. When the session&#x27;s current model uses that provider, a warning row explains that the next request will fail until another model is chosen.</title>
+<rect width="876" height="300" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="12.0" y="194" width="852.0" height="22" rx="4" fill="#23262E"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Kimi Code</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Sign out of Kimi Code?</tspan><tspan x="219.6" fill="#E5E7EC"> The key is removed from this machine.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#EAB642">The session&#x27;s model is on Kimi Code. The next request will fail until you choose another model</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#EAB642">or sign in again.</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#858B98">1</tspan><tspan x="76.8" fill="#F5F6F9" font-weight="700">No</tspan><tspan x="127.2" fill="#858B98">stay signed in</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#858B98">2</tspan><tspan x="60.0" fill="#E5E7EC">  Yes   </tspan><tspan x="127.2" fill="#858B98">sign out of Kimi Code; the others stay</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">no</tspan><tspan x="85.2" fill="#E5E7EC">   ENTER </tspan><tspan x="160.8" fill="#858B98">sends No</tspan><tspan x="228.0" fill="#E5E7EC">   ↑↓ </tspan><tspan x="278.4" fill="#858B98">move</tspan><tspan x="312.0" fill="#E5E7EC">   y </tspan><tspan x="354.0" fill="#858B98">yes</tspan><tspan x="379.2" fill="#E5E7EC">   n </tspan><tspan x="421.2" fill="#858B98">no</tspan><tspan x="715.2" fill="#858B98">login · Kimi Code</tspan></text>
+</g>
+</svg>

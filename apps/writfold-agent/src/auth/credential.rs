@@ -1,7 +1,8 @@
-//! What is stored: a key, or a ChatGPT sign-in and what renews it. Every
-//! secret is a [`Secret`]; `Debug` prints the mode and nothing else.
+//! What is stored: a key (optionally pinned to a place/endpoint and marked as
+//! a plan key), or a ChatGPT sign-in and what renews it. Every secret is a
+//! [`Secret`]; `Debug` prints the mode and nothing else.
 use crate::provider::Secret;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// This installation's registration with the issuer. It outlives a sign-out,
 /// so the next sign-in is the same app to the operator and to the issuer.
@@ -21,6 +22,12 @@ pub struct Client {
 pub enum Credential {
     ApiKey {
         key: Secret,
+        /// The chosen base address when a provider has multiple places or
+        /// non-interchangeable endpoints (Kimi outside China vs China; Z.ai
+        /// pay-as-you-go vs GLM Coding Plan).
+        base: Option<String>,
+        /// True for a plan-backed API key (e.g. Z.ai GLM Coding Plan).
+        plan: bool,
     },
     Chatgpt {
         /// What a request sends; good until `expires_at`.
@@ -58,6 +65,21 @@ impl Client {
 }
 
 impl Credential {
+    /// A plain API key credential with no pinned place and `plan = false`.
+    #[cfg(test)]
+    pub fn api_key(key: Secret) -> Self {
+        Credential::ApiKey {
+            key,
+            base: None,
+            plan: false,
+        }
+    }
+
+    /// An API key credential pinned to a chosen base address and plan flag.
+    pub fn api_key_at(key: Secret, base: Option<String>, plan: bool) -> Self {
+        Credential::ApiKey { key, base, plan }
+    }
+
     /// The mode's name, as the journal and `status` say it.
     pub fn mode(&self) -> &'static str {
         match self {
@@ -69,16 +91,38 @@ impl Credential {
     /// What a request sends.
     pub fn key(&self) -> &Secret {
         match self {
-            Credential::ApiKey { key } => key,
+            Credential::ApiKey { key, .. } => key,
             Credential::Chatgpt { access, .. } => access,
         }
+    }
+
+    /// The pinned base URL, if this key was stored for a specific place/endpoint.
+    pub fn base(&self) -> Option<&str> {
+        match self {
+            Credential::ApiKey { base, .. } => base.as_deref(),
+            Credential::Chatgpt { .. } => None,
+        }
+    }
+
+    /// Whether this credential is a plan-backed API key (e.g. GLM Coding Plan).
+    pub fn is_plan_key(&self) -> bool {
+        matches!(self, Credential::ApiKey { plan: true, .. })
     }
 
     /// The provider's entry in the file.
     pub fn to_json(&self) -> Value {
         match self {
-            Credential::ApiKey { key } => {
-                json!({"mode": "api_key", "api_key": key.reveal()})
+            Credential::ApiKey { key, base, plan } => {
+                let mut map = Map::new();
+                map.insert("mode".to_owned(), json!("api_key"));
+                map.insert("api_key".to_owned(), json!(key.reveal()));
+                if let Some(base) = base {
+                    map.insert("base".to_owned(), json!(base));
+                }
+                if *plan {
+                    map.insert("plan".to_owned(), json!(true));
+                }
+                Value::Object(map)
             }
             Credential::Chatgpt {
                 access,
@@ -99,6 +143,8 @@ impl Credential {
         match value.get("mode").and_then(Value::as_str) {
             Some("api_key") => Ok(Credential::ApiKey {
                 key: secret("api_key").ok_or_else(bad)?,
+                base: value.get("base").and_then(Value::as_str).map(str::to_owned),
+                plan: value.get("plan").and_then(Value::as_bool) == Some(true),
             }),
             Some("chatgpt") => Ok(Credential::Chatgpt {
                 access: secret("access_token").ok_or_else(bad)?,
@@ -163,10 +209,16 @@ pub(crate) mod tests {
             first.to_json()
         );
         assert_eq!(format!("{first:?}"), "Credential(chatgpt)");
-        let key = Credential::ApiKey {
-            key: first.key().clone(),
-        };
+        let key = Credential::api_key(first.key().clone());
         assert_eq!(format!("{key:?}"), "Credential(api_key)");
+        let pinned = Credential::api_key_at(
+            first.key().clone(),
+            Some("https://api.z.ai/api/coding/paas/v4".into()),
+            true,
+        );
+        let round = Credential::from_json(&pinned.to_json())?;
+        assert_eq!(round.base(), Some("https://api.z.ai/api/coding/paas/v4"));
+        assert!(round.is_plan_key());
         Ok(())
     }
 

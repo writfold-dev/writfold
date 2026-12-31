@@ -385,7 +385,8 @@ pub fn interactive(
         loaded.compact_at(),
         &choice.id,
     );
-    let source = crate::auth::Source::standard(crate::auth::OPENAI, Some(root.clone()));
+    let provider_row = crate::providers::for_model(None, &choice.id);
+    let source = crate::auth::Source::standard(provider_row, Some(root.clone()));
     let at = Where {
         kb: root,
         run,

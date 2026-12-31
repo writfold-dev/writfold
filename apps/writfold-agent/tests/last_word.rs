@@ -59,10 +59,7 @@ fn a_dead_standard_error_changes_no_exit_code() -> TestResult {
         ("usage: writfold sessions count", &["sessions", "nothing"]),
         // A file that is no journal.
         ("could not be read", &["sessions", "count", &not_a_journal]),
-        (
-            "--method is key or chatgpt",
-            &["login", "--method", "bogus"],
-        ),
+        ("--method is plan or key", &["login", "--method", "bogus"]),
         (
             "writfold: replay:",
             &[

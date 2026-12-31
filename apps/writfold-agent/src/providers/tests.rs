@@ -14,10 +14,13 @@ fn made_up(base: &'static str) -> Provider {
     Provider {
         id: "acme",
         name: "Acme",
+        wire: Wire::Chat,
+        keeps: false,
         env: "ACME_API_KEY",
         base,
         base_var: "ACME_BASE_URL",
         oauth: None,
+        usage_page: "https://acme.invalid/usage",
         sign_ins: &[],
         scope_codes: &[],
     }
@@ -183,18 +186,39 @@ fn a_redirect_is_not_followed() -> TestResult {
     Ok(())
 }
 
-/// No two rows share an origin, no id holds a `/` or repeats, and every
-/// row's address has an origin.
+/// No two rows share an origin (across `base` and every `sign_ins` `places`),
+/// no id holds a `/` or repeats, and every row's address has an origin.
 #[test]
 fn the_table_is_sound() {
+    let row_origins = |row: &Provider| -> Vec<url::Origin> {
+        let mut all: Vec<url::Origin> = origin(row.base).into_iter().collect();
+        for way in row.sign_ins {
+            for (place, _) in way.places {
+                if let Some(o) = origin(place)
+                    && !all.contains(&o)
+                {
+                    all.push(o);
+                }
+            }
+        }
+        all
+    };
     for (place, row) in PROVIDERS.iter().enumerate() {
         assert!(
             !row.id.contains('/') && origin(row.base).is_some(),
             "{}",
             row.id
         );
+        let ours = row_origins(row);
         for other in PROVIDERS.iter().skip(place + 1) {
-            assert!(row.id != other.id && origin(row.base) != origin(other.base));
+            assert_ne!(row.id, other.id);
+            let theirs = row_origins(other);
+            assert!(
+                ours.iter().all(|o| !theirs.contains(o)),
+                "{} and {} share an origin",
+                row.id,
+                other.id
+            );
         }
     }
 }
@@ -267,7 +291,7 @@ fn a_name_in_full_and_bare_is_one_model() -> TestResult {
     };
     let (told, _) = crate::child_models::told(None, &[], session);
     assert_eq!(told.session.id, "openai/gpt-6.3-astra");
-    assert_eq!(told.providers, ["openai"]);
+    assert_eq!(told.providers, ["openai", "kimi", "zai"]);
     assert!(told.takes.iter().all(|one| one.id.starts_with("openai/")));
     Ok(())
 }
@@ -334,4 +358,90 @@ fn a_user_part_is_not_the_host() -> TestResult {
     let request = ureq::AgentBuilder::new().build().get(address);
     assert!(held.authorize(request).is_err());
     Ok(())
+}
+
+/// Kimi Code (#1122): outside-China key reaches api.kimi.ai ONLY and NEVER
+/// api.kimi.com; China key reaches api.kimi.com ONLY and NEVER api.kimi.ai.
+#[test]
+fn kimi_key_is_pinned_strictly_to_chosen_host() -> TestResult {
+    let outside = Held::of(
+        &KIMI,
+        Secret::new(KEY.into())?,
+        false,
+        Some(KIMI_BASE_OUTSIDE),
+    );
+    assert!(outside.reaches("https://api.kimi.ai/coding/v1/chat/completions"));
+    assert!(outside.reaches("https://api.kimi.ai/coding/v1/usages"));
+    assert!(!outside.reaches("https://api.kimi.com/coding/v1/chat/completions"));
+    assert!(!outside.reaches("https://api.openai.com/v1/responses"));
+
+    let china = Held::of(
+        &KIMI,
+        Secret::new(KEY.into())?,
+        false,
+        Some(KIMI_BASE_CHINA),
+    );
+    assert!(china.reaches("https://api.kimi.com/coding/v1/chat/completions"));
+    assert!(china.reaches("https://api.kimi.com/coding/v1/usages"));
+    assert!(!china.reaches("https://api.kimi.ai/coding/v1/chat/completions"));
+    assert!(!china.reaches("https://api.z.ai/api/paas/v4/chat/completions"));
+    Ok(())
+}
+
+/// Kimi Code (#1122) and Z.ai GLM (#1123) model table rows and unknown fallback.
+#[test]
+fn kimi_and_zai_model_rows_are_present_and_unknown_models_stay_unstated() {
+    for id in [
+        "k3.2-flash",
+        "k3.1-pro",
+        "k3.1-pro-highspeed",
+        "k3",
+        "k3-256k",
+        "kimi-for-coding",
+        "kimi-for-coding-highspeed",
+    ] {
+        let bare = models::known(id);
+        let full = models::known(&format!("kimi/{id}"));
+        assert!(bare.window.is_some(), "{id}");
+        assert_eq!(bare.window, full.window, "{id}");
+        assert_eq!(bare.efforts, full.efforts, "{id}");
+    }
+    for id in ["glm-5.4", "glm-5.3", "glm-5.3-flash"] {
+        let bare = models::known(id);
+        let full = models::known(&format!("zai/{id}"));
+        assert_eq!(bare.window, Some(128_000), "{id}");
+        assert_eq!(bare.window, full.window, "{id}");
+    }
+    let unknown = models::known("kimi/unlisted-future-model");
+    assert_eq!(unknown.window, None);
+    assert_eq!(
+        unknown.efforts,
+        writfold_harness_view::models::Efforts::Unknown
+    );
+    assert_eq!(
+        unknown.images,
+        writfold_core::native::picture::Takes::Unstated
+    );
+}
+
+/// Z.ai (GLM) (#1123): pay-as-you-go is first with no notice; GLM Coding Plan
+/// is second with the mandatory policy notice; endpoints are not interchangeable.
+#[test]
+fn zai_sign_ins_order_notice_and_endpoint_isolation() {
+    assert_eq!(ZAI.sign_ins.len(), 2);
+    assert!(!ZAI.sign_ins[0].plan_key);
+    assert!(ZAI.sign_ins[0].notice.is_none());
+    assert_eq!(ZAI.sign_ins[0].places[0].0, ZAI_BASE_PAYG);
+
+    assert!(ZAI.sign_ins[1].plan_key);
+    let notice = ZAI.sign_ins[1].notice;
+    assert!(notice.is_some());
+    assert_eq!(notice.map(|n| n.page), Some(ZAI_USAGE_POLICY));
+    assert_eq!(notice.and_then(|n| n.instead), Some(0));
+    assert_eq!(ZAI.sign_ins[1].places[0].0, ZAI_BASE_PLAN);
+
+    assert!(check_zai_base(ZAI_BASE_PAYG, false).is_ok());
+    assert!(check_zai_base(ZAI_BASE_PLAN, true).is_ok());
+    assert!(check_zai_base(ZAI_BASE_PAYG, true).is_err());
+    assert!(check_zai_base(ZAI_BASE_PLAN, false).is_err());
 }

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="696" viewBox="0 0 540 696" role="img" aria-label="`/login` at 60 columns: Below 70 columns the kind of sign-in moves to the second row too and trailing detail parts drop cleanly; on the post-check screen the meter shortens to 14 cells.">
+<title>`/login` at 60 columns: Below 70 columns the kind of sign-in moves to the second row too and trailing detail parts drop cleanly; on the post-check screen the meter shortens to 14 cells.</title>
+<rect width="540" height="696" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="12.0" y="84" width="516.0" height="22" rx="4" fill="#23262E"/>
+<rect x="12.0" y="106" width="516.0" height="22" rx="4" fill="#23262E"/>
+<path d="M18 381.0h17M245 381.0H522" stroke="#2A2D36"/>
+<rect x="12.0" y="590" width="516.0" height="22" rx="4" fill="#23262E"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#F5F6F9" font-weight="700">OpenAI</tspan><tspan x="160.8" fill="#4EC07A">● signed in</tspan><tspan x="253.2" fill="#F5F6F9">               weekly </tspan><tspan x="438.0" fill="#F5F6F9" font-weight="700">38% left</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#858B98">ChatGPT plan · a…@example.com · 12 models</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#F5F6F9" font-weight="700">Kimi Code</tspan><tspan x="160.8" fill="#4EC07A">● signed in</tspan><tspan x="253.2" fill="#E5E7EC">                month </tspan><tspan x="438.0" fill="#F5F6F9" font-weight="700">91% left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#858B98">API key · …7f3a · 7 models · checked 23 Dec 13:58</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#F5F6F9" font-weight="700">Z.ai (GLM)</tspan><tspan x="160.8" fill="#505562">○</tspan><tspan x="177.6" fill="#858B98">not signed in</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#858B98">an API key, pay as you go, or a GLM Coding Plan key</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#858B98">A key in the environment wins over a stored sign-in.</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">back</tspan><tspan x="102.0" fill="#E5E7EC">   ↑↓ </tspan><tspan x="152.4" fill="#858B98">move</tspan><tspan x="186.0" fill="#E5E7EC">   ENTER </tspan><tspan x="261.6" fill="#858B98">or a click opens</tspan><tspan x="480.0" fill="#858B98">login</tspan></text>
+<text x="43.2" y="385" fill="#858B98" font-style="italic">post-check at 60 columns</text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Kimi Code</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#4EC07A">✓ the key works · 7 models</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#858B98">models</tspan><tspan x="85.2" fill="#E5E7EC">    kimi/k3.1-pro · kimi/k3.2-flash · 5 more</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#858B98">month</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">91% left</tspan><tspan x="211.2" fill="#D4A366">▪▪▪▪▪▪▪▪▪▪▪▪</tspan><tspan x="312.0" fill="#505562">▫▫</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#858B98">5 hours</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">100% left</tspan><tspan x="211.2" fill="#D4A366">▪▪▪▪▪▪▪▪▪▪▪▪▪▪</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#858B98">1</tspan><tspan x="76.8" fill="#F5F6F9" font-weight="700">Back to the providers</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="51.6" fill="#858B98">2</tspan><tspan x="60.0" fill="#E5E7EC">  Choose a model          </tspan><tspan x="278.4" fill="#858B98">opens /model at Kimi Code</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">back</tspan><tspan x="102.0" fill="#E5E7EC">   ENTER </tspan><tspan x="177.6" fill="#858B98">choose</tspan><tspan x="228.0" fill="#E5E7EC">   ↑↓ </tspan><tspan x="278.4" fill="#858B98">move</tspan><tspan x="379.2" fill="#858B98">login · Kimi Code</tspan></text>
+</g>
+</svg>

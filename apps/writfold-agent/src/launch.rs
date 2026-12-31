@@ -138,7 +138,13 @@ fn start_interactive(
 ) -> io::Result<u8> {
     let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
     let asked = options.asked_mode();
-    let model = crate::efforts::model_with(Some(home), &loaded, options.model_id);
+    let mut model = crate::efforts::model_with(Some(home), &loaded, options.model_id);
+    if let Some(prov) = options.model.as_deref().and_then(crate::providers::by_id)
+        && !model.0.id.contains('/')
+        && prov.id != crate::providers::OPENAI.id
+    {
+        model.0.id = format!("{}/{}", prov.id, model.0.id);
+    }
     live::interactive(
         root,
         run,
@@ -385,7 +391,8 @@ fn one_prompt(
     if let Some(line) = unused.filter(|_| options.session.is_none()) {
         last_word::say(line);
     }
-    let source = auth::Source::standard(auth::OPENAI, Some(root.clone()));
+    let provider_row = crate::providers::for_model(options.model.as_deref(), &choice.id);
+    let source = auth::Source::standard(provider_row, Some(root.clone()));
     let about = about(&choice.id, &source, &loaded);
     let mut model = provider::OpenAi::from_source(choice, tape, source, true)
         .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;

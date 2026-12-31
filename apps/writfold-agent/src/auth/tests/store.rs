@@ -7,9 +7,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 fn key() -> Result<Credential, String> {
-    Ok(Credential::ApiKey {
-        key: secret(SENTINEL)?,
-    })
+    Ok(Credential::api_key(secret(SENTINEL)?))
 }
 
 fn mode(path: &std::path::Path) -> Result<u32, String> {

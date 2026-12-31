@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="First start, expired sign-in, and environment key: A fresh installation shows `○ not signed in` for each provider. An expired ChatGPT sign-in shows `! sign-in ended` in amber; an environment variable shows `● environment key` and explains that it must be unset in the environment.">
+<title>First start, expired sign-in, and environment key: A fresh installation shows `○ not signed in` for each provider. An expired ChatGPT sign-in shows `! sign-in ended` in amber; an environment variable shows `● environment key` and explains that it must be unset in the environment.</title>
+<rect width="876" height="366" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="12.0" y="84" width="852.0" height="22" rx="4" fill="#23262E"/>
+<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#23262E"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#F5F6F9" font-weight="700">OpenAI</tspan><tspan x="160.8" fill="#EAB642">! sign-in ended</tspan><tspan x="312.0" fill="#858B98">ChatGPT plan</tspan><tspan x="429.6" fill="#858B98">a…@example.com</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#858B98">it ran out on 21 Dec 09:00, and could not be renewed · enter signs in again</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#F5F6F9" font-weight="700">Kimi Code</tspan><tspan x="160.8" fill="#F4586A">✗ key refused</tspan><tspan x="312.0" fill="#858B98">API key</tspan><tspan x="429.6" fill="#858B98">…7f3a</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#858B98">it was removed or replaced · enter pastes a new one</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#F5F6F9" font-weight="700">Z.ai (GLM)</tspan><tspan x="160.8" fill="#4EC07A">● environment key</tspan><tspan x="312.0" fill="#858B98">API key</tspan><tspan x="429.6" fill="#858B98">ZAI_API_KEY</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="51.6" fill="#858B98">set by the environment: unset it there to sign out · 5 models</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#858B98">A key in the environment wins over a stored sign-in.</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">back</tspan><tspan x="102.0" fill="#E5E7EC">   ↑↓ </tspan><tspan x="152.4" fill="#858B98">move</tspan><tspan x="186.0" fill="#E5E7EC">   ENTER </tspan><tspan x="261.6" fill="#858B98">or a click opens</tspan><tspan x="816.0" fill="#858B98">login</tspan></text>
+</g>
+</svg>

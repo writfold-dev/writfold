@@ -33,8 +33,8 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         // the mode it changed to. Help and leaving are the presenter's.
         Command::Work(_)
         | Command::Goal(_)
-        | Command::Login
-        | Command::Logout
+        | Command::Login(_)
+        | Command::Logout(_)
         | Command::Status
         | Command::Tools
         | Command::Settle
@@ -119,7 +119,7 @@ pub(super) fn act(step: super::Step, live: &super::Live, scene: &super::Scene) {
         }
         Step::Interrupt => return stop(live, scene, AgentId::MAIN),
         Step::Continue
-        | Step::Login
+        | Step::Login(_)
         | Step::Auth(_)
         | Step::Allow { .. }
         | Step::Report(_)

@@ -29,8 +29,8 @@ pub enum Step {
     Rewind(usize),
     /// The login box asks for work (store a key, sign in, stop).
     Auth(crate::login::Task),
-    /// `/login`: the loop opens the box.
-    Login,
+    /// `/login [provider]`: the loop opens the screen (on that provider's row if named).
+    Login(Option<String>),
     /// The box of a report draft was answered (#890).
     Report(writfold_harness_view::review_box::Choice),
     /// An answer of the first start's box (#1062).

@@ -42,6 +42,7 @@ mod stream;
 mod tape;
 mod tools;
 mod transport;
+pub mod wire;
 pub mod withhold;
 
 #[cfg(test)]
@@ -168,7 +169,7 @@ impl OpenAi {
             Err(why) if signed_in => return Err(why),
             Err(_) => Secret::new("not-signed-in".to_owned())?,
         };
-        let endpoint = endpoint::resolve(source.provider(), key, source.plan())?;
+        let endpoint = endpoint::resolve_source(&source, key)?;
         let mut made = Self::new(endpoint, model);
         made.tape = tape;
         made.effort = effort;
@@ -437,7 +438,7 @@ impl Model for OpenAi {
             let steps = self.failed(agent, String::new(), &why);
             return Flight::Here(steps);
         }
-        let mut tap = live::Tap::new(self.live.clone(), agent);
+        let mut tap = live::Tap::new(self.live.clone(), agent, self.endpoint.wire);
         let flag = self.cancels.flag(agent);
         let wake = self.cancels.notify(agent);
         let (endpoint, tape) = (self.endpoint.clone(), self.tape.clone());
@@ -462,8 +463,7 @@ impl Model for OpenAi {
         let Ok(got) = got else {
             return Some(Vec::new());
         };
-        let (reader, cut) = reply::parse(got);
-        let Ok(reply) = reader.finish(cut) else {
+        let Ok(reply) = reply::parse(got, self.endpoint.wire, self.endpoint.keeps).result else {
             return Some(Vec::new());
         };
         // A malformed response fails as a whole and runs no calls.
@@ -487,13 +487,8 @@ impl Model for OpenAi {
     }
 
     fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
-        // Runs on Tokio's managed blocking pool, tracked in the runtime
-        // supervisor JoinSet (zero ad-hoc OS thread spawns and zero Linux
-        // comm thread-name inheritance, #1829, #1895).
-        if !crate::runtime::spawn_blocking(job) {
-            // A runtime that cannot start leaves the job dropped; the caller
-            // sees no arrival and can stop cleanly.
-        }
+        // Runs on Tokio's managed blocking pool (#1829, #1895).
+        let _ = crate::runtime::spawn_blocking(job);
     }
 
     fn withdraw(&mut self, agent: AgentId) {

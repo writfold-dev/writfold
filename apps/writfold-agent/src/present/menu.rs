@@ -230,7 +230,7 @@ impl Present {
                 self.fill(effort::WORD.to_owned(), true);
                 Step::Continue
             }
-            Ok(slash::Command::Login) => Step::Login,
+            Ok(slash::Command::Login(provider)) => Step::Login(provider),
             Ok(slash::Command::Quit) => Step::Quit,
             Ok(slash::Command::Models) => {
                 self.fill(models::WORD.to_owned(), true);

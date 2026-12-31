@@ -4,7 +4,8 @@
 //! that and nothing else, and a replay never depends on how the stream was
 //! chunked. The words come from [`stream::words`], the same reading the
 //! reply is made from, so what was painted equals the reply's text.
-use super::{sse::Sse, stream};
+use super::{sse::Sse, stream, wire};
+use crate::providers::Wire;
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
 
@@ -15,15 +16,17 @@ pub type Sink = Arc<dyn Fn(AgentId, &str) + Send + Sync>;
 pub struct Tap {
     sink: Option<Sink>,
     agent: AgentId,
+    wire: Wire,
     sse: Sse,
     ended: bool,
 }
 
 impl Tap {
-    pub fn new(sink: Option<Sink>, agent: AgentId) -> Self {
+    pub fn new(sink: Option<Sink>, agent: AgentId, wire: Wire) -> Self {
         Tap {
             sink,
             agent,
+            wire,
             sse: Sse::default(),
             ended: false,
         }
@@ -40,7 +43,10 @@ impl Tap {
             if self.ended {
                 break;
             }
-            let (words, last) = stream::words(&frame);
+            let (words, last) = match self.wire {
+                Wire::Responses => stream::words(&frame),
+                Wire::Chat => wire::chat::stream::words(&frame),
+            };
             said.extend(words);
             self.ended = last;
         }

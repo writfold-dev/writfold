@@ -73,10 +73,10 @@ pub enum Command {
     Resume(String),
     /// End this session and start another.
     New,
-    /// Sign in to the provider (RFC harness-login): opens the login box.
-    Login,
-    /// Remove the stored sign-in.
-    Logout,
+    /// Sign in to a provider (`/login [PROVIDER]`): opens the login screen.
+    Login(Option<String>),
+    /// Sign out of a provider (`/logout [PROVIDER]`).
+    Logout(Option<String>),
     /// Leave, as Ctrl+D does.
     Quit,
     /// `/goal`, with what was typed after it (#1600).
@@ -241,8 +241,10 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/reports", id] => Ok(Command::Report((*id).to_owned())),
         // The hand knows it from elsewhere; nothing is cleared.
         ["/new" | "/clear"] => Ok(Command::New),
-        ["/login"] => Ok(Command::Login),
-        ["/logout"] => Ok(Command::Logout),
+        ["/login"] => Ok(Command::Login(None)),
+        ["/login", provider] => Ok(Command::Login(Some((*provider).to_owned()))),
+        ["/logout"] => Ok(Command::Logout(None)),
+        ["/logout", provider] => Ok(Command::Logout(Some((*provider).to_owned()))),
         // `/exit` is what the hand may know: read, not listed.
         ["/quit" | "/exit"] => Ok(Command::Quit),
         _ => Err(Refused::Unknown(line.to_owned())),

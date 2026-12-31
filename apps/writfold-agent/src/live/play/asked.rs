@@ -173,7 +173,9 @@ impl Table<'_> {
     ) -> Option<Next> {
         match step {
             Step::Continue => {}
-            Step::Slash(Command::Logout) => workers.signin.command(present, live),
+            Step::Slash(Command::Logout(provider)) => {
+                workers.signin.command(provider.as_deref(), present, live);
+            }
             Step::Slash(Command::Status) => {
                 workers.statuses.request(
                     scene,
@@ -202,7 +204,7 @@ impl Table<'_> {
             Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
             Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
             Step::Slash(Command::Settle) => settle(present, (scene, busy), live),
-            Step::Login => workers.signin.open(present),
+            Step::Login(provider) => workers.signin.open(provider.as_deref(), present),
             Step::Offer(choice) => workers.first.answer(choice, (present, scene), live),
             Step::Answer(replies) => modes::answered(replies, (scene, live), &at.cwd),
             step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))

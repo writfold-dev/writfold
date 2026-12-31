@@ -1,0 +1,75 @@
+######## 100
+  Login › Gamma (G) › Gamma Coding Plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Gamma limits the Coding Plan to the tools it lists. Writfold is not on that list, and Gamma says
+  use in other tools may restrict the plan's benefits.
+
+  It is your account and your decision.
+
+  https://docs.gamma.invalid/devpack/usage-policy
+
+  ▸ 1  Not now                             nothing is changed
+    2  Use the pay-as-you-go key instead   no such limit
+    3  Use my plan key anyway              the key is asked for next
+
+
+
+
+
+
+
+
+
+
+  ESC not now   ENTER choose   ↑↓ move                                             login · Gamma (G)
+######## 80
+  Login › Gamma (G) › Gamma Coding Plan
+────────────────────────────────────────────────────────────────────────────────
+
+  Gamma limits the Coding Plan to the tools it lists. Writfold is not on that
+  list, and Gamma says use in other tools may restrict the plan's benefits.
+
+  It is your account and your decision.
+
+  https://docs.gamma.invalid/devpack/usage-policy
+
+  ▸ 1  Not now                             nothing is changed
+    2  Use the pay-as-you-go key instead   no such limit
+    3  Use my plan key anyway              the key is asked for next
+
+
+
+
+
+
+
+
+
+
+  ESC not now   ENTER choose   ↑↓ move                         login · Gamma (G)
+######## 60
+  Login › Gamma (G) › Gamma Coding Plan
+────────────────────────────────────────────────────────────
+
+  Gamma limits the Coding Plan to the tools it lists.
+  Writfold is not on that list, and Gamma says use in other
+  tools may restrict the plan's benefits.
+
+  It is your account and your decision.
+
+  https://docs.gamma.invalid/devpack/usage-policy
+
+  ▸ 1  Not now
+    2  Use the pay-as-you-go key instead   no such limit
+    3  Use my plan key anyway
+
+
+
+
+
+
+
+
+
+  ESC not now   ENTER choose   ↑↓ move     login · Gamma (G)

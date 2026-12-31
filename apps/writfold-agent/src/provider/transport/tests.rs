@@ -47,7 +47,12 @@ fn cancellation_after_a_busy_reply_starts_no_immediate_retry() -> Result<(), Str
             wake: None,
         };
         let reply = crate::runtime::block_on(wire::post_once(
-            (&endpoint.base, &endpoint.key, endpoint.limits),
+            (
+                &endpoint.base,
+                endpoint.wire,
+                &endpoint.key,
+                endpoint.limits,
+            ),
             "{}",
             &token,
             &mut |_| {},

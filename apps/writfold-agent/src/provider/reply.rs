@@ -1,19 +1,53 @@
 //! A completed response, as the engine's steps.
-use super::{OpenAi, sse, stream, tools, transport};
+use super::{OpenAi, sse, stream, tools, transport, wire};
+use crate::providers::Wire;
+use serde_json::Value;
 use writfold_harness::{event::Used, id::AgentId, port::ModelStep};
 
+/// Parsed wire response across either Responses or Chat Completions.
+pub(super) struct Parsed {
+    pub result: Result<stream::Reply, stream::Cut>,
+    pub arrived: Option<Used>,
+    pub last: Option<Value>,
+}
+
 /// The same stream and call readers serve both inspection and landing.
-pub(super) fn parse(got: &transport::Got) -> (stream::Reader, Option<String>) {
-    let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
-    for frame in parser.feed(&got.body) {
-        reader.frame(&frame);
-    }
+pub(super) fn parse(got: &transport::Got, protocol: Wire, keeps: bool) -> Parsed {
+    let mut parser = sse::Sse::default();
+    let frames = parser.feed(&got.body);
     let cut = got.cut.clone().or_else(|| {
         parser
             .unfinished()
             .then(|| "the stream stopped inside a frame".into())
     });
-    (reader, cut)
+    match protocol {
+        Wire::Responses => {
+            let mut reader = stream::Reader::default();
+            for frame in &frames {
+                reader.frame(frame);
+            }
+            let arrived = reader.arrived();
+            let last = reader.last().cloned();
+            Parsed {
+                result: reader.finish(cut),
+                arrived,
+                last,
+            }
+        }
+        Wire::Chat => {
+            let mut reader = wire::chat::stream::Reader::new(keeps);
+            for frame in &frames {
+                reader.frame(frame);
+            }
+            let arrived = reader.arrived();
+            let last = reader.last().cloned();
+            Parsed {
+                result: reader.finish(cut),
+                arrived,
+                last,
+            }
+        }
+    }
 }
 
 pub(super) fn calls(reply: &stream::Reply, model: &str) -> Result<Vec<ModelStep>, String> {
@@ -127,11 +161,11 @@ impl OpenAi {
                 return steps;
             }
         };
-        let (reader, cut) = parse(&got);
-        self.hear_effort(agent, reader.last());
-        let stated = self.stated(agent, &got.head, reader.last());
-        self.note(agent, reader.arrived(), stated.as_ref());
-        match reader.finish(cut) {
+        let parsed = parse(&got, self.endpoint.wire, self.endpoint.keeps);
+        self.hear_effort(agent, parsed.last.as_ref());
+        let stated = self.stated(agent, &got.head, parsed.last.as_ref());
+        self.note(agent, parsed.arrived, stated.as_ref());
+        match parsed.result {
             Ok(reply) => {
                 let mut steps = self.steps(agent, reply);
                 if let Some(stated) = stated {

@@ -8,7 +8,7 @@
 use super::super::retry::Failure;
 use super::body::{BodySink, ParsedHead, read_chunked, read_error_body, read_head, read_plain};
 use super::{Got, Limits, Lost, status_fault, summary};
-use crate::providers::key::Held;
+use crate::providers::{Wire as Protocol, key::Held};
 #[cfg(not(loom))]
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -189,14 +189,14 @@ where
     }
 }
 
-/// One async HTTP/1.1 POST attempt to `{base}/responses`.
+/// One async HTTP/1.1 POST attempt to `{base}{protocol.path()}`.
 pub(super) async fn post_once(
-    (base, key, limits): (&str, &Held, Limits),
+    (base, protocol, key, limits): (&str, Protocol, &Held, Limits),
     body: &str,
     cancel: &Cancel<'_>,
     tap: &mut dyn FnMut(&[u8]),
 ) -> super::Attempt {
-    let url = format!("{base}/responses");
+    let url = format!("{base}{}", protocol.path());
     let auth = match key.authorize_header(&url) {
         Ok(auth) => auth,
         Err(why) => {
@@ -246,7 +246,7 @@ pub(super) async fn post_once(
         Err(err) => return map_head_err(err, key),
     };
     if head.status != 200 {
-        return handle_non_200(head, rest, &mut *stream, (key, cancel, total_at)).await;
+        return handle_non_200(head, rest, &mut *stream, (protocol, key, cancel, total_at)).await;
     }
     let mut got = Got {
         body: Vec::new(),
@@ -298,13 +298,13 @@ async fn handle_non_200(
     head: ParsedHead,
     rest: Vec<u8>,
     stream: &mut dyn Wire,
-    (key, cancel, total_at): (&Held, &Cancel<'_>, Instant),
+    (protocol, key, cancel, total_at): (Protocol, &Held, &Cancel<'_>, Instant),
 ) -> super::Attempt {
     let code = head.status;
     if (300..400).contains(&code) {
         let why = format!("status {code}: a redirect, which is not followed");
         return Ok(Err((
-            super::failure(code, "", None),
+            super::failure_for(protocol, code, "", None),
             Lost {
                 why: key.secret().scrub(&why),
                 head: head.kept,
@@ -315,7 +315,7 @@ async fn handle_non_200(
     }
     let deadline = total_at.min(Instant::now() + Duration::from_secs(5));
     let text = read_error_body(stream, rest, head.chunked, cancel, deadline).await;
-    let how = super::failure(code, &text, head.retry_after);
+    let how = super::failure_for(protocol, code, &text, head.retry_after);
     let why = key.secret().scrub(&summary(code, &text));
     Ok(Err((
         how,

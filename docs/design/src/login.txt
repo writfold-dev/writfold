@@ -1,0 +1,227 @@
+# Signing in: `/login` and `/logout`
+
+The `/login` screen as built ([#1120](https://github.com/writfold-dev/writfold/issues/1120), [#1122](https://github.com/writfold-dev/writfold/issues/1122), [#1123](https://github.com/writfold-dev/writfold/issues/1123), [#1204](https://github.com/writfold-dev/writfold/issues/1204)): a full-screen overlay that lists OpenAI, Kimi Code and Z.ai (GLM), runs each provider's own steps (browser OAuth, place choice, mandatory plan-policy notice, masked key entry), checks every key with one request that spends nothing, shows what is left of each window when the provider states it, and signs out of one provider at a time. `/login PROVIDER` opens on that provider's row; `/logout PROVIDER` opens its confirmation directly. From a shell, `writfold login [provider] [--method plan|key] [--api-key-stdin]`, `writfold logout <provider>` and `writfold status` perform the same steps without ever accepting a key as an argument. Names, accounts, models and numbers below are made up.
+
+## list | `/login`: the providers | built | Full-screen provider list with state, sign-in kind, account or key tail, check time, and tightest left window (#1120, #1204).
+Each provider takes two rows so it is easy to click or pick with arrows or digits. The focused row is filled with `Fill::Focus` and marked with `▸`. The footer follows the Swiss Grid layout (`ESC` first, right-aligned screen label).
+x   {b:Login}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:▸} {b:OpenAI}       {ok:● signed in}       {dim:ChatGPT plan}  {dim:a…@example.com}{>}weekly {b:38% left}  
+x {focus}    {dim:12 models · checked 23 Dec 14:02 · the session's model is here}
+
+x     {b:Kimi Code}    {ok:● signed in}       {dim:API key}       {dim:…7f3a}{>}month {b:91% left}  
+x     {dim:7 models · checked 23 Dec 13:58}
+
+x     {b:Z.ai (GLM)}   {f:○} {dim:not signed in}
+x     {dim:an API key, pay as you go, or a GLM Coding Plan key}
+
+x   {dim:A key in the environment wins over a stored sign-in.}
+
+x   ESC {dim:back}   ↑↓ {dim:move}   ENTER {dim:or a click opens}   x {dim:signs out}{>}{dim:login}
+
+## states | First start, expired sign-in, and environment key | built | Every state glyph and row detail of the built list (#1120).
+A fresh installation shows `○ not signed in` for each provider. An expired ChatGPT sign-in shows `! sign-in ended` in amber; an environment variable shows `● environment key` and explains that it must be unset in the environment.
+x   {b:Login}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:▸} {b:OpenAI}       {warn:! sign-in ended}   {dim:ChatGPT plan}  {dim:a…@example.com}
+x {focus}    {dim:it ran out on 21 Dec 09:00, and could not be renewed · enter signs in again}
+
+x     {b:Kimi Code}    {err:✗ key refused}     {dim:API key}       {dim:…7f3a}
+x     {dim:it was removed or replaced · enter pastes a new one}
+
+x     {b:Z.ai (GLM)}   {ok:● environment key} {dim:API key}       {dim:ZAI_API_KEY}
+x     {dim:set by the environment: unset it there to sign out · 5 models}
+
+x   {dim:A key in the environment wins over a stored sign-in.}
+
+x   ESC {dim:back}   ↑↓ {dim:move}   ENTER {dim:or a click opens}{>}{dim:login}
+
+## kimiplace | Kimi Code: place first, then masked key | built | Outside China vs China chosen before the key; the key goes only to the chosen host (#1122).
+Kimi Code has two hosts (`api.kimi.ai` outside China and `api.kimi.com` China). The operator chooses the place before pasting a key, and `Held::authorize` pins the key exclusively to that host. Every request identifies itself as `writfold/<version>`.
+x   {b:Login}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:Where is your account?}
+
+x {focus}  {ac:▸} {dim:1}  {b:api.kimi.ai}    {dim:outside China}
+x     {dim:2}  api.kimi.com   {dim:China}
+
+x   ESC {dim:back}   ENTER {dim:choose}   ↑↓ {dim:move}{>}{dim:login · Kimi Code}
+
+~ then
+x   {b:Login}{f: › }{b:Kimi Code}{f: › }{b:key}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:Keys are made here:}
+x   {ho:https://www.kimi.ai/code/console}
+
+x   key  ••••••••••••••••••••••••••••••••••••••••••••••••{ac:█}  {dim:48 characters}
+
+x   {dim:Kept in ~/.config/writfold/auth.json, readable only by you. Sent to api.kimi.ai and nowhere else.}
+x   {dim:Writfold says it is Writfold in every request. Kimi's rules ask for that.}
+
+x   ESC {dim:gives up}   ENTER {dim:checks it}   ^U {dim:clears}{>}{dim:login · Kimi Code}
+
+## zainotice | Z.ai (GLM): two sign-ins and mandatory plan notice | built | Pay-as-you-go is listed first; choosing GLM Coding Plan shows the usage-policy notice starting on Not now (#1123).
+Z.ai's pay-as-you-go key (`api.z.ai/api/paas/v4`) and GLM Coding Plan key (`api.z.ai/api/coding/paas/v4`) are not interchangeable. Choosing the plan opens the policy notice starting on `Not now`; pressing Enter alone stores nothing, and the masked key row opens only after the third choice.
+x   {b:Login}{f: › }{b:Z.ai (GLM)}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:▸} {dim:1}  {b:Paste an API key}              {dim:pay as you go}
+x     {dim:2}  Paste a GLM Coding Plan key   {dim:a note comes first}
+
+x   ESC {dim:back}   ENTER {dim:choose}   ↑↓ {dim:move}{>}{dim:login · Z.ai (GLM)}
+
+~ after the second choice
+x   {b:Login}{f: › }{b:Z.ai (GLM)}{f: › }{b:GLM Coding Plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   Z.ai limits the Coding Plan to the tools it lists. Writfold is not on that list, and Z.ai says
+x   use in other tools may restrict the plan's benefits.
+
+x   It is your account and your decision.
+
+x   {ho:https://docs.z.ai/devpack/usage-policy}
+
+x {focus}  {ac:▸} {dim:1}  {b:Not now}                             {dim:nothing is changed}
+x     {dim:2}  Use the pay-as-you-go key instead   {dim:no such limit}
+x     {dim:3}  Use my plan key anyway              {dim:the key is asked for next}
+
+x   ESC {dim:not now}   ENTER {dim:choose}   ↑↓ {dim:move}{>}{dim:login · Z.ai (GLM)}
+
+## works | Checking, and what the key brought | built | One model-list check spends nothing; when the provider states remaining windows, the short screen draws them (#1204).
+After a pasted key or browser sign-in passes its model-list check, the short confirmation screen shows the models and any remaining-quota windows stated by the provider, leaving the session's current model unchanged until the operator chooses `/model`.
+x   {b:Login}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {ac:✻ checking with api.kimi.ai…}
+x   {dim:one request for its list of models; it spends nothing}
+
+x   ESC {dim:gives up}{>}{dim:login · Kimi Code}
+
+~ then
+x   {b:Login}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {ok:✓ the key works · 7 models}
+
+x   {dim:models}    kimi/k3.1-pro · kimi/k3.2-flash · kimi/k3 · 4 more
+x   {dim:month}     {b:91% left}   {am:▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪}{f:▫▫▫}  {dim:resets Fri 8 Jan 06:00}
+x   {dim:5 hours}   {b:100% left}  {am:▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪}
+
+x {focus}  {ac:▸} {dim:1}  {b:Back to the providers}   {dim:the session stays on openai/gpt-6.3-astra}
+x     {dim:2}  Choose a model          {dim:opens /model at Kimi Code}
+
+x   ESC {dim:back}   ENTER {dim:choose}   ↑↓ {dim:move}{>}{dim:login · Kimi Code}
+
+## outcomes | Refused (401), restricted (403), and no answer | built | Refused keys are never stored; 403 asks whether to keep unchecked starting on No; timeouts store unchecked (#1120).
+A 401 keeps nothing and returns to the masked row. A 403 (or a 401 matching a row's `scope_codes`) shows the provider's reason and asks starting on `No`. A timeout stores the key and marks it `not checked`.
+x   {b:Login}{f: › }{b:Kimi Code}{f: › }{b:key}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {err:✗ api.kimi.ai refused the key (401). Nothing was stored.}
+x   {warn:next: paste the whole key again, or make a new one}
+
+x   key  {ac:█}
+
+x   ESC {dim:gives up}   ENTER {dim:checks it}   ^U {dim:clears}{>}{dim:login · Kimi Code}
+
+~ 403 restricted key
+x   {b:Login}{f: › }{b:OpenAI}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {warn:! api.openai.com would not list its models for this key (403):}
+x   Missing scopes: api.model.read
+
+x   {b:A restricted key may still make responses. Keep it, not checked?}
+
+x {focus}  {ac:▸} {dim:1}  {b:No}    {dim:store nothing}
+x     {dim:2}  Yes   {dim:keep the key, not checked}
+
+x   ESC {dim:no}   ENTER {dim:sends No}   ↑↓ {dim:move}   y {dim:yes}   n {dim:no}{>}{dim:login · OpenAI}
+
+## signout | Signing out of one provider | built | `x` on a row or `/logout PROVIDER` opens the confirmation directly, starting on No (#1120, #1204).
+Only the named provider's credential is removed; other providers stay signed in. When the session's current model uses that provider, a warning row explains that the next request will fail until another model is chosen.
+x   {b:Login}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:Sign out of Kimi Code?} The key is removed from this machine.
+
+x   {warn:The session's model is on Kimi Code. The next request will fail until you choose another model}
+x   {warn:or sign in again.}
+
+x {focus}  {ac:▸} {dim:1}  {b:No}    {dim:stay signed in}
+x     {dim:2}  Yes   {dim:sign out of Kimi Code; the others stay}
+
+x   ESC {dim:no}   ENTER {dim:sends No}   ↑↓ {dim:move}   y {dim:yes}   n {dim:no}{>}{dim:login · Kimi Code}
+
+## narrow80 | `/login` at 80 columns | built | Narrow-width layout: whose sign-in moves to the second row while state and left stay on the first (#1120, #1204). | 80
+Below 90 columns the account or key tail drops to the second row of each provider card; what is left remains right-aligned on the first row.
+x   {b:Login}
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:▸} {b:OpenAI}       {ok:● signed in}       {dim:ChatGPT plan}{>}weekly {b:38% left}  
+x {focus}    {dim:a…@example.com · 12 models · checked 23 Dec 14:02}
+
+x     {b:Kimi Code}    {ok:● signed in}       {dim:API key}{>}month {b:91% left}  
+x     {dim:…7f3a · 7 models · checked 23 Dec 13:58}
+
+x     {b:Z.ai (GLM)}   {f:○} {dim:not signed in}
+x     {dim:an API key, pay as you go, or a GLM Coding Plan key}
+
+x   {dim:A key in the environment wins over a stored sign-in.}
+
+x   ESC {dim:back}   ↑↓ {dim:move}   ENTER {dim:or a click opens}   x {dim:signs out}{>}{dim:login}
+
+## narrow60 | `/login` at 60 columns | built | At 60 columns the sign-in kind moves to the second row and the meter shortens to 14 cells (#1120, #1204). | 60
+Below 70 columns the kind of sign-in moves to the second row too and trailing detail parts drop cleanly; on the post-check screen the meter shortens to 14 cells.
+x   {b:Login}
+x {f:────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:▸} {b:OpenAI}       {ok:● signed in}{>}weekly {b:38% left}  
+x {focus}    {dim:ChatGPT plan · a…@example.com · 12 models}
+
+x     {b:Kimi Code}    {ok:● signed in}{>}month {b:91% left}  
+x     {dim:API key · …7f3a · 7 models · checked 23 Dec 13:58}
+
+x     {b:Z.ai (GLM)}   {f:○} {dim:not signed in}
+x     {dim:an API key, pay as you go, or a GLM Coding Plan key}
+
+x   {dim:A key in the environment wins over a stored sign-in.}
+
+x   ESC {dim:back}   ↑↓ {dim:move}   ENTER {dim:or a click opens}{>}{dim:login}
+
+~ post-check at 60 columns
+x   {b:Login}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────}
+
+x   {ok:✓ the key works · 7 models}
+
+x   {dim:models}    kimi/k3.1-pro · kimi/k3.2-flash · 5 more
+x   {dim:month}     {b:91% left}   {am:▪▪▪▪▪▪▪▪▪▪▪▪}{f:▫▫}
+x   {dim:5 hours}   {b:100% left}  {am:▪▪▪▪▪▪▪▪▪▪▪▪▪▪}
+
+x {focus}  {ac:▸} {dim:1}  {b:Back to the providers}
+x     {dim:2}  Choose a model          {dim:opens /model at Kimi Code}
+
+x   ESC {dim:back}   ENTER {dim:choose}   ↑↓ {dim:move}{>}{dim:login · Kimi Code}
+
+## ascii | `/login` in ASCII and `NO_COLOR` | built | Readable without colour or Unicode glyphs (#1120, #1204).
+Every state has a distinct glyph and word, and the focused row keeps its arrow, so nothing depends on colour or box-drawing characters.
+d   Login
+d ----------------------------------------------------------------------------------------------------
+
+d   > OpenAI       * signed in       ChatGPT plan  a~@example.com                    weekly 38% left
+d     12 models - checked 23 Dec 14:02 - the session's model is here
+
+d     Kimi Code    * signed in       API key       ~7f3a                              month 91% left
+d     7 models - checked 23 Dec 13:58
+
+d     Z.ai (GLM)   o not signed in
+d     an API key, pay as you go, or a GLM Coding Plan key
+
+d   A key in the environment wins over a stored sign-in.
+
+d   ESC back   up/down move   ENTER or a click opens   x signs out                             login

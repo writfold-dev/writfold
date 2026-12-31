@@ -267,7 +267,7 @@ fn drive(
                 | Step::Mail(..)
                 | Step::Mode(_)
                 | Step::Rewind(_)
-                | Step::Login
+                | Step::Login(_)
                 | Step::Auth(_)
                 | Step::Report(_)
                 | Step::Offer(_)
@@ -305,8 +305,8 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
             scene.apply(&View::Approvals { held });
             format!("approval {id} revoked: its command asks again")
         }
-        Command::Login
-        | Command::Logout
+        Command::Login(_)
+        | Command::Logout(_)
         | Command::Status
         | Command::Settle
         | Command::Tools

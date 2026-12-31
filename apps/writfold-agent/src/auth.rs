@@ -95,11 +95,31 @@ impl Source {
             .filter(|text| !text.is_empty())
     }
 
-    /// Where the list of models is asked: the address the operator's
-    /// environment names, else the row's own.
+    /// Where requests go: the address the operator's environment names, else
+    /// the stored credential's pinned place/endpoint (when no environment key
+    /// overrides it), else the row's own.
     pub fn base(&self) -> String {
-        let named = self.var(self.provider.base_var);
-        named.unwrap_or_else(|| self.provider.base.to_owned())
+        if let Some(named) = self.var(self.provider.base_var) {
+            return named;
+        }
+        if self.env_key().is_none()
+            && let Some(pinned) = self.stored().and_then(|c| c.base().map(str::to_owned))
+        {
+            return pinned;
+        }
+        self.provider.base.to_owned()
+    }
+
+    /// Whether the active credential is a plan-backed API key (e.g. Z.ai GLM
+    /// Coding Plan). Always false when an environment key overrides it.
+    pub fn is_plan_key(&self) -> bool {
+        self.env_key().is_none()
+            && self.store.as_ref().is_some_and(|store| {
+                matches!(
+                    store.load(self.provider.id),
+                    Ok(Some(Credential::ApiKey { plan: true, .. }))
+                )
+            })
     }
 
     /// The credential file's place, as the operator is told it.
@@ -213,7 +233,7 @@ impl Source {
             return Some(key);
         }
         match self.store.as_ref()?.load(self.provider.id).ok()?? {
-            Credential::ApiKey { key } => Some(key.reveal().to_owned()),
+            Credential::ApiKey { key, .. } => Some(key.reveal().to_owned()),
             Credential::Chatgpt { client, .. } => Some(client.subject),
         }
     }
@@ -274,9 +294,20 @@ impl Source {
 
     /// Store a pasted API key.
     pub fn sign_in_key(&self, text: &str) -> Result<(), String> {
+        self.sign_in_key_at(text, None, false)
+    }
+
+    /// Store a pasted API key pinned to `base` and `plan`.
+    pub fn sign_in_key_at(
+        &self,
+        text: &str,
+        base: Option<String>,
+        plan: bool,
+    ) -> Result<(), String> {
         let key = Secret::new(text.trim().to_owned())?;
+        let base = base.filter(|b| !b.is_empty());
         self.file()?
-            .save(self.provider.id, &Credential::ApiKey { key })
+            .save(self.provider.id, &Credential::api_key_at(key, base, plan))
     }
 
     /// Store a finished ChatGPT sign-in.
@@ -350,6 +381,26 @@ impl Source {
         };
         match stored {
             None => format!("{name}: not signed in; type /login"),
+            Some(Credential::ApiKey { plan: true, .. }) => {
+                let plan_name = self
+                    .provider
+                    .sign_ins
+                    .iter()
+                    .find(|way| way.plan_key)
+                    .map_or("plan", |way| way.name);
+                format!("{name}: signed in with a stored {plan_name} key")
+            }
+            Some(Credential::ApiKey { base: Some(at), .. })
+                if self.provider.sign_ins.iter().any(|w| w.places.len() > 1) =>
+            {
+                let host = at
+                    .split_once("://")
+                    .map_or(at.as_str(), |(_, rest)| rest)
+                    .split('/')
+                    .next()
+                    .unwrap_or(at.as_str());
+                format!("{name}: signed in with a stored API key ({host})")
+            }
             Some(Credential::ApiKey { .. }) => format!("{name}: signed in with a stored API key"),
             Some(Credential::Chatgpt { client, .. }) => {
                 if !show_account {

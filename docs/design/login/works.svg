@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="520" viewBox="0 0 876 520" role="img" aria-label="Checking, and what the key brought: After a pasted key or browser sign-in passes its model-list check, the short confirmation screen shows the models and any remaining-quota windows stated by the provider, leaving the session&#x27;s current model unchanged until the operator chooses `/model`.">
+<title>Checking, and what the key brought: After a pasted key or browser sign-in passes its model-list check, the short confirmation screen shows the models and any remaining-quota windows stated by the provider, leaving the session&#x27;s current model unchanged until the operator chooses `/model`.</title>
+<rect width="876" height="520" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<path d="M18 205.0h17M77 205.0H858" stroke="#2A2D36"/>
+<rect x="12.0" y="414" width="852.0" height="22" rx="4" fill="#23262E"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Kimi Code</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">✻ checking with api.kimi.ai…</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#858B98">one request for its list of models; it spends nothing</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">gives up</tspan><tspan x="715.2" fill="#858B98">login · Kimi Code</tspan></text>
+<text x="43.2" y="209" fill="#858B98" font-style="italic">then</text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Login</tspan><tspan x="76.8" fill="#505562"> › </tspan><tspan x="102.0" fill="#F5F6F9" font-weight="700">Kimi Code</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#4EC07A">✓ the key works · 7 models</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#858B98">models</tspan><tspan x="85.2" fill="#E5E7EC">    kimi/k3.1-pro · kimi/k3.2-flash · kimi/k3 · 4 more</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#858B98">month</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">91% left</tspan><tspan x="211.2" fill="#D4A366">▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪</tspan><tspan x="387.6" fill="#505562">▫▫▫</tspan><tspan x="429.6" fill="#858B98">resets Fri 8 Jan 06:00</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#858B98">5 hours</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">100% left</tspan><tspan x="211.2" fill="#D4A366">▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">▸</tspan><tspan x="51.6" fill="#858B98">1</tspan><tspan x="76.8" fill="#F5F6F9" font-weight="700">Back to the providers</tspan><tspan x="278.4" fill="#858B98">the session stays on openai/gpt-6.3-astra</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#858B98">2</tspan><tspan x="60.0" fill="#E5E7EC">  Choose a model          </tspan><tspan x="278.4" fill="#858B98">opens /model at Kimi Code</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC </tspan><tspan x="68.4" fill="#858B98">back</tspan><tspan x="102.0" fill="#E5E7EC">   ENTER </tspan><tspan x="177.6" fill="#858B98">choose</tspan><tspan x="228.0" fill="#E5E7EC">   ↑↓ </tspan><tspan x="278.4" fill="#858B98">move</tspan><tspan x="715.2" fill="#858B98">login · Kimi Code</tspan></text>
+</g>
+</svg>

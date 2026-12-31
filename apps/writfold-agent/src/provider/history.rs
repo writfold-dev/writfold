@@ -299,7 +299,11 @@ impl History {
         let mut wire = Vec::with_capacity(one.items.len());
         let mut at = 0;
         while let Some(item) = one.items.get(at) {
-            match one.kept.iter().find(|kept| kept.at == at) {
+            match one
+                .kept
+                .iter()
+                .find(|kept| kept.at == at && !replayed::is_chat(&kept.items))
+            {
                 Some(kept) => {
                     wire.extend(kept.wire());
                     at += kept.covers;
@@ -388,6 +392,10 @@ impl History {
 
     pub(super) fn items_slice(&self, agent: AgentId) -> &[Item] {
         self.agents.get(&agent).map_or(&[], |one| &one.items)
+    }
+
+    pub(super) fn kept_slice(&self, agent: AgentId) -> &[Kept] {
+        self.agents.get(&agent).map_or(&[], |one| &one.kept)
     }
 
     pub(super) fn set_withheld_at(&mut self, agent: AgentId, idx: usize, replacement: String) {

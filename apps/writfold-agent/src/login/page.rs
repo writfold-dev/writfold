@@ -1,5 +1,5 @@
 //! What each stage of the screen shows.
-use super::{Card, Dialog, Held, Kind, Stage, card::host};
+use super::{Card, Dialog, Held, Kind, LeftWindow, Stage, card::host};
 use writfold_harness_view::{
     line::Tone,
     login::{Item, Page},
@@ -65,193 +65,220 @@ impl Dialog {
                 .extend([say(Tone::Warn, note.clone()), Item::Gap]);
         }
         match &self.stage {
-            Stage::List => self.list_page(&mut page),
+            Stage::List => list_page(&mut page, &self.cards),
             Stage::Ways => ways_page(&mut page, card),
             Stage::Notice { way } => notice_page(&mut page, card, *way),
             Stage::Place { way } => place_page(&mut page, card, *way),
-            Stage::Key { way, base, refused } => {
-                self.key_page(&mut page, card, (*way, base, refused.as_deref()));
-            }
+            Stage::Key {
+                way, base, refused, ..
+            } => key_page(
+                &mut page,
+                card,
+                self.typed,
+                (*way, base, refused.as_deref()),
+            ),
             Stage::Browser { link, url, opened } => {
                 page.crumbs.extend(browser_crumb(card));
                 browser_page(&mut page, &name, (link, url, *opened));
             }
             Stage::Paste { .. } => {
                 page.crumbs.extend(browser_crumb(card));
-                self.paste_page(&mut page, &name);
+                paste_page(&mut page, &name, self.typed);
             }
             Stage::Wait(what) => wait_page(&mut page, &name, what),
-            Stage::Works { models } => self.works_page(&mut page, card, models),
+            Stage::Works { models, windows } => {
+                works_page(&mut page, card, &self.model, models, windows);
+            }
             Stage::Silent(why) => silent_page(&mut page, card, why),
-            Stage::SignOut => self.out_page(&mut page, card),
+            Stage::SignOut => out_page(&mut page, card, self.focus),
             Stage::Forbidden { code, said, base } => {
-                self.forbidden_page(&mut page, &name, (*code, said, base));
+                forbidden_page(&mut page, &name, self.focus, (*code, said, base));
             }
         }
         page
     }
+}
 
-    fn paste_page(&self, page: &mut Page, name: &str) {
-        page.items.extend([
-            say(Tone::Plain, "Paste the whole address the browser ended on."),
-            Item::Gap,
-            Item::Masked {
-                label: "address".to_owned(),
-                typed: self.typed,
-            },
-        ]);
-        page.keys = keys(name, "ESC gives up · ENTER finishes · ^U clears");
+fn paste_page(page: &mut Page, name: &str, typed: usize) {
+    page.items.extend([
+        say(Tone::Plain, "Paste the whole address the browser ended on."),
+        Item::Gap,
+        Item::Masked {
+            label: "address".to_owned(),
+            typed,
+        },
+    ]);
+    page.keys = keys(name, "ESC gives up · ENTER finishes · ^U clears");
+}
+
+fn forbidden_page(
+    page: &mut Page,
+    name: &str,
+    focus: usize,
+    (code, said, base): (u16, &str, &str),
+) {
+    let host = host(base);
+    page.items.extend([
+        say(
+            Tone::Warn,
+            format!("! {host} would not list its models for this key ({code}):"),
+        ),
+        say(Tone::Plain, said),
+        Item::Gap,
+        say(
+            Tone::Strong,
+            "A restricted key may still make responses. Keep it, not checked?",
+        ),
+        Item::Gap,
+        choice("No", "store nothing"),
+        choice("Yes", "keep the key, not checked"),
+    ]);
+    let sends = if focus == 0 { "No" } else { "Yes" };
+    page.keys = keys(
+        name,
+        &format!("ESC no · ENTER sends {sends} · ↑↓ move · y yes · n no"),
+    );
+}
+
+fn list_page(page: &mut Page, cards: &[Card]) {
+    for card in cards {
+        page.items
+            .extend([Item::Provider(card.row.clone()), Item::Gap]);
     }
+    page.items.push(say(
+        Tone::Dim,
+        "A key in the environment wins over a stored sign-in.",
+    ));
+    let stored = |card: &Card| matches!(card.held, Held::Plan | Held::Key);
+    let out = cards.iter().any(stored);
+    let full = "login · ESC back · ENTER or a click opens · ↑↓ move · x signs out";
+    let short = "login · ESC back · ENTER or a click opens · ↑↓ move";
+    page.keys = [out.then_some(full), Some(short)]
+        .into_iter()
+        .flatten()
+        .map(str::to_owned)
+        .collect();
+}
 
-    fn forbidden_page(&self, page: &mut Page, name: &str, (code, said, base): (u16, &str, &str)) {
-        let host = host(base);
+fn key_page(page: &mut Page, card: &Card, typed: usize, at: (usize, &str, Option<&str>)) {
+    let (way, base, refused) = at;
+    let way = card.ways.get(way);
+    let host = host(base);
+    page.crumbs.extend(way.map(|way| way.name.clone()));
+    let made = way.and_then(|way| way.page.clone());
+    if let Some(why) = refused {
         page.items.extend([
+            say(Tone::Bad, format!("✗ {why}. Nothing was stored.")),
             say(
                 Tone::Warn,
-                format!("! {host} would not list its models for this key ({code}):"),
-            ),
-            say(Tone::Plain, said),
-            Item::Gap,
-            say(
-                Tone::Strong,
-                "A restricted key may still make responses. Keep it, not checked?",
+                "next: paste the whole key again, or make a new one",
             ),
             Item::Gap,
-            choice("No", "store nothing"),
-            choice("Yes", "keep the key, not checked"),
         ]);
-        let sends = if self.focus == 0 { "No" } else { "Yes" };
-        page.keys = keys(
-            name,
-            &format!("ESC no · ENTER sends {sends} · ↑↓ move · y yes · n no"),
-        );
     }
-
-    fn list_page(&self, page: &mut Page) {
-        for card in &self.cards {
-            page.items
-                .extend([Item::Provider(card.row.clone()), Item::Gap]);
-        }
+    if let Some(made) = made {
+        page.items
+            .extend([say(Tone::Dim, "Keys are made here:"), Item::Link(made)]);
+    }
+    if let Held::Environment(name) = &card.held {
         page.items.push(say(
-            Tone::Dim,
-            "A key in the environment wins over a stored sign-in.",
+            Tone::Warn,
+            format!("{name} is set: it goes on being used in place of a stored key."),
         ));
-        let stored = |card: &Card| matches!(card.held, Held::Plan | Held::Key);
-        let out = self.cards.iter().any(stored);
-        let full = "login · ESC back · ENTER or a click opens · ↑↓ move · x signs out";
-        let short = "login · ESC back · ENTER or a click opens · ↑↓ move";
-        page.keys = [out.then_some(full), Some(short)]
+    }
+    page.items.extend([
+        Item::Gap,
+        Item::Masked {
+            label: "key".to_owned(),
+            typed,
+        },
+        Item::Gap,
+        say(
+            Tone::Dim,
+            format!(
+                "Kept in {}, readable only by you. Sent to {host} and nowhere else.",
+                card.file
+            ),
+        ),
+    ]);
+    page.items.extend(
+        (way.and_then(|way| way.said.clone()))
             .into_iter()
-            .flatten()
-            .map(str::to_owned)
-            .collect();
-    }
+            .map(|said| say(Tone::Dim, said)),
+    );
+    page.keys = keys(&card.row.name, "ESC gives up · ENTER checks it · ^U clears");
+}
 
-    fn key_page(&self, page: &mut Page, card: &Card, at: (usize, &str, Option<&str>)) {
-        let (way, base, refused) = at;
-        let way = card.ways.get(way);
-        let host = host(base);
-        page.crumbs.extend(way.map(|way| way.name.clone()));
-        let made = way.and_then(|way| way.page.clone());
-        if let Some(why) = refused {
-            page.items.extend([
-                say(Tone::Bad, format!("✗ {why}. Nothing was stored.")),
-                say(
-                    Tone::Warn,
-                    "next: paste the whole key again, or make a new one",
-                ),
-                Item::Gap,
-            ]);
+fn works_page(
+    page: &mut Page,
+    card: &Card,
+    model: &str,
+    models: &[String],
+    windows: &[LeftWindow],
+) {
+    let count = models.len();
+    let works = match card.held {
+        Held::Plan => "signed in",
+        Held::Key | Held::Environment(_) | Held::Nothing => "the key works",
+    };
+    let first = models.iter().map(|id| format!("{}/{id}", card.id));
+    page.items.extend([
+        say(Tone::Good, format!("✓ {works} · {count} models")),
+        Item::Gap,
+        Item::Models(first.take(3).collect(), count),
+    ]);
+    for win in windows {
+        page.items.push(Item::Window {
+            label: win.label.clone(),
+            left: win.left,
+            resets: win.resets.clone(),
+        });
+    }
+    page.items.extend([
+        Item::Gap,
+        choice(
+            "Back to the providers",
+            format!("the session stays on {model}"),
+        ),
+        choice(
+            "Choose a model",
+            format!("opens /model at {}", card.row.name),
+        ),
+    ]);
+}
+
+fn out_page(page: &mut Page, card: &Card, focus: usize) {
+    let name = &card.row.name;
+    let removed = match card.held {
+        Held::Plan => format!("The sign-in is removed from this machine and ended at {name}."),
+        Held::Key | Held::Environment(_) | Held::Nothing => {
+            "The key is removed from this machine.".to_owned()
         }
-        if let Some(made) = made {
-            page.items
-                .extend([say(Tone::Dim, "Keys are made here:"), Item::Link(made)]);
-        }
-        if let Held::Environment(name) = &card.held {
-            page.items.push(say(
-                Tone::Warn,
-                format!("{name} is set: it goes on being used in place of a stored key."),
-            ));
-        }
+    };
+    page.items.extend([
+        say(Tone::Strong, format!("Sign out of {name}? {removed}")),
+        Item::Gap,
+    ]);
+    if card.here {
         page.items.extend([
-            Item::Gap,
-            Item::Masked {
-                label: "key".to_owned(),
-                typed: self.typed,
-            },
-            Item::Gap,
             say(
-                Tone::Dim,
+                Tone::Warn,
                 format!(
-                    "Kept in {}, readable only by you. Sent to {host} and nowhere else.",
-                    card.file
+                    "The session's model is on {name}. The next request will fail until you choose another model or sign in again."
                 ),
             ),
-        ]);
-        page.items.extend(
-            (way.and_then(|way| way.said.clone()))
-                .into_iter()
-                .map(|said| say(Tone::Dim, said)),
-        );
-        page.keys = keys(&card.row.name, "ESC gives up · ENTER checks it · ^U clears");
-    }
-
-    fn works_page(&self, page: &mut Page, card: &Card, models: &[String]) {
-        let count = models.len();
-        let works = match card.held {
-            Held::Plan => "signed in",
-            Held::Key | Held::Environment(_) | Held::Nothing => "the key works",
-        };
-        let first = models.iter().map(|id| format!("{}/{id}", card.id));
-        page.items.extend([
-            say(Tone::Good, format!("✓ {works} · {count} models")),
-            Item::Gap,
-            Item::Models(first.take(3).collect(), count),
-            Item::Gap,
-            choice(
-                "Back to the providers",
-                format!("the session stays on {}", self.model),
-            ),
-            choice(
-                "Choose a model",
-                format!("opens /model at {}", card.row.name),
-            ),
-        ]);
-    }
-
-    fn out_page(&self, page: &mut Page, card: &Card) {
-        let name = &card.row.name;
-        let removed = match card.held {
-            Held::Plan => format!("The sign-in is removed from this machine and ended at {name}."),
-            Held::Key | Held::Environment(_) | Held::Nothing => {
-                "The key is removed from this machine.".to_owned()
-            }
-        };
-        page.items.extend([
-            say(Tone::Strong, format!("Sign out of {name}? {removed}")),
             Item::Gap,
         ]);
-        if card.here {
-            page.items.extend([
-                say(
-                    Tone::Warn,
-                    format!(
-                        "The session's model is on {name}. The next request will fail until you choose another model or sign in again."
-                    ),
-                ),
-                Item::Gap,
-            ]);
-        }
-        page.items.extend([
-            choice("No", "stay signed in"),
-            choice("Yes", format!("sign out of {name}; the others stay")),
-        ]);
-        let sends = if self.focus == 0 { "No" } else { "Yes" };
-        page.keys = keys(
-            name,
-            &format!("ESC no · ENTER sends {sends} · ↑↓ move · y yes · n no"),
-        );
     }
+    page.items.extend([
+        choice("No", "stay signed in"),
+        choice("Yes", format!("sign out of {name}; the others stay")),
+    ]);
+    let sends = if focus == 0 { "No" } else { "Yes" };
+    page.keys = keys(
+        name,
+        &format!("ESC no · ENTER sends {sends} · ↑↓ move · y yes · n no"),
+    );
 }
 
 fn place_page(page: &mut Page, card: &Card, way: usize) {

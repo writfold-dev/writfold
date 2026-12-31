@@ -31,21 +31,48 @@ fn parsed(item: &str) -> Option<Value> {
 
 /// Whether the items hold words of the model's.
 pub fn says(items: &[String]) -> bool {
-    (items.iter()).any(|item| parsed(item).is_some_and(|item| item["type"] == "message"))
+    (items.iter()).any(|item| {
+        parsed(item).is_some_and(|item| {
+            item["type"] == "message"
+                || (item["type"] == "chat_assistant"
+                    && item["content"].as_str().is_some_and(|s| !s.is_empty()))
+        })
+    })
+}
+
+/// Whether `items` are Chat Completions kept items (never sent on Responses wire).
+pub fn is_chat(items: &[String]) -> bool {
+    items
+        .iter()
+        .any(|item| parsed(item).is_some_and(|item| item["type"] == "chat_assistant"))
 }
 
 /// The calls among the items, as the provider named them: none unless they
 /// are `count`.
 pub fn calls(items: &[String], count: usize) -> Option<Vec<(String, String, String)>> {
-    let calls: Vec<_> = (items.iter())
-        .filter_map(|item| parsed(item))
-        .filter(|item| item["type"] == "function_call")
-        .map(|item| {
+    let mut found = Vec::new();
+    for item in items.iter().filter_map(|item| parsed(item)) {
+        if item["type"] == "function_call" {
             let field = |key: &str| item[key].as_str().unwrap_or_default().to_owned();
-            (field("call_id"), field("name"), field("arguments"))
-        })
-        .collect();
-    (calls.len() == count).then_some(calls)
+            found.push((field("call_id"), field("name"), field("arguments")));
+        } else if item["type"] == "chat_assistant"
+            && let Some(arr) = item["tool_calls"].as_array()
+        {
+            for tc in arr {
+                let id = tc["id"].as_str().unwrap_or_default().to_owned();
+                let name = tc["function"]["name"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned();
+                let args = tc["function"]["arguments"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned();
+                found.push((id, name, args));
+            }
+        }
+    }
+    (found.len() == count).then_some(found)
 }
 
 /// Who made `items`: a digest over them and `owner`, so no two marks of one
