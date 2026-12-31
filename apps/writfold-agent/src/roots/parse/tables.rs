@@ -345,3 +345,13 @@ pub(super) fn read_tasks(check: &mut Check<'_>, declared: &mut Declared, at: usi
         }
     });
 }
+
+pub(super) fn read_start(check: &mut Check<'_>, declared: &mut Declared, at: usize) {
+    check.within(at, "`[start]`", |c| {
+        reject_unknown(c, &["remember"], "start");
+        if let Field::Got(b) = c.flag("remember") {
+            let line = usize::try_from(c.sink.at(b.span).line).unwrap_or(1);
+            declared.remember = Some((b.value, line));
+        }
+    });
+}

@@ -59,6 +59,16 @@ fn without_the_environment_the_stored_key_is_used_and_nothing_says_where_to_sign
 }
 
 #[test]
+fn status_with_account_hidden_omits_chatgpt_address() -> TestResult {
+    let tmp = Tmp::new("hide-account")?;
+    let src = source(&tmp, vec![]);
+    src.sign_in(&chatgpt(2_000, None)?)?;
+    assert!(src.status_with(true).contains("Using ChatGPT plan as "));
+    assert_eq!(src.status_with(false), "OpenAI: signed in");
+    Ok(())
+}
+
+#[test]
 fn logout_removes_the_file_and_a_second_one_says_there_was_nothing() -> TestResult {
     let tmp = Tmp::new("out")?;
     let src = source(&tmp, vec![]);

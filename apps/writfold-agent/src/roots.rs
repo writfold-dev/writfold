@@ -93,6 +93,9 @@ pub struct Declared {
     pub goal: Option<(GoalConfig, usize)>,
     /// `[tasks]` (#989): background task switch (`on` operator-only) and limits.
     pub tasks: Option<TasksDeclared>,
+    /// `[start] remember` (#952): whether interactive starts record work trees
+    /// in the projects list. Operator-only.
+    pub remember: Option<(bool, usize)>,
 }
 
 /// What `[model]` says.
@@ -121,10 +124,12 @@ impl Declared {
             .tasks
             .and_then(|t| t.on)
             .map(|(_, l)| ("`[tasks] on`", l));
+        let remember = self.remember.map(|(_, l)| ("`[start] remember`", l));
         (load.or(model).or(compact).or(screen).or(strict).or(signin))
             .or(reports)
             .or(goal)
             .or(tasks)
+            .or(remember)
             .or_else(|| self.mode.operators_only())
     }
 

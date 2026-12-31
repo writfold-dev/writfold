@@ -6,6 +6,7 @@
   turn          300 model requests, children's included · the default
   children ma…  gpt-6-luna (low, medium)
   session       7f3a9c04 · resumed · 2 prompts
+  folder        /home/u/work/harbor
   owes          writfold kb gate run unit --about change=fix/timeout-default
   run           fix-timeout-default · step 2 of 4 · KB ~/kb
   policy        pinned at 9c41e07 · 3 guard rules · 1 delivery mode
@@ -23,6 +24,7 @@
                 the default
   children ma…  gpt-6-luna (low, medium)
   session       7f3a9c04 · resumed · 2 prompts
+  folder        /home/u/work/harbor
   owes          writfold kb gate run unit --about
                 change=fix/timeout-default
   run           fix-timeout-default · step 2 of 4 · KB ~/kb

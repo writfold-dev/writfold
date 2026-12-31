@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="190" viewBox="0 0 708 190" role="img" aria-label="Session start with a long last note: The transcript shows at most three word-wrapped rows of the last note with its age and HEAD-moved warning, then a dim fold row; the model and Ctrl+O still get the whole note.">
+<title>Session start with a long last note: The transcript shows at most three word-wrapped rows of the last note with its age and HEAD-moved warning, then a dim fold row; the model and Ctrl+O still get the whole note.</title>
+<rect width="708" height="190" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#7E9EF0">◆</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Session</tspan><tspan x="93.6" fill="#E5E7EC">(start)</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="43.2" fill="#858B98"> run: Fix timeout default</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#858B98"> last note (2 h ago · HEAD has moved since): Verified the default timeout</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#858B98">    across all three retry profiles and isolated the regression in config.rs</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#858B98">    where the fallback value was overridden before loading the profile</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#858B98">    … 12 more rows · /kb to read it</tspan></text>
+<path d="M38.2 152v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="165" xml:space="preserve"><tspan x="43.2" fill="#4EC07A"> complete · 4/4 records</tspan></text>
+</g>
+</svg>

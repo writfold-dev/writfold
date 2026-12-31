@@ -26,8 +26,9 @@ mod mail;
 pub mod mode;
 pub(crate) mod models;
 mod opening;
+pub mod wrong;
 pub(crate) use opening::tone as opening_tone;
-pub use opening::{Opening, SIGNED_OUT};
+pub use opening::{NO_KB, NOT_REPO, Opening, SIGNED_OUT};
 mod reply;
 mod spent;
 mod tasks;
@@ -110,6 +111,14 @@ pub struct AgentRow {
     pub stopped: Option<u64>,
 }
 
+/// Start-time metadata used by the session-start card and model-change rows (#984).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct StartMeta {
+    pub(crate) opened_with: String,
+    pub now: Option<i64>,
+    pub head: Option<String>,
+}
+
 /// Everything shown.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Scene {
@@ -130,8 +139,8 @@ pub struct Scene {
     /// What the row of a choice that was sent ends with, until the session
     /// says the choice (#1382).
     pub kept: Option<(ModelChoice, String)>,
-    /// The model the session's first rows named; empty for a resumed one.
-    opened_with: String,
+    /// Opening model, wall clock, and Git HEAD for start rows (#984).
+    pub start_meta: StartMeta,
     /// The model each agent's requests name, and who named it (#976).
     models: BTreeMap<AgentId, (ModelChoice, writfold_harness::children::Source)>,
     /// The newest statement of limits, with the agent and its request's
@@ -275,7 +284,10 @@ impl Scene {
                 fresh.head = head;
                 (rows, trailer)
             });
-        match told.or_else(|| start::split(text).filter(|_| source == start::SOURCE)) {
+        match told.or_else(|| {
+            start::split_with(text, self.start_meta.now, self.start_meta.head.as_deref())
+                .filter(|_| source == start::SOURCE)
+        }) {
             Some((summary, trailer)) => {
                 fresh.body = summary;
                 fresh.tail = trailer;

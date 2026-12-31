@@ -10,7 +10,7 @@ use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     layout::{self},
     models::Known,
-    report::{self, Stands},
+    report::{self, Place, Stands},
     scene::{Fact, Scene},
 };
 
@@ -50,7 +50,11 @@ fn stands() -> Stands {
         },
         session: "7f3a9c04".into(),
         resumed: true,
-        run: "fix-timeout-default".into(),
+        place: Place {
+            folder: "/home/u/work/harbor".into(),
+            run: "fix-timeout-default".into(),
+            home_cmd: None,
+        },
         step: Some((2, 4)),
         kb: "~/kb".into(),
         pin: Some("9c41e07".into()),
@@ -108,7 +112,10 @@ fn the_reports_match_their_golden_frames() -> Result<(), Box<dyn std::error::Err
     let bare = Stands {
         signed_in: "not signed in; type /login".into(),
         session: "s".into(),
-        run: "run-0".into(),
+        place: Place {
+            run: "run-0".into(),
+            ..Place::default()
+        },
         kb: "~/kb".into(),
         sandbox: "bubblewrap".into(),
         ..Stands::default()

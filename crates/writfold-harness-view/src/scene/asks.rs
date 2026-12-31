@@ -120,7 +120,8 @@ impl Scene {
     /// first and the effort always named. A first choice whose model the
     /// scene does not know reads as a change of model.
     pub(super) fn chose(&mut self, choice: &ModelChoice) {
-        let before = (self.main_model()).map_or(self.opened_with.as_str(), |model| &model.id);
+        let before =
+            (self.main_model()).map_or(self.start_meta.opened_with.as_str(), |model| &model.id);
         let ModelChoice { id, effort } = choice;
         let effort = effort.as_deref().unwrap_or("default");
         let text = match before == *id {

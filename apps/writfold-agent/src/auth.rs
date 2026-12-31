@@ -330,6 +330,12 @@ impl Source {
 
     /// One line for `/status`: who, how, until when. Never a secret.
     pub fn status(&self) -> String {
+        self.status_with(true)
+    }
+
+    /// Same as [`Self::status`]; when `show_account` is false (`[screen] account = false`,
+    /// #921), a ChatGPT account address is omitted and shown as `signed in` only.
+    pub fn status_with(&self, show_account: bool) -> String {
         let name = self.provider.name;
         if self.env_key().is_some() {
             return format!(
@@ -345,10 +351,15 @@ impl Source {
         match stored {
             None => format!("{name}: not signed in; type /login"),
             Some(Credential::ApiKey { .. }) => format!("{name}: signed in with a stored API key"),
-            Some(Credential::Chatgpt { client, .. }) => format!(
-                "{name}: Using ChatGPT plan as {} · see and limit its use at {USAGE}",
-                client.label.as_deref().unwrap_or("your account")
-            ),
+            Some(Credential::Chatgpt { client, .. }) => {
+                if !show_account {
+                    return format!("{name}: signed in");
+                }
+                format!(
+                    "{name}: Using ChatGPT plan as {} · see and limit its use at {USAGE}",
+                    client.label.as_deref().unwrap_or("your account")
+                )
+            }
         }
     }
 }

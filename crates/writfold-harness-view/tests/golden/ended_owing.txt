@@ -26,8 +26,8 @@ B|❯ finish
  |  ⎿ ✗ refused at pre-tool
  :ffffbbbbbbbbbbbbbbbbbbbbb
  |    the pre-tool site did not answer before its deadline; an undecided site never passes
- |    next: none named
- :wwwwwwwwwwwwwwwwwwww
+ |    next: change the call, or check the rule above
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
 == pager (14 rows)
@@ -54,8 +54,8 @@ B|❯ finish
  |  ⎿ ✗ refused at pre-tool
  :ffffbbbbbbbbbbbbbbbbbbbbb
  |    the pre-tool site did not answer before its deadline; an undecided site never passes
- |    next: none named
- :wwwwwwwwwwwwwwwwwwww
+ |    next: change the call, or check the rule above
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 ######## 60
 == scrollback (22 rows)
 B|❯ finish
@@ -92,8 +92,8 @@ B|❯ finish
  |    the pre-tool site did not answer before its deadline; an
  |    undecided site never passes
  :ffff
- |    next: none named
- :wwwwwwwwwwwwwwwwwwww
+ |    next: change the call, or check the rule above
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
 == pager (18 rows)
@@ -128,8 +128,8 @@ B|❯ finish
  |    the pre-tool site did not answer before its deadline; an
  |    undecided site never passes
  :ffff
- |    next: none named
- :wwwwwwwwwwwwwwwwwwww
+ |    next: change the call, or check the rule above
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 ######## ascii
 == scrollback (18 rows)
 B|> finish
@@ -158,8 +158,8 @@ B|> finish
  |  | x refused at pre-tool
  :ffffbbbbbbbbbbbbbbbbbbbbb
  |    the pre-tool site did not answer before its deadline; an undecided site never passes
- |    next: none named
- :wwwwwwwwwwwwwwwwwwww
+ |    next: change the call, or check the rule above
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |
 == live (0 rows)
 == pager (14 rows)
@@ -186,5 +186,5 @@ B|> finish
  |  | x refused at pre-tool
  :ffffbbbbbbbbbbbbbbbbbbbbb
  |    the pre-tool site did not answer before its deadline; an undecided site never passes
- |    next: none named
- :wwwwwwwwwwwwwwwwwwww
+ |    next: change the call, or check the rule above
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww

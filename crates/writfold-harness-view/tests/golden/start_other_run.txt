@@ -1,0 +1,53 @@
+== 100 (8 rows)
+ |┌─ ! The open run is about another folder
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│  THE RUN     run-20261221-timeout · Restore the 5 ms default · step 2 of 4, fix
+ :fffdddddddddddd
+ |│  IS ABOUT    ~/work/harbor · fix/timeout-default
+ :fffdddddddddddd
+ |│  YOU ARE IN  ~/work/harbor-docs · main
+ :fffdddddddddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ [1] Leave, and print the command that goes on with the run there
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│    [2] Work here, under a new run  · the open run stays as it is
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
+ |└─ ESC leave   ENTER choose   ↑↓ move   1 2 pick
+ :fff   ddddddddd     dddddddddd  dddddddd   ddddd
+== 60 (9 rows)
+ |┌─ ! The open run is about another folder
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│  THE RUN     run-20261221-timeout · Restore the 5 ms
+ :fffdddddddddddd
+ |│              default · step 2 of 4, fix
+ :fffdddddddddddd
+ |│  IS ABOUT    ~/work/harbor · fix/timeout-default
+ :fffdddddddddddd
+ |│  YOU ARE IN  ~/work/harbor-docs · main
+ :fffdddddddddddd
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ [1] Leave, and print the command that goes on with the…
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSf
+ |│    [2] Work here, under a new run  · the open run stays a…
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddddddddddf
+ |└─ ESC leave   ENTER choose   ↑↓ move   1 2 pick
+ :fff   ddddddddd     dddddddddd  dddddddd   ddddd
+== ascii (8 rows)
+ |+- ! The open run is about another folder
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||  THE RUN     run-20261221-timeout - Restore the 5 ms default - step 2 of 4, fix
+ :fffdddddddddddd
+ ||  IS ABOUT    ~/work/harbor - fix/timeout-default
+ :fffdddddddddddd
+ ||  YOU ARE IN  ~/work/harbor-docs - main
+ :fffdddddddddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F||  > [1] Leave, and print the command that goes on with the run there
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||    [2] Work here, under a new run  - the open run stays as it is
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
+ |+- ESC leave   ENTER choose   up/down move   1 2 pick
+ :fff   ddddddddd     dddddddddd       dddddddd   ddddd

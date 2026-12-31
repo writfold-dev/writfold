@@ -1,10 +1,10 @@
 # Starting in the wrong place
 
-What the harness shows when it is started where it should not work: in the home folder, in a folder that is not a repository, or in a checkout the open run is not about. The policy is #936: a session does not start with the home folder, a folder that holds it or the root as its work tree, and the tree does not change during a session. So the way into a project is offered before the session starts. The screens are #952; the place line of the status box is #949.
+What the harness shows when it is started where it should not work: in the home folder, in a folder that is not a repository, or in a checkout the open run is not about. The policy is #936: a session does not start with the home folder, a folder that holds it or the root as its work tree, and the tree does not change during a session. So the way into a project is offered before the session starts. The screens are #952 and #984; the place line of the status box is #949.
 
-## starthome | Started in the home folder | planned | The refusal and the list of projects: #952. The rule: #936.
+## starthome | Started in the home folder | built | The refusal and the list of projects: #952. The rule: #936.
 No session starts and nothing is sent. The refusal has the parts every refusal has, and under it is the one list: the work trees where a session was held on this machine, newest first. Enter starts the session there; typing filters, and a typed folder is taken too.
-x {ho:◆} {b:Writfold} 0.6.0
+x {ho:◆} {b:Writfold} 0.7.0
 r   ⎿ ✗ not started: the work tree would be your home folder
 p     rule  the sandbox hides the home folder, so it is never the tree an agent works in
 d     here  /home/u
@@ -13,17 +13,17 @@ y     next: choose a project below, or leave and start inside one: cd ~/work/har
 p ❯ █
 =
 d   projects with a session on this machine · enter starts there · esc leaves
-l ❯ ~/work/harbor          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs
+l ▸ ~/work/harbor          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs
 l   ~/work/ledgerlite      fix/sign             20 Dec 18:11  Why is the income balance negative?
 l   ~/work/harbor-retry    feature/retry-budget 19 Dec 09:40  Add a budget for retries per profile
 l - ~/work/old-gateway     the folder is gone
 d   … 3 more · type to filter, or type a folder
-x {f:╭─} ~{f: · }{warn:your home folder, not a project}
-x {f:╰─} {warn:» not started}{dim: · ↑↓ move · enter start there · esc leave}
+x   {b:~}{f: · }{warn:your home folder, not a project}
+x   {warn:» not started}{dim:   ↑↓ move   ENTER start there   ESC leave}
 
-## starthomefirst | Started in the home folder, with no project known | planned | The same refusal when the list is empty: #952.
+## starthomefirst | Started in the home folder, with no project known | built | The same refusal when the list is empty: #952.
 A first run has no list. The prompt takes a folder, with Tab completing its name, and Enter starts there. A folder that is refused says why under the prompt, and nothing starts.
-x {ho:◆} {b:Writfold} 0.6.0
+x {ho:◆} {b:Writfold} 0.7.0
 r   ⎿ ✗ not started: the work tree would be your home folder
 p     rule  the sandbox hides the home folder, so it is never the tree an agent works in
 d     here  /home/u
@@ -32,45 +32,66 @@ y     next: type the folder of a project, or leave and start inside one: cd FOLD
 p ❯ ~/work/har█
 =
 d   folders · tab completes · enter starts there · esc leaves
-l ❯ ~/work/harbor/         a repository · main
+l ▸ ~/work/harbor/         a repository · main
 l   ~/work/harbor-retry/   a repository · feature/retry-budget
 l   ~/work/hardware-notes/ not a repository
-x {f:╭─} ~{f: · }{warn:your home folder, not a project}
-x {f:╰─} {warn:» not started}{dim: · tab complete · enter start there · esc leave}
+x   {b:~}{f: · }{warn:your home folder, not a project}
+x   {warn:» not started}{dim:   TAB complete   ENTER start there   ESC leave}
 
-## starthomeplain | The same refusal without a terminal | planned | What a pipe, a script or `--prompt` gets: #936.
+## starthomeplain | The same refusal without a terminal | built | What a pipe, a script or `--prompt` gets: #936.
 Two lines on standard error and a non-zero exit. No list, no key, no request.
 p writfold: refused: the work tree would be your home folder (/home/u), which the sandbox is meant to hide
 p next: start it inside a project: cd /home/u/work/harbor && writfold
 
-## startnorepo | Started in a folder that is not a repository | planned | The opening rows and the status box say it: #952, #949.
+## startnorepo | Started in a folder that is not a repository | built | The opening rows and the status box say it: #952, #949.
 The session starts: a folder under the home folder is a fair place to work. The opening block says in the warning tone what is missing and what that costs, once, and the place line keeps saying it.
-x {ho:◆} {b:Writfold} 0.6.0
+x {ho:◆} {b:Writfold} 0.7.0
 d   ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/notes
 y   ⎿ not a repository: no branch, no /diff and no commit, and a child cannot have a tree of its own
-d   ⎿ /help for commands · shift+tab asks before each change
+d   ⎿ /help for commands · S-TAB changes how much you are asked
 =
 p ❯ █
 =
-x {f:╭─} ~/notes{f: · }{warn:not a repository}{>}{f:s-20261222-c93d}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}
-x {f:╰─} {ac:» idle}{dim: · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode}
+x   {b:~/notes}                {ok:AUTO}      {b:gpt-6.3-astra} {dim:(medium)}
+x   {warn:not a repository}          {dim:asks beyond tree}
+x   ESC×2 {dim:rewind}   S-TAB {dim:mode}   ^O {dim:pager}{>}{dim:Using ChatGPT plan}
 
-## startrun | The open run is about another checkout | planned | The question before the first prompt: #952. The rule: #936.
+## startrun | The open run is about another checkout | built | The question before the first prompt: #952. The rule: #936.
 The KB's open run names one repository and the session was started in another. Both are shown and nothing runs until the question is answered. It starts on the answer that changes nothing.
-x {ho:◆} {b:Writfold} 0.6.0
+x {ho:◆} {b:Writfold} 0.7.0
 d   ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/harbor-docs · main
-b ╭ !The open run is about another folder
-b │ the run     run-20261221-timeout · Restore the 5 ms default · step 2 of 4, fix
-b │ is about    ~/work/harbor · fix/timeout-default
-b │ you are in  ~/work/harbor-docs · main
-b │
-b │ ❯ 1. Leave, and print the command that goes on with the run there
-b │   2. Work here, under a new run  · the open run stays as it is
-b ╰ ↑↓ move · enter choose · 1 2 pick · esc leave
-x {f:╭─} ~/work/harbor-docs{f: · }{dim:main}{f: · }{dim:clean}{>}{f:s-20261222-d17a}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}
-x {f:╰─} {warn:» waiting for your answer}{dim: · ↑↓ move · enter choose · esc leave}
+x {f:┌─ }{warn:! The open run is about another folder}
+x {f:│  }{dim:THE RUN     }run-20261221-timeout · Restore the 5 ms default · step 2 of 4, fix
+x {f:│  }{dim:IS ABOUT    }~/work/harbor · fix/timeout-default
+x {f:│  }{dim:YOU ARE IN  }~/work/harbor-docs · main
+x {f:├───────────────────────────────────────────────────────────────────────────────────────────────────}
+x {f:│  }{ac:▸ }{dim:[1] }{b:Leave, and print the command that goes on with the run there}
+x {f:│    }{dim:[2] }{b:Work here, under a new run}{dim:  · the open run stays as it is}
+x {f:└─ }ESC{dim: leave   }ENTER{dim: choose   }↑↓{dim: move   }1 2{dim: pick}
+
+## startlongnote | Session start with a long last note | built | Three-row note cap with age and HEAD moved: #984. | 80
+The transcript shows at most three word-wrapped rows of the last note with its age and HEAD-moved warning, then a dim fold row; the model and Ctrl+O still get the whole note.
+x {ho:◆} {b:Session}(start)
+d   ⎿ run: Fix timeout default
+d   ⎿ last note (2 h ago · HEAD has moved since): Verified the default timeout
+d     across all three retry profiles and isolated the regression in config.rs
+d     where the fallback value was overridden before loading the profile
+d     … 12 more rows · /kb to read it
+g   ⎿ complete · 4/4 records
+
+## startfirstrun | Session start on a fresh run | built | Actionable first-start guidance and named omission: #984. | 80
+On a new run with only its opening checkpoint, one row says what to do instead of noisy run and note rows, and the receipt names what was left out instead of bare partial.
+x {ho:◆} {b:Session}(start)
+d   ⎿ a new run: say what you want done; it is recorded as you go
+d   ⎿ no policy configured
+q   ⎿ 3/3 records · no asset names this repository
+
+## startnokb | Session start with no KB | built | Missing KB warning row with creation command: #984. | 80
+When no KB exists, the opening block warns that nothing is recorded and names the command that creates one without creating a KB unasked.
+x {ho:◆} {b:Writfold} 0.7.0
+d   ⎿ gpt-6.3-astra · ~/work/harbor · main
+y   ⎿ no KB: nothing is recorded · run writfold kb init ~/kb to create one
+d   ⎿ /help for commands · S-TAB changes how much you are asked
 
 ## startoffer | The first start in a project | built | The one question: #1062. A node whose `lib` holds npm's `.npmrc`: #1112.
 Every folder a yes would show is listed, and nothing is left for later: this box is the only place that names everything. A folder is written once. Under it stands what of it is shown, when that is not all of it, each name faint. A long path wraps and is never cut. The box starts on No, and Yes waits until the last row was on the screen.
@@ -92,13 +113,13 @@ x {f:│}                lib/node_modules/npm: only{f:  bin  index.js  lib  node
 x {f:│}  {dim:to undo     }delete the path's line in ~/.config/writfold/added-tool-roots
 x {f:│}
 x {f:│}    {b:1. Yes, show these 6 folders and 16 files}
-x {f:│}  {ac:❯ }{b:2. No, show nothing}
-x {f:╰─}
-x    {dim:enter answers · esc asks again next time}
+x {f:│}  {ac:▸ }{b:2. No, show nothing}
+x {f:└─}
+x    {dim:ENTER answers · ESC asks again next time}
 
-## starthome60 | Started in the home folder, at sixty columns | planned | The narrow rule of the list holds: #952, #847. | 60
+## starthome60 | Started in the home folder, at sixty columns | built | The narrow rule of the list holds: #952, #847. | 60
 The refusal wraps under its gutter and is never cut. In the list the last prompt goes first, then the date; the folder and the branch stay.
-x {ho:◆} {b:Writfold} 0.6.0
+x {ho:◆} {b:Writfold} 0.7.0
 r   ⎿ ✗ not started: the work tree would be your home folder
 p     rule  the sandbox hides the home folder, so it is never the tree an agent works in
 d     here  /home/u
@@ -107,16 +128,16 @@ y     next: choose a project below, or leave and start inside one: cd ~/work/har
 p ❯ █
 =
 d   projects with a session on this machine
-l ❯ ~/work/harbor          fix/timeout-default  21 Dec 14:02
+l ▸ ~/work/harbor          fix/timeout-default  21 Dec 14:02
 l   ~/work/ledgerlite      fix/sign             20 Dec 18:11
 l   ~/work/harbor-retry    feature/retry-budget 19 Dec 09:40
 d   … 4 more · type to filter, or type a folder
-x {f:╭─} ~{f: · }{warn:your home folder, not a project}
-x {f:╰─} {warn:» not started}{dim: · enter start there · esc leave}
+x   {b:~}{f: · }{warn:your home folder, not a project}
+x   {warn:» not started}{dim:   ENTER start there   ESC leave}
 
-## starthomeascii | Started in the home folder, without colour, in ASCII | planned | The glyph map as it is: #952.
+## starthomeascii | Started in the home folder, without colour, in ASCII | built | The glyph map as it is: #952.
 The refusal is its x and its words, the focus its >. Nothing here is said by colour.
-d + Writfold 0.6.0
+d + Writfold 0.7.0
 d   | x not started: the work tree would be your home folder
 d     rule  the sandbox hides the home folder, so it is never the tree an agent works in
 d     here  /home/u
@@ -128,6 +149,6 @@ d   projects with a session on this machine - enter starts there - esc leaves
 d > ~/work/harbor          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs
 d   ~/work/ledgerlite      fix/sign             20 Dec 18:11  Why is the income balance negative?
 d   ~/work/harbor-retry    feature/retry-budget 19 Dec 09:40  Add a budget for retries per profile
-d   ~/work/old-gateway     the folder is gone
-d +- ~ - your home folder, not a project
-d +- > not started - up/down move - enter start there - esc leave
+d - ~/work/old-gateway     the folder is gone
+d   ~ - your home folder, not a project
+d   > not started   ENTER start there   ESC leave

@@ -119,6 +119,14 @@ impl Settings {
             .is_none_or(|(load, _)| load)
     }
 
+    /// Whether interactive starts remember work trees in the projects list (#952).
+    pub fn remembers_projects(&self) -> bool {
+        self.operator
+            .as_ref()
+            .and_then(|d| d.remember)
+            .is_none_or(|(remember, _)| remember)
+    }
+
     pub fn records(&self) -> bool {
         !self.any_off(|d| d.record.is_some_and(|(on, _)| !on))
     }

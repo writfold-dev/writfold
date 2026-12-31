@@ -1,0 +1,91 @@
+######## 100
+== scrollback (5 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ a new run: say what you want done; it is recorded as you go
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ no policy configured
+ :ffffdddddddddddddddddddd
+ |  ⎿ 3/3 records · no asset names this repository
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |
+== live (0 rows)
+== pager (8 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ a new run: say what you want done; it is recorded as you go
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ no policy configured
+ :ffffdddddddddddddddddddd
+ |  ⎿ 3/3 records · no asset names this repository
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |    # note: no project matched
+ :ffffdddddddddddddddddddddddddd
+ |    # coverage=partial records=3/3 shown=2 q=5f
+ :ffffddddddddddddddddddddddddddddddddddddddddddd
+ |    # note: policy: none configured (continuity only)
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    # coverage=complete records=3/3 shown=2 omitted=0 q=b5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (6 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ a new run: say what you want done; it is recorded as you
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    go
+ :ffffdd
+ |  ⎿ no policy configured
+ :ffffdddddddddddddddddddd
+ |  ⎿ 3/3 records · no asset names this repository
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |
+== live (0 rows)
+== pager (9 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ a new run: say what you want done; it is recorded as you
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    go
+ :ffffdd
+ |  ⎿ no policy configured
+ :ffffdddddddddddddddddddd
+ |  ⎿ 3/3 records · no asset names this repository
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |    # note: no project matched
+ :ffffdddddddddddddddddddddddddd
+ |    # coverage=partial records=3/3 shown=2 q=5f
+ :ffffddddddddddddddddddddddddddddddddddddddddddd
+ |    # note: policy: none configured (continuity only)
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    # coverage=complete records=3/3 shown=2 omitted=0 q=b5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (5 rows)
+ |+ Session(start)
+ :hhSSSSSSS
+ |  | a new run: say what you want done; it is recorded as you go
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | no policy configured
+ :ffffdddddddddddddddddddd
+ |  | 3/3 records - no asset names this repository
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |
+== live (0 rows)
+== pager (8 rows)
+ |+ Session(start)
+ :hhSSSSSSS
+ |  | a new run: say what you want done; it is recorded as you go
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | no policy configured
+ :ffffdddddddddddddddddddd
+ |  | 3/3 records - no asset names this repository
+ :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ |    # note: no project matched
+ :ffffdddddddddddddddddddddddddd
+ |    # coverage=partial records=3/3 shown=2 q=5f
+ :ffffddddddddddddddddddddddddddddddddddddddddddd
+ |    # note: policy: none configured (continuity only)
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    # coverage=complete records=3/3 shown=2 omitted=0 q=b5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd

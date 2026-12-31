@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="124" viewBox="0 0 708 124" role="img" aria-label="Session start on a fresh run: On a new run with only its opening checkpoint, one row says what to do instead of noisy run and note rows, and the receipt names what was left out instead of bare partial.">
+<title>Session start on a fresh run: On a new run with only its opening checkpoint, one row says what to do instead of noisy run and note rows, and the receipt names what was left out instead of bare partial.</title>
+<rect width="708" height="124" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#7E9EF0">◆</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Session</tspan><tspan x="93.6" fill="#E5E7EC">(start)</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="43.2" fill="#858B98"> a new run: say what you want done; it is recorded as you go</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#858B98"> no policy configured</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#D4A366"> 3/3 records · no asset names this repository</tspan></text>
+</g>
+</svg>

@@ -20,8 +20,8 @@
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">to undo     </tspan><tspan x="144.0" fill="#E5E7EC">delete the path&#x27;s line in ~/.config/writfold/added-tool-roots</tspan></text>
 <text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">1. Yes, show these 6 folders and 16 files</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯ </tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">2. No, show nothing</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="43.2" fill="#858B98">enter answers · esc asks again next time</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸ </tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">2. No, show nothing</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">└─</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="43.2" fill="#858B98">ENTER answers · ESC asks again next time</tspan></text>
 </g>
 </svg>

@@ -224,8 +224,10 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
         reader.read(key(KeyCode::Char('x'))),
         vec![Input::Pick(Pick::Stop)]
     );
+    // Unrelated keys do not answer the stop question (#921); `n` keeps it.
+    assert_eq!(reader.read(key(KeyCode::Char('z'))), vec![]);
     assert_eq!(
-        reader.read(key(KeyCode::Char('z'))),
+        reader.read(key(KeyCode::Char('n'))),
         vec![Input::Pick(Pick::Other)]
     );
     assert_eq!(reader.read(key(KeyCode::Char('z'))), vec![]);

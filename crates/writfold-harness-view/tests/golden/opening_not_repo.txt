@@ -1,0 +1,71 @@
+######## 100
+== scrollback (5 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/notes
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not a repository: no branch, no /diff and no commit, and a child cannot have a tree of its own
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/notes
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not a repository: no branch, no /diff and no commit, and a child cannot have a tree of its own
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (7 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/notes
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not a repository: no branch, no /diff and no commit, and
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |    a child cannot have a tree of its own
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · S-TAB changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    asked
+ :ffffddddd
+ |
+== live (0 rows)
+== pager (6 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/notes
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not a repository: no branch, no /diff and no commit, and
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |    a child cannot have a tree of its own
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · S-TAB changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    asked
+ :ffffddddd
+######## ascii
+== scrollback (5 rows)
+ |+ Writfold 0.6.0
+ :hh
+ |  | gpt-6.3-astra - Using ChatGPT plan - ~/notes
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  | not a repository: no branch, no /diff and no commit, and a child cannot have a tree of its own
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  | /help for commands - S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |+ Writfold 0.6.0
+ :hh
+ |  | gpt-6.3-astra - Using ChatGPT plan - ~/notes
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  | not a repository: no branch, no /diff and no commit, and a child cannot have a tree of its own
+ :ffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  | /help for commands - S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

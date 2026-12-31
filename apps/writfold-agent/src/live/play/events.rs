@@ -61,11 +61,11 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
     }
 }
 
-/// The session `/new` or `/resume ID` opens, or why not now.
+/// The session `/new` opens, or why not now. (`/resume ID` checks the journal
+/// asynchronously on `Earlier::check_resume` so disk reads stay off the key loop.)
 pub(super) fn open_next(
-    command: &Command,
+    _command: &Command,
     (present, scene, busy): (&super::Present, &super::Scene, bool),
-    folder: &crate::sessions::Folder,
 ) -> Result<super::Opening, String> {
     if scene.starting {
         return Err(super::starting::REFUSED.to_owned());
@@ -73,15 +73,12 @@ pub(super) fn open_next(
     if busy || !scene.asks.is_empty() {
         return Err("a turn is running: press esc to stop it, then try again".to_owned());
     }
-    let (session, run) = match command {
-        Command::Resume(id) => (id.clone(), Some(folder.check(id)?)),
-        _ => (crate::launch::fresh_session(), None),
-    };
+    let session = crate::launch::fresh_session();
     let model = scene.model.as_ref().unwrap_or(&present.models.used);
     Ok(super::Opening {
-        confirm: run.is_none() && scene.mode_in_force() == super::Mode::Confirm,
+        confirm: scene.mode_in_force() == super::Mode::Confirm,
         session,
-        run,
+        run: None,
         model: model.clone(),
     })
 }

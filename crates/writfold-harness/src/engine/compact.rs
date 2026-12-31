@@ -141,7 +141,7 @@ impl Engine {
         } else if active.words.is_some() {
             out.push(Command::Show(View::Notice {
                 agent,
-                text: format!("{why}: nothing was cut"),
+                text: why.to_owned(),
             }));
         }
     }

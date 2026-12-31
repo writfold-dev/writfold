@@ -40,7 +40,7 @@ mod events;
 mod modes;
 mod sleep;
 mod starting;
-use asked::{heard, stop};
+use asked::{Workers, heard, stop};
 
 pub(crate) use events::answer_event;
 use events::{act, open_next};
@@ -53,12 +53,12 @@ enum Next {
     Open(Opening),
 }
 
-struct Opening {
-    session: String,
-    run: Option<String>,
-    model: ModelChoice,
+pub(super) struct Opening {
+    pub(super) session: String,
+    pub(super) run: Option<String>,
+    pub(super) model: ModelChoice,
     /// A mode may add questions, and starting over must not remove them.
-    confirm: bool,
+    pub(super) confirm: bool,
 }
 
 /// How a model is made for a session's thread.
@@ -209,9 +209,9 @@ impl Table<'_> {
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
             if matches!(played, Ok(Next::Leave)) && !live.up.load(Ordering::SeqCst) {
-                // Leaving does not wait for a slow start.
+                // Leaving does not wait for a slow start, and exits 0 (#921).
                 present.finish_writer()?;
-                return Ok(crate::session::code(None));
+                return Ok(0);
             }
             let ended = live.finish();
             let next = match played? {
@@ -219,7 +219,8 @@ impl Table<'_> {
                     self.waits = crate::tools::report::waits(&at.kb, &at.cwd);
                     self.last = how.full.then_some(at.session);
                     present.finish_writer()?;
-                    return Ok(crate::session::code(ended?));
+                    let _ = ended?;
+                    return Ok(0);
                 }
                 Next::Open(next) => next,
             };
@@ -264,13 +265,28 @@ impl Table<'_> {
         &mut self,
         present: &mut Present,
         (live, at): (&Live, &Where),
+        recording: bool,
     ) -> (Scene, Reports, Vec<String>) {
         let mut scene = Scene::default();
+        if !recording {
+            scene.start_meta.now = at.clock.or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .ok()
+                    .and_then(|d| i64::try_from(d.as_secs()).ok())
+            });
+            scene.start_meta.head = crate::start::head(&at.cwd).0;
+        }
         let mut notes = Vec::new();
         scene.opened(&self.opening(present, (live, at)));
         let unused = present.kept.unused(&present.models.used.id);
         if let Some(line) = unused.filter(|_| !live.facts.stands.resumed) {
             let line = escape(&line);
+            scene.note(&line);
+            notes.push(line);
+        }
+        if let Some(line) = crate::start::KB_LINE.get() {
+            let line = escape(line);
             scene.note(&line);
             notes.push(line);
         }
@@ -293,15 +309,21 @@ impl Table<'_> {
         keys: &edge::Keys,
         present: &mut Present,
         (live, at): (&Live, &Where),
-        mut earlier: Earlier,
+        earlier: Earlier,
     ) -> io::Result<Next> {
-        let mut signin = SignIn::new(self.source.clone(), &self.wake);
-        let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
-        let looks = Looks::new(&self.wake);
         let mut colours = crate::colours::Colours::new(at.cwd.clone(), &self.wake);
-        let (mut scene, mut reports, notes) = self.first_scene(present, (live, at));
+        let recording = std::env::var_os("WRITFOLD_RECORD").is_some_and(|v| !v.is_empty());
+        let (mut scene, reports, notes) = self.first_scene(present, (live, at), recording);
         let mut recorder = self.start_recorder(present, (live, at), notes);
-        let mut first = FirstStart::look(live, &self.wake);
+        let mut workers = Workers {
+            signin: SignIn::new(self.source.clone(), &self.wake),
+            catalogue: Catalogue::new(self.source.clone(), self.ids.clone(), at),
+            earlier,
+            reports,
+            looks: Looks::new(&self.wake),
+            statuses: report::StatusLoader::new(&self.wake),
+            first: FirstStart::look(live, at, &self.wake),
+        };
         let (started, mut starting) = (present.reader_wake.origin(), Starting::default());
         let clock = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         present.clock.mark(Cause::Input);
@@ -309,14 +331,14 @@ impl Table<'_> {
         loop {
             let came;
             (busy, came) = heard((&mut scene, present), live, busy, &mut recorder);
-            signin.poll(present, live);
-            catalogue.poll(present);
-            earlier.poll(present);
-            reports.poll(present, live, (busy, came));
-            reports.hear(present, &mut scene);
+            if let Some(next) = workers.poll((present, &mut scene, live, busy, came)) {
+                return Ok(next);
+            }
             present.copied(self.screen)?;
             let size = Size::of(self.term.size());
-            looks.poll((present, &mut scene), self.screen, size)?;
+            workers
+                .looks
+                .poll((present, &mut scene), self.screen, size)?;
             let now_ms = clock();
             let was_starting = scene.starting;
             starting.poll((present, &mut scene), live, now_ms);
@@ -324,7 +346,7 @@ impl Table<'_> {
                 recorder.starting(scene.starting);
             }
             present.take_back(&mut scene);
-            first.poll(present, &scene, live);
+            workers.first.poll(present, &scene, live);
             let prev_ms = std::mem::replace(&mut was_ms, now_ms);
             present.follow_turn(&mut scene, (prev_ms, now_ms));
             colours.show(&mut present.clock, &mut scene);
@@ -360,14 +382,7 @@ impl Table<'_> {
             if let Some(next) = self.dispatch_step(
                 step,
                 (present, &mut scene, live, at, busy, clock()),
-                (
-                    &mut signin,
-                    &mut catalogue,
-                    &earlier,
-                    &mut reports,
-                    &looks,
-                    &mut first,
-                ),
+                &mut workers,
             ) {
                 return Ok(next);
             }

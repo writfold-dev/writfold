@@ -157,6 +157,45 @@ fn form((shown_rows, trailer): (usize, bool)) -> fold::Form {
     }
 }
 
+/// Lay out `Session(start)` body rows: `last note` wraps at word boundaries and
+/// caps at 3 rows in the transcript (`whole == false`), while the pager
+/// (`whole == true`) shows the entire note (#984).
+fn start_body(block: &Block, room: Room, whole: bool, out: &mut Vec<Line>) {
+    const NOTE_MAX_ROWS: usize = 3;
+    for row in block.body.lines() {
+        if !whole && row.starts_with("last note") {
+            let mut wrapped = Vec::new();
+            rows(
+                &mut wrapped,
+                Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+                row,
+                room,
+            );
+            if wrapped.len() > NOTE_MAX_ROWS {
+                let more = wrapped.len().saturating_sub(NOTE_MAX_ROWS);
+                out.extend(wrapped.into_iter().take(NOTE_MAX_ROWS));
+                let plural = if more == 1 { "row" } else { "rows" };
+                let tail = format!("… {more} more {plural} · /kb to read it");
+                rows(
+                    out,
+                    Look::new("    ", "    ", Tone::Faint, Tone::Dim),
+                    &tail,
+                    room,
+                );
+            } else {
+                out.extend(wrapped);
+            }
+        } else {
+            rows(
+                out,
+                Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+                row,
+                room,
+            );
+        }
+    }
+}
+
 /// Lay one block out. The result depends only on the block and the room,
 /// so it can be kept while the block's `rev` and the width hold.
 pub fn lines(block: &Block, room: Room) -> Vec<Line> {
@@ -224,28 +263,32 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> (Vec<Line>, Vec<Past
         BlockKind::Call => call(block, room, shown_rows, trailer, &mut out),
         BlockKind::Host => {
             head(&mut out, ("◆ ", Tone::Host), &block.head, room);
-            // A report's block is what left this machine, or why nothing
-            // did: none of it is folded away (#892).
-            let whole = block.head.starts_with("Report(")
-                || block.head.starts_with("Attached(")
-                || block.head.contains("taken out")
-                || block.head.contains("withheld");
-            let count = match whole || crate::scene::start::is_instructions(block) {
-                true => usize::MAX,
-                false => shown_rows,
-            };
-            for row in last_lines(&block.body, count) {
-                let row_tone = if row.contains("\u{2717} not attached:") {
-                    Tone::Bad
-                } else {
-                    crate::scene::opening_tone(&block.head, row)
+            if block.head == "Session(start)" && !block.tail.is_empty() {
+                start_body(block, room, trailer, &mut out);
+            } else {
+                // A report's or opening block is never folded away (#892, #984).
+                let whole = block.head.starts_with("Writfold ")
+                    || block.head.starts_with("Report(")
+                    || block.head.starts_with("Attached(")
+                    || block.head.contains("taken out")
+                    || block.head.contains("withheld");
+                let count = match whole || crate::scene::start::is_instructions(block) {
+                    true => usize::MAX,
+                    false => shown_rows,
                 };
-                rows(
-                    &mut out,
-                    Look::new("  ⎿ ", "    ", Tone::Faint, row_tone),
-                    row,
-                    room,
-                );
+                for row in last_lines(&block.body, count) {
+                    let row_tone = if row.contains("\u{2717} not attached:") {
+                        Tone::Bad
+                    } else {
+                        crate::scene::opening_tone(&block.head, row)
+                    };
+                    rows(
+                        &mut out,
+                        Look::new("  ⎿ ", "    ", Tone::Faint, row_tone),
+                        row,
+                        room,
+                    );
+                }
             }
             crate::scene::start::closing(block, room, trailer, &mut out);
         }

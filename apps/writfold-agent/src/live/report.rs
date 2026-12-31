@@ -9,12 +9,15 @@ use crate::{
     providers::models,
     session::{self, Where},
     tools::CoreTools,
+    wake::{Bell, Post, channel},
 };
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::Receiver;
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{
+    clock::Cause,
     declared::Declared,
-    report::{self, Stands},
+    report::{self, Place, Stands},
     scene::Scene,
 };
 
@@ -65,9 +68,13 @@ pub(super) fn facts(
     let stands = Stands {
         session: at.session.clone(),
         resumed,
-        turn: format!("{requests} model requests, children's included · {from}"),
-        run: at.run.clone(),
+        place: Place {
+            folder: at.cwd.display().to_string(),
+            run: at.run.clone(),
+            home_cmd: None,
+        },
         kb: instructions::shown(&at.kb, home.as_deref()),
+        turn: format!("{requests} model requests, children's included · {from}"),
         pin: pin.map(|pin| pin.trim_start_matches("sha256:").chars().take(7).collect()),
         rules: writfold_kb::guard::rules::all(&at.kb, &at.cwd).0.len(),
         modes: policy.modes().len(),
@@ -141,27 +148,92 @@ fn held(at: &Where) -> Vec<String> {
     }
 }
 
-/// `/status`.
-pub(super) fn status(
-    scene: &mut Scene,
-    (present, source): (&mut Present, &Source),
-    (at, facts): (&Where, &Facts),
-) {
-    let line = source.status();
+/// Async loader for `/status` so disk/SQLite reads never block the key loop (#1069).
+pub(super) struct StatusLoader {
+    to: Post<(Stands, u64)>,
+    from: Receiver<(Stands, u64)>,
+}
+
+impl StatusLoader {
+    pub(super) fn new(wake: &Bell) -> Self {
+        let (to, from) = channel(wake);
+        StatusLoader { to, from }
+    }
+
+    pub(super) fn request(
+        &self,
+        scene: &Scene,
+        (present, source): (&Present, &Source),
+        (at, facts): (&Where, &Facts),
+        home_cmd: Option<String>,
+    ) {
+        let model = scene.model.as_ref().unwrap_or(&present.models.used).clone();
+        let effort_from = present.effort_from(&model).map(str::to_owned);
+        let own = present.reported.of(&model.id);
+        let show_account = present.how.account;
+        let forgotten = present.forgotten;
+        let source = source.clone();
+        let at = at.clone();
+        let roots = facts.roots.clone();
+        let base = facts.stands.clone();
+        let to = self.to.clone();
+        crate::runtime::spawn_blocking(move || {
+            let stands = gather_status(
+                &source,
+                show_account,
+                &at,
+                &roots,
+                base,
+                (model, effort_from, own, home_cmd),
+            );
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a closed channel means the session was left, and there is no one left to tell"
+            )]
+            let _ = to.send((stands, forgotten));
+        });
+    }
+
+    pub(super) fn poll(&self, present: &mut Present, scene: &mut Scene) {
+        while let Ok((stands, forgotten)) = self.from.try_recv() {
+            let (title, mut facts) = report::status(scene, &stands);
+            if forgotten > 0 {
+                let late = format!("{forgotten} frames waited for the slow look");
+                facts.push(report::fact("screen", late));
+            }
+            scene.report(title, facts);
+            present.clock.mark(Cause::Input);
+        }
+    }
+}
+
+fn gather_status(
+    source: &Source,
+    show_account: bool,
+    at: &Where,
+    roots: &crate::roots::Shared,
+    base: Stands,
+    (model, effort_from, own, home_cmd): (
+        ModelChoice,
+        Option<String>,
+        Option<writfold_harness_view::models::Own>,
+        Option<String>,
+    ),
+) -> Stands {
+    let line = source.status_with(show_account);
     let signed_in = line
         .split_once(": ")
         .map_or(line.as_str(), |(_, said)| said);
     let signed_in = signed_in
         .strip_prefix("signed in with ")
         .unwrap_or(signed_in);
-    let model = (scene.model.as_ref()).unwrap_or(&present.models.used);
-    let effort_from = present.effort_from(model).map(str::to_owned);
-    // Read now: a box may have added folders since the start.
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
-    let bound = facts.roots.now().bind;
-    let stands = Stands {
+    let bound = roots.now().bind;
+    let mut place = base.place.clone();
+    place.home_cmd = home_cmd;
+    Stands {
         roots: bound.len(),
         shown: bound
             .iter()
@@ -171,27 +243,17 @@ pub(super) fn status(
         known: models::known(&model.id),
         model: Some(model.clone()),
         effort_from,
-        own: present.reported.of(&model.id),
+        own,
+        place,
         step: step(at),
-        children: children(at, model),
+        children: children(at, &model),
         held: held(at),
-        ..facts.stands.clone()
-    };
-    let (title, mut facts) = report::status(scene, &stands);
-    if present.forgotten > 0 {
-        let late = format!("{} frames waited for the slow look", present.forgotten);
-        facts.push(report::fact("screen", late));
+        ..base
     }
-    scene.report(title, facts);
-    present
-        .clock
-        .mark(writfold_harness_view::clock::Cause::Input);
 }
 
 /// `/tools`: print each model-visible tool's operations straight from the table (#1742).
 pub(super) fn tools(scene: &mut Scene, present: &mut Present) {
     scene.report("/tools", crate::definitions::report_facts());
-    present
-        .clock
-        .mark(writfold_harness_view::clock::Cause::Input);
+    present.clock.mark(Cause::Input);
 }

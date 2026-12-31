@@ -123,7 +123,25 @@ pub(crate) fn lines(block: &Block, room: Room, form: fold::Form) -> Vec<Line> {
     if let Some(too) = too {
         named(&mut out, (indent, indent), Tone::Dim, too, room);
     }
-    let fix = refusal.fix.as_deref().unwrap_or("none named");
+    let fallback;
+    let fix = match refusal
+        .fix
+        .as_deref()
+        .map(str::trim)
+        .filter(|fix| !fix.is_empty())
+    {
+        Some(fix) => fix,
+        None => {
+            fallback = match parts.and_then(|p| p.file.as_deref()) {
+                Some(file) => format!("read {file}, or change the call"),
+                None if refusal.site == "stop" => {
+                    "finish what is owed above, then end the turn".to_owned()
+                }
+                None => "change the call, or check the rule above".to_owned(),
+            };
+            &fallback
+        }
+    };
     let label = format!("{indent}next: ");
     named(&mut out, (&label, indent), Tone::Warn, fix, room);
     out
@@ -163,7 +181,9 @@ fn named(out: &mut Vec<Line>, (label, indent): (&str, &str), tone: Tone, text: &
 
 #[cfg(test)]
 mod tests {
-    use super::without_next;
+    use super::*;
+    use crate::scene::Scene;
+    use writfold_harness::{event::View, id::AgentId, site::Site};
 
     #[test]
     fn the_next_clause_is_cut_and_a_rule_tail_stays() {
@@ -173,5 +193,35 @@ mod tests {
             "owes: a read (rule: r.toml)"
         );
         assert_eq!(without_next("no clause"), "no clause");
+    }
+
+    #[test]
+    fn a_refusal_without_a_fix_gives_an_actionable_next_row_never_none_named() {
+        let mut scene = Scene::default();
+        scene.apply(&View::Refused {
+            agent: AgentId::MAIN,
+            call: None,
+            site: Site::PreTool,
+            reason: "running outside the sandbox needs approval".to_owned(),
+            fix: None,
+            head: Some(("run".to_owned(), "gh pr create".to_owned())),
+            parts: None,
+        });
+        let block = &scene.blocks[0];
+        let room = Room {
+            draw: crate::cells::Draw::Full,
+            width: 80,
+            measure: |_| 1,
+        };
+        let rendered: String = lines(block, room, fold::Form::Folded)
+            .into_iter()
+            .map(|l| l.text)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!rendered.contains("none named"), "{rendered}");
+        assert!(
+            rendered.contains("next: change the call, or check the rule above"),
+            "{rendered}"
+        );
     }
 }

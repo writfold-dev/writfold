@@ -240,25 +240,37 @@ fn only_y_after_x_stops_and_it_stops_the_agent_asked_about() {
         assert_eq!(picker.key(Key::Yes, &later), wanted, "{later:?}");
         assert_eq!(picker.confirm, None);
     }
-    for other in [
-        Key::Up,
-        Key::Down,
-        Key::Enter,
-        Key::Esc,
-        Key::Tab,
-        Key::Stop,
-        Key::Other,
-        Key::Click(ag(1)),
-    ] {
+    for keep in [Key::Esc, Key::Other] {
         let mut picker = Picker::default();
         picker.key(Key::Down, &full);
         picker.key(Key::Stop, &full);
         let before = (picker.mode, picker.focus);
-        assert_eq!(picker.key(other, &full), None, "{other:?}");
+        assert_eq!(picker.key(keep, &full), None, "{keep:?}");
         assert_eq!(
             (picker.mode, picker.focus, picker.confirm),
             (before.0, before.1, None)
         );
+    }
+    // Arrows in the list close the question AND move focus (#921).
+    let mut picker = Picker::default();
+    picker.key(Key::Down, &full);
+    assert_eq!(picker.focus, Some(ag(1)));
+    picker.key(Key::Stop, &full);
+    assert_eq!(picker.confirm, Some(ag(1)));
+    assert_eq!(picker.key(Key::Down, &full), None);
+    assert_eq!(picker.confirm, None);
+    assert_eq!(picker.focus, Some(ag(3)));
+    picker.key(Key::Stop, &full);
+    assert_eq!(picker.key(Key::Up, &full), None);
+    assert_eq!(picker.confirm, None);
+    assert_eq!(picker.focus, Some(ag(1)));
+    // Non-confirm/non-arrow keys do not eat the question.
+    for ignored in [Key::Enter, Key::Tab, Key::Stop, Key::Click(ag(1))] {
+        let mut picker = Picker::default();
+        picker.key(Key::Down, &full);
+        picker.key(Key::Stop, &full);
+        assert_eq!(picker.key(ignored, &full), None, "{ignored:?}");
+        assert_eq!(picker.confirm, Some(ag(1)), "{ignored:?}");
     }
 }
 

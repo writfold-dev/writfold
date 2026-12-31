@@ -79,6 +79,16 @@ fn plural(count: usize, one: &str) -> String {
     format!("{count} {one}{}", if count == 1 { "" } else { "s" })
 }
 
+/// Where the session is running: folder, run, and optional asset-record command (#1063, #1069).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Place {
+    /// The session's full working folder path (#1069), since the status box shortens it.
+    pub folder: String,
+    pub run: String,
+    /// Optional command to record this repository as an asset in the KB (#1063).
+    pub home_cmd: Option<String>,
+}
+
 /// What `/status` needs beyond the scene.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Stands {
@@ -93,7 +103,7 @@ pub struct Stands {
     pub known: Known,
     pub session: String,
     pub resumed: bool,
-    pub run: String,
+    pub place: Place,
     /// The open step, from 1, and how many there are.
     pub step: Option<(usize, usize)>,
     pub kb: String,
@@ -220,14 +230,28 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
         session.push(plural(scene.uncertain(), "uncertain call"));
     }
     facts.push(fact("session", session.join(" · ")));
+    if !stands.place.folder.is_empty() {
+        facts.push(fact("folder", stands.place.folder.as_str()));
+    }
     facts.extend(owes(scene));
     facts.extend(unsure(scene, &stands.held));
     facts.extend(asked(scene));
+    push_env_facts(scene, stands, &mut facts);
+    for fact in &mut facts {
+        fact.text = crate::decide::escape(&fact.text);
+    }
+    ("status", facts)
+}
+
+fn push_env_facts(scene: &Scene, stands: &Stands, facts: &mut Vec<Fact>) {
     let step = (stands.step).map_or_else(String::new, |(at, of)| format!(" · step {at} of {of}"));
     facts.push(fact(
         "run",
-        format!("{}{step} · KB {}", stands.run, stands.kb),
+        format!("{}{step} · KB {}", stands.place.run, stands.kb),
     ));
+    if let Some(cmd) = &stands.place.home_cmd {
+        facts.push(fact("kb home", cmd.as_str()));
+    }
     let policy = match &stands.pin {
         Some(pin) => format!(
             "pinned at {pin} · {} · {}",
@@ -251,8 +275,10 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     if !stands.files.is_empty() {
         facts.push(fact("instructions", stands.files.join(" · ")));
     }
-    let effects = effects(&stands.standings, scene.mode_in_force());
-    facts.push(fact("standing", effects));
+    facts.push(fact(
+        "standing",
+        effects(&stands.standings, scene.mode_in_force()),
+    ));
     if !scene.work.is_empty() {
         let folders = scene.work.join(" · ");
         facts.push(fact("work folders", format!("{folders} · /work")));
@@ -265,8 +291,42 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
         let held = held.join(" · ");
         facts.push(fact("approved", format!("{held} · /forget N drops one")));
     }
-    for fact in &mut facts {
-        fact.text = crate::decide::escape(&fact.text);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_shows_full_folder_and_optional_kb_home_command() {
+        let scene = Scene::default();
+        let stands = Stands {
+            signed_in: "signed in".to_owned(),
+            session: "s-1".to_owned(),
+            place: Place {
+                folder: "/home/u/work/very/deep/project".to_owned(),
+                run: "run-1".to_owned(),
+                home_cmd: Some(
+                    "writfold kb record asset project --kind repository --name project --locator https://example.invalid/o/p --projects p"
+                        .to_owned(),
+                ),
+            },
+            kb: "~/kb".to_owned(),
+            ..Stands::default()
+        };
+        let (title, facts) = status(&scene, &stands);
+        assert_eq!(title, "status");
+        assert!(
+            facts
+                .iter()
+                .any(|f| f.label == "folder" && f.text == "/home/u/work/very/deep/project"),
+            "{facts:?}"
+        );
+        assert!(
+            facts
+                .iter()
+                .any(|f| f.label == "kb home" && f.text.contains("writfold kb record asset")),
+            "{facts:?}"
+        );
     }
-    ("status", facts)
 }

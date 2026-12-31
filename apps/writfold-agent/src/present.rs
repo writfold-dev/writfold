@@ -159,8 +159,8 @@ pub struct Present {
     /// The report drafts `/reports` lists, and the one in its box (#890).
     pub drafts: writfold_harness_view::drafts::Drafts,
     review: Option<writfold_harness_view::review_box::Review>,
-    /// The box of the first start (#1062).
-    offer: Option<writfold_harness_view::offer_box::Offer>,
+    /// The box of the first start (#1062 tools, #1063 KB home).
+    offer: Option<offer::ActiveOffer>,
     /// What the title says and when the bell rang (#1589, #950).
     presence: writfold_harness_view::presence::Presence,
     /// Last typing-grace state sent to the engine (`TaskEvent::Typing`, #950).

@@ -195,7 +195,7 @@ impl Present {
         } else if self.opening(scene) {
             self.open_box_key(&key)
         } else if self.offering(scene) {
-            self.offer_key(&key)
+            super::offer::offer_key(self, &key)
         } else if self.reviewing(scene) {
             self.review_key(&key)
         } else {

@@ -1,0 +1,91 @@
+== 100 (14 rows)
+ |◆ Writfold 0.7.0
+ :hhSSSSSSSS
+ |  ⎿ ✗ not started: the work tree would be your home folder
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    rule  the sandbox hides the home folder, so it is never the tree an agent works in
+ :dddddddddd
+ |    here  /home/u
+ :ddddddddddddddddd
+ |    next: choose a project below, or leave and start inside one: cd ~/work/harbor && writfold
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |────────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |❯ 
+ :aa
+ |────────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  projects with a session on this machine · enter starts there · esc leaves
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|▸ ~/work/harbor       fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs
+ :aa                    dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |- ~/work/old-gateway  the folder is gone
+ :dddddddddddddddddddddddddddddddddddddddd
+ |  … 3 more · type to filter, or type a folder
+ :ddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~ · your home folder, not a project
+ :ffSfffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  » not started   ↑↓ move   ENTER start there   ESC leave
+ :wwwwwwwwwwwwwwwfff  dddddddd     ddddddddddddddd   dddddd
+== 60 (16 rows)
+ |◆ Writfold 0.7.0
+ :hhSSSSSSSS
+ |  ⎿ ✗ not started: the work tree would be your home folder
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    rule  the sandbox hides the home folder, so it is never
+ :dddddddddd
+ |          the tree an agent works in
+ :ffffffffff
+ |    here  /home/u
+ :ddddddddddddddddd
+ |    next: choose a project below, or leave and start inside
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |          one: cd ~/work/harbor && writfold
+ :ffffffffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |❯ 
+ :aa
+ |────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  projects with a session on this machine
+ :ddddddddddddddddddddddddddddddddddddddddd
+F|▸ ~/work/harbor       fix/timeout-default  21 Dec 14:02
+ :aa                    ddddddddddddddddddddddddddddddddd
+ |- ~/work/old-gateway  the folder is gone
+ :dddddddddddddddddddddddddddddddddddddddd
+ |  … 3 more · type to filter, or type a folder
+ :ddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~ · your home folder, not a project
+ :ffSfffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  » not started   ENTER start there   ESC leave
+ :wwwwwwwwwwwwwwwfff     ddddddddddddddd   dddddd
+== ascii (14 rows)
+ |+ Writfold 0.7.0
+ :hhSSSSSSSS
+ |  | x not started: the work tree would be your home folder
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    rule  the sandbox hides the home folder, so it is never the tree an agent works in
+ :dddddddddd
+ |    here  /home/u
+ :ddddddddddddddddd
+ |    next: choose a project below, or leave and start inside one: cd ~/work/harbor && writfold
+ :wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |----------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |> 
+ :aa
+ |----------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  projects with a session on this machine - enter starts there - esc leaves
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|> ~/work/harbor       fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs
+ :aa                    dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |- ~/work/old-gateway  the folder is gone
+ :dddddddddddddddddddddddddddddddddddddddd
+ |  ~ 3 more - type to filter, or type a folder
+ :ddddddddddddddddddddddddddddddddddddddddddddd
+ |  ~ - your home folder, not a project
+ :ffSfffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |  > not started   up/down move   ENTER start there   ESC leave
+ :wwwwwwwwwwwwwwwfff       dddddddd     ddddddddddddddd   dddddd

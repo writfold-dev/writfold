@@ -13,6 +13,9 @@ use writfold_kb::declared::applies;
 use writfold_kb::workspace::{Asked, Asker, Decision, which_or_create};
 use writfold_runtime::git::start::{self, Does, Programs};
 
+pub mod home_offer;
+pub mod projects;
+
 pub use writfold_kb::workspace::{SETTING, Via};
 
 /// The KB chosen, and whether this start created it.
@@ -43,6 +46,10 @@ pub struct Run {
 
 /// [`Run::passed`] of this process's start, for the opening of the screen.
 pub static PASSED: OnceLock<String> = OnceLock::new();
+
+/// The KB and run summary line for this interactive start, drawn inside the
+/// full screen's opening block instead of raw stderr (#984).
+pub static KB_LINE: OnceLock<String> = OnceLock::new();
 
 /// The Git top-level of `cwd`, as Core finds a repository.
 pub(crate) fn top_level(cwd: &Path) -> Option<PathBuf> {

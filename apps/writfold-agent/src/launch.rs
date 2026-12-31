@@ -1,74 +1,22 @@
 //! What `writfold-agent` does with its options: the demo, a scripted or
 //! one-prompt turn, the packet, or the interactive session on the KB and
 //! run [`crate::start`] chose.
+mod packet;
+mod wrong;
+
 use super::{
-    Options, absent, auth, demo, editor, last_word, live, load, provider, roots, session, sessions,
+    Options, absent, auth, demo, last_word, live, load, provider, roots, session, sessions,
     standings, start,
 };
 use std::{
     env,
-    io::{self, IsTerminal, Write},
+    io::{self, IsTerminal},
     path::{Path, PathBuf},
 };
 use writfold_harness_view::{
     slash,
     usage::{About, SignIn},
 };
-use writfold_kb::{self as kb, Request, Verb};
-
-struct Project {
-    root: PathBuf,
-    cwd: PathBuf,
-    run: String,
-}
-
-struct Reading {
-    text: String,
-    exit: u8,
-}
-
-impl Project {
-    fn packet(&self) -> Reading {
-        let request = Request {
-            verb: Verb::Packet {
-                run: Some(self.run.clone()),
-            },
-            kb: Some(self.root.clone()),
-            cwd: self.cwd.clone(),
-            budget: kb::DEFAULT_BUDGET,
-            cursor: None,
-            json: false,
-            now: None,
-            probe: kb::write::no_probe,
-            contain: Default::default(),
-        };
-        match kb::run(&request) {
-            Ok(out) => {
-                let mut text = out.text;
-                for report in out.report.iter().chain(&out.shown) {
-                    for entry in &report.diagnostics {
-                        text.push_str(&format!(
-                            "\n{}: {}: {}",
-                            entry.file, entry.code, entry.message
-                        ));
-                    }
-                }
-                if let Some(drawn) = out.drawn {
-                    text.push('\n');
-                    text.push_str(&drawn);
-                }
-                Reading {
-                    text: editor::clean(&text),
-                    exit: out.exit,
-                }
-            }
-            Err(error) => Reading {
-                text: editor::clean(&format!("Core: {error}")),
-                exit: error.exit_code(),
-            },
-        }
-    }
-}
 
 pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) -> io::Result<u8> {
     if let Some(seconds) = options.load.load_test {
@@ -84,9 +32,15 @@ pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) ->
     let (record, replay) = (options.record.clone(), options.replay_provider.clone());
     let lenient = options.replay_lenient;
     let (cwd, home) = places()?;
-    if let Err(why) = start::tree(&cwd, &home) {
-        return Ok(refuse(&why));
-    }
+    let interactive_tty = options.prompt.is_none()
+        && options.script.is_none()
+        && !options.once
+        && io::stdin().is_terminal()
+        && io::stdout().is_terminal();
+    let cwd = match wrong::check_or_pick(cwd, &home, interactive_tty)? {
+        Ok(dir) => dir,
+        Err(code) => return Ok(code),
+    };
     let both_given = options.kb.is_some() && options.run.is_some();
     let kb_chosen = match start::kb(options.kb.clone(), &cwd, &home) {
         Ok(kb) => kb,
@@ -107,17 +61,49 @@ pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) ->
     if let Err(why) = picked {
         return Ok(refuse(&why));
     }
+    if wrong::leave_for_other_checkout(
+        interactive_tty,
+        options.run.is_some(),
+        (&root, &cwd, &home),
+    )? {
+        return Ok(0);
+    }
     let run = match start::run(options.run.clone(), &root, &cwd) {
         Ok(run) => run,
         Err(why) => return Ok(refuse(&why)),
     };
-    announce(&kb_chosen, &run, both_given);
-    let run = run.id;
     let wants_model = options.model.is_some()
         || options.prompt.is_some()
         || (options.script.is_none() && !options.once);
-    if wants_model && options.prompt.is_none() {
-        return start_interactive(options, root, run, &home, (record, replay, lenient), loaded);
+    let interactive = wants_model && options.prompt.is_none();
+    if interactive {
+        wrong::remember(&cwd, &home, loaded.remembers_projects());
+    }
+    announce(&kb_chosen, &run, both_given, interactive);
+    dispatch(
+        options,
+        (root, run.id, &home),
+        (wants_model, interactive, record, replay, lenient),
+        bounds,
+        loaded,
+    )
+}
+
+fn dispatch(
+    options: Options,
+    (root, run, home): (PathBuf, String, &Path),
+    (wants_model, interactive, record, replay, lenient): (
+        bool,
+        bool,
+        Option<PathBuf>,
+        Option<PathBuf>,
+        bool,
+    ),
+    bounds: crate::inbox::DrivenBounds,
+    loaded: std::sync::Arc<standings::Settings>,
+) -> io::Result<u8> {
+    if interactive {
+        return start_interactive(options, root, run, home, (record, replay, lenient), loaded);
     }
     if let (true, Some(prompt)) = (wants_model, &options.prompt) {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
@@ -135,7 +121,7 @@ pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) ->
         return scripted(&options, root, run, file, bounds, loaded);
     }
     if options.once {
-        return print_packet(root, run);
+        return packet::print_packet(root, run);
     }
     Err(io::Error::other(
         "nothing to do: use --once, --script, --prompt or no option for the session",
@@ -168,22 +154,18 @@ fn start_interactive(
     )
 }
 
-fn print_packet(root: PathBuf, run: String) -> io::Result<u8> {
-    let project = Project {
-        root,
-        cwd: env::current_dir()?,
-        run,
-    };
-    let reading = project.packet();
-    io::stdout().lock().write_all(reading.text.as_bytes())?;
-    Ok(reading.exit)
-}
-
-/// Say what the start chose, unless the command line gave both, and keep
-/// the line for a run passed over: the full screen covers stderr.
-fn announce(kb: &start::Kb, run: &start::Run, both_given: bool) {
+/// Say what the start chose, unless the command line gave both. For an
+/// interactive full-screen session (#984), keep the KB/run line for the
+/// opening block instead of printing a stray line to stderr before full screen.
+fn announce(kb: &start::Kb, run: &start::Run, both_given: bool, interactive: bool) {
     if !both_given {
-        say(&start::line(kb, run));
+        let text = start::line(kb, run);
+        if interactive {
+            let first = text.lines().next().unwrap_or(&text).to_owned();
+            let _ = start::KB_LINE.set(first);
+        } else {
+            say(&text);
+        }
     }
     if let Some(line) = &run.passed {
         start::PASSED.get_or_init(|| line.clone());

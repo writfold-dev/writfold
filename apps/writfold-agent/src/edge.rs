@@ -190,8 +190,9 @@ impl Reader {
             return Some(self.mail_key(key));
         }
         if self.confirming && self.pick.mode != Mode::Off {
-            self.confirming = false;
-            return Some(vec![Input::Pick(pick::answer(key))]);
+            let mapped = pick::answer(key, self.pick.mode == Mode::List);
+            self.confirming &= mapped.is_none();
+            return Some(mapped.map(Input::Pick).into_iter().collect());
         }
         match self.pick.mode {
             Mode::List => Some(self.pick(pick::list(key))),

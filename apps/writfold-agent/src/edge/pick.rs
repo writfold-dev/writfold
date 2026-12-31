@@ -159,12 +159,21 @@ pub fn list(key: &KeyEvent) -> Option<Key> {
     }
 }
 
-/// The answer to a stop that waits: `y` stops, any other key keeps.
-pub fn answer(key: &KeyEvent) -> Key {
-    if ctrl(key).is_none() && key.code == KeyCode::Char('y') {
-        Key::Yes
-    } else {
-        Key::Other
+/// The answer to a stop that waits (#921): `y` stops, only `n` and Esc
+/// (or Ctrl+C) keep, and Up/Down move and close the question in the list.
+pub fn answer(key: &KeyEvent, list_mode: bool) -> Option<Key> {
+    if ctrl(key) == Some('c') {
+        return Some(Key::Other);
+    }
+    if ctrl(key).is_some() || key.modifiers.contains(KeyModifiers::ALT) {
+        return None;
+    }
+    match key.code {
+        KeyCode::Char('y') => Some(Key::Yes),
+        KeyCode::Char('n') | KeyCode::Esc => Some(Key::Other),
+        KeyCode::Up if list_mode => Some(Key::Up),
+        KeyCode::Down if list_mode => Some(Key::Down),
+        _ => None,
     }
 }
 

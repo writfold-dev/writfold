@@ -23,6 +23,9 @@ pub struct Screen {
     /// Rows that only changed place are moved by the terminal (#1807); off,
     /// every row that changed is written again.
     pub moves: bool,
+    /// Whether `/status` shows the signed-in account address (#921); off,
+    /// it shows `signed in` only.
+    pub account: bool,
 }
 
 impl Default for Screen {
@@ -36,6 +39,7 @@ impl Default for Screen {
             light: false,
             bell: Bell::All,
             moves: true,
+            account: true,
         }
     }
 }
@@ -74,6 +78,7 @@ impl Screen {
             "motion" => &mut self.motion,
             "markdown" => &mut self.markdown,
             "moves" => &mut self.moves,
+            "account" => &mut self.account,
             _ => return Err(format!("`{key}` is not a key of `[screen]`")),
         };
         *on = value
@@ -116,7 +121,7 @@ mod tests {
 
     #[test]
     fn the_file_sets_each_key_and_the_environment_counts_over_it() -> Result<(), String> {
-        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\ntheme = \"light\"\nbell = false\nmoves = false\n";
+        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\ntheme = \"light\"\nbell = false\nmoves = false\naccount = false\n";
         let set = crate::roots::parse(&format!("schema = \"writfold-harness/1\"\n{text}"))?;
         let (screen, line) = set.screen.ok_or("no [screen]")?;
         let none = Screen {
@@ -128,6 +133,7 @@ mod tests {
             light: true,
             bell: Bell::Off,
             moves: false,
+            account: false,
         };
         assert_eq!((screen, line), (none, 3));
         assert_eq!(set.operators_only(), Some(("`[screen]`", 3)));

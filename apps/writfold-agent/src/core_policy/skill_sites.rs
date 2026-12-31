@@ -10,9 +10,11 @@
 //! loads the skill as its own recorded call and injects it, and the call
 //! is refused once (or judged again, without `ONCE`). Required rows (the
 //! start packet, each skill loaded) are injected again after a context cut.
+mod start_packet;
+
 use super::CorePolicy;
 use crate::{skills, tools};
-use serde_json::{Value, json};
+use serde_json::Value;
 use writfold_core::guard::{Decision, Fact};
 use writfold_core::native::policy::{Prereq, judge, prerequisite};
 use writfold_core::site::{Basis, Posture};
@@ -71,21 +73,8 @@ impl CorePolicy {
             );
         }
         self.started = true;
-        let input = json!({"hook_event_name": "SessionStart", "session_id": self.session,
-            "cwd": self.cwd.display().to_string(), "source": "startup"});
-        let env = writfold_kb::hook::HookEnv {
-            kb: Some(self.ws.root.clone()),
-            cwd: self.cwd.clone(),
-            now: Some(self.now()),
-            home: self.home.clone(),
-        };
-        let out = writfold_kb::hook::run("session-start", &input.to_string(), &env);
         let mut verdict = Verdict::pass();
-        let packet = start_packet(&out.stdout).map(|text| match self.reports_off {
-            true => text,
-            false => format!("{text}\n{REPORTING}"),
-        });
-        if let Some(text) = packet {
+        if let Some(text) = start_packet::build_start_packet(self) {
             let row = Injection {
                 source: "session-start".into(),
                 text,
@@ -168,6 +157,25 @@ impl CorePolicy {
         // The instructions stay in front of the conversation through a cut,
         // so the agent still has them: said again after the cut line.
         self.credit_given(0);
+        // Rebuild the start packet from the KB as it stands now (#984) so
+        // checkpoints written since session start are reflected, and log it.
+        if let Some(fresh_text) = start_packet::build_start_packet(self) {
+            start_packet::record_start_refresh(self, &fresh_text);
+            let row = Injection {
+                source: "session-start".into(),
+                text: fresh_text,
+                required: true,
+            };
+            if let Some(slot) = self
+                .required
+                .iter_mut()
+                .find(|r| r.source == "session-start")
+            {
+                *slot = row;
+            } else {
+                self.required.insert(0, row);
+            }
+        }
         let ids: Vec<String> = (self.required.iter())
             .filter_map(|row| row.source.strip_prefix("skill:").map(str::to_owned))
             .collect();

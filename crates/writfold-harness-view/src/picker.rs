@@ -185,11 +185,24 @@ impl Picker {
         if let Some(target) = self.mailing {
             return self.mail_key(key, target, roster);
         }
-        if let Some(target) = self.confirm.take() {
-            return (key == Key::Yes && roster.contains(&target)).then_some(match target {
-                Item::Agent(id) => Action::Stop(id),
-                Item::Task(id) => Action::StopTask(id),
-            });
+        if let Some(target) = self.confirm {
+            match key {
+                Key::Yes => {
+                    self.confirm = None;
+                    return roster.contains(&target).then_some(match target {
+                        Item::Agent(id) => Action::Stop(id),
+                        Item::Task(id) => Action::StopTask(id),
+                    });
+                }
+                Key::Other | Key::Esc => {
+                    self.confirm = None;
+                    return None;
+                }
+                Key::Up | Key::Down if self.mode == Mode::List => {
+                    self.confirm = None;
+                }
+                _ => return None,
+            }
         }
         if let Key::Click(item) = key {
             self.click(item, roster);

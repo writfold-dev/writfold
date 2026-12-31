@@ -290,7 +290,7 @@ fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
 }
 
 /// A cut of nothing asks no site, so no read loses its credit; it is said
-/// only to an operator who asked.
+/// only to an operator who asked, in one clean clause (#921).
 #[test]
 fn a_cut_that_would_drop_nothing_touches_nothing() {
     let (mut engine, _) = Engine::new();
@@ -298,7 +298,8 @@ fn a_cut_that_would_drop_nothing_touches_nothing() {
     let said = weighed(&mut engine, Some(""), 0);
     assert!(matches!(
         said.as_slice(),
-        [Command::Show(View::Notice { text, .. })] if text.contains("nothing to drop")
+        [Command::Show(View::Notice { text, .. })]
+            if text == "there is nothing to drop yet" && !text.contains("nothing was cut")
     ));
 }
 

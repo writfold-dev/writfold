@@ -1,12 +1,14 @@
-//! The one question at the first start in a project (#1062): asked of the
-//! session's tool roots, and its answer given back to them. Only a terminal
-//! session has it; with `--prompt` or a script nobody is asked.
+//! The first-start questions (#1062 tools, #1063 KB home): tools first, then
+//! KB home, never both in one box. Only a terminal session has them; with
+//! `--prompt`, `--once` or a script nobody is asked.
 mod groups;
 
 use super::Live;
 use crate::{
     present::Present,
     roots::{First, Machine, is_browsers, is_registry, named_library, shown},
+    session::Where,
+    start::home_offer::{self, Candidate as HomeCandidate},
     wake::{Bell, channel},
 };
 use std::{
@@ -16,7 +18,7 @@ use std::{
 use writfold_harness::event::Mode;
 use writfold_harness_view::{
     clock::Cause,
-    offer_box::{Choice, Offer},
+    offer_box::{Choice, HomeOffer, Offer},
     scene::Scene,
 };
 
@@ -24,67 +26,112 @@ const ALSO: &str =
     "cargo finds its downloaded packages. Your cargo tokens and settings stay hidden.";
 const BROWSERS: &str = "Commands are told where the browsers are.";
 
+enum AskedBox {
+    Tools(First),
+    Home(HomeCandidate),
+}
+
 /// The look for what to ask, and what the box open now asks.
 pub(super) struct FirstStart {
     /// The answer of the thread that looks; none once it was taken.
-    looking: Option<Receiver<Option<First>>>,
-    /// Found, and waiting for the prompt's place to be free.
+    looking: Option<Receiver<(Option<First>, Option<HomeCandidate>)>>,
+    /// Found tools offer, waiting for the prompt's place to be free.
     found: Option<First>,
-    asked: Option<First>,
+    /// Found KB-home candidate (#1063), waiting until tools offer is done.
+    home: Option<HomeCandidate>,
+    /// Command to record the KB home for `/status` when unrecorded (#1063).
+    home_cmd: Option<String>,
+    asked: Option<AskedBox>,
 }
 
 impl FirstStart {
-    /// Look on a thread: it walks folders, and the first frame and the keys
-    /// do not wait for it.
-    pub fn look(live: &Live, wake: &Bell) -> Self {
+    /// Look on a thread: it walks folders and checks KB home, so the first
+    /// frame and the keys do not wait for it.
+    pub fn look(live: &Live, at: &Where, wake: &Bell) -> Self {
         let (send, looking) = channel(wake);
         let roots = live.facts.roots.clone();
+        let (kb, cwd) = (at.kb.clone(), at.cwd.clone());
         crate::runtime::spawn_blocking(move || {
-            let found = roots.first(&Machine::here());
+            let tools = roots.first(&Machine::here());
+            let op_dir = crate::roots::operator_dir_here();
+            let home = home_offer::find(&kb, &cwd, op_dir.as_deref());
             // A session that has been left takes no answer.
-            if send.send(found).is_err() {}
+            if send.send((tools, home)).is_err() {}
         });
         FirstStart {
             looking: Some(looking),
             found: None,
+            home: None,
+            home_cmd: None,
             asked: None,
         }
     }
 
-    /// Open the box once there is something to ask and nothing else holds
+    /// Command for `/status` when this repo has no KB home yet (#1063).
+    pub fn home_command(&self) -> Option<String> {
+        self.home_cmd.clone()
+    }
+
+    /// Open the tools box first, then the KB home box once nothing else holds
     /// the prompt's place: not over a request, a draft or another box.
     pub fn poll(&mut self, present: &mut Present, scene: &Scene, live: &Live) {
         if let Some(looking) = &self.looking {
             match looking.try_recv() {
-                Ok(found) => (self.found, self.looking) = (found, None),
+                Ok((tools, home)) => {
+                    self.found = tools;
+                    if let Some(cand) = home {
+                        self.home_cmd = Some(cand.command.clone());
+                        if !cand.declined {
+                            self.home = Some(cand);
+                        }
+                    }
+                    self.looking = None;
+                }
                 Err(TryRecvError::Disconnected) => self.looking = None,
                 Err(TryRecvError::Empty) => {}
             }
         }
         // A folder a command asked for while the box stood or waited is not
         // asked about again: the box is drawn anew, or not at all.
-        let held = self.asked.as_ref().or(self.found.as_ref());
-        if let Some(held) = held {
+        let held_tools = match &self.asked {
+            Some(AskedBox::Tools(t)) => Some(t),
+            _ => self.found.as_ref(),
+        };
+        if let Some(held) = held_tools {
             let now = live.facts.roots.still(held.clone());
             if now.as_ref() != Some(held) {
-                if self.asked.take().is_some() {
+                if matches!(self.asked, Some(AskedBox::Tools(_))) {
+                    self.asked = None;
                     present.close_offer();
                     present.clock.mark(Cause::Input);
                 }
                 self.found = now;
             }
         }
-        // In open a command runs with no sandbox and sees them all (#1350):
-        // nothing is asked until the mode is another.
-        let asks = scene.mode.is_some_and(|shown| shown.mode != Mode::Open);
-        if self.found.is_none() || !asks || !present.free_for_offer(scene) {
+        if self.asked.is_some() || !present.free_for_offer(scene) {
             return;
         }
-        if let Some(first) = self.found.take() {
+        // 1. Tools box first (#1062); in open mode commands run outside the sandbox.
+        let asks_tools = scene.mode.is_some_and(|shown| shown.mode != Mode::Open);
+        if asks_tools && let Some(first) = self.found.take() {
             let home = std::env::var_os("HOME").map(PathBuf::from);
             present.show_offer(box_of(&first, &home.unwrap_or_default()));
             present.clock.mark(Cause::Input);
-            self.asked = Some(first);
+            self.asked = Some(AskedBox::Tools(first));
+            return;
+        }
+        // 2. KB home box second (#1063), never in the same box as tools.
+        if (self.found.is_none() || !asks_tools)
+            && let Some(cand) = self.home.take()
+        {
+            present.show_home_offer(HomeOffer {
+                project: cand.project.clone(),
+                path: cand.path.clone(),
+                record_json: cand.record_json.clone(),
+                ..HomeOffer::default()
+            });
+            present.clock.mark(Cause::Input);
+            self.asked = Some(AskedBox::Home(cand));
         }
     }
 
@@ -98,10 +145,31 @@ impl FirstStart {
         let Some(asked) = self.asked.take() else {
             return;
         };
-        // `Later` adds nothing and keeps nothing: the next start asks.
-        if choice != Choice::Later {
-            let said = live.facts.roots.answer_first(&asked, choice == Choice::Yes);
-            scene.note(&writfold_harness_view::decide::escape(&said));
+        match asked {
+            AskedBox::Tools(tools) => {
+                // `Later` adds nothing and keeps nothing: the next start asks.
+                if choice != Choice::Later {
+                    let said = live.facts.roots.answer_first(&tools, choice == Choice::Yes);
+                    scene.note(&writfold_harness_view::decide::escape(&said));
+                }
+            }
+            AskedBox::Home(cand) => match choice {
+                Choice::Yes => match home_offer::record(&cand) {
+                    Ok(said) => {
+                        self.home_cmd = None;
+                        scene.note(&writfold_harness_view::decide::escape(&said));
+                    }
+                    Err(why) => {
+                        scene.note(&writfold_harness_view::decide::escape(&why));
+                    }
+                },
+                Choice::No => {
+                    let op_dir = crate::roots::operator_dir_here();
+                    let _ = home_offer::decline(op_dir.as_deref(), &cand.kb, &cand.repo_root);
+                    scene.note("nothing written to the KB; /status shows the command for later");
+                }
+                Choice::Later => {}
+            },
         }
         present.clock.mark(Cause::Input);
     }

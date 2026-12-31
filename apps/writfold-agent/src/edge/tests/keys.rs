@@ -208,3 +208,42 @@ fn inline_mouse_wheel_opens_pager_and_full_screen_scrolls() {
         vec![Input::Scroll(crate::full::Move::Up(crate::full::WHEEL))]
     );
 }
+
+#[test]
+fn stop_confirm_only_keeps_on_n_and_esc_while_arrows_move_and_close() {
+    let mut reader = TestReader::default();
+    reader.local.rows = true;
+    // Enter list and press `x` to open stop confirmation.
+    assert_eq!(
+        reader.read(key(KeyCode::Down)),
+        vec![Input::Pick(PickKey::Down)]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Char('x'))),
+        vec![Input::Pick(PickKey::Stop)]
+    );
+    // Random letters do not dismiss the question as "keep".
+    assert!(reader.read(key(KeyCode::Char('z'))).is_empty());
+    // Down arrow closes confirmation and emits Down to move focus (#921).
+    assert_eq!(
+        reader.read(key(KeyCode::Down)),
+        vec![Input::Pick(PickKey::Down)]
+    );
+    // Re-open confirmation: `n` and Esc keep (`Key::Other`).
+    assert_eq!(
+        reader.read(key(KeyCode::Char('x'))),
+        vec![Input::Pick(PickKey::Stop)]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Char('n'))),
+        vec![Input::Pick(PickKey::Other)]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Char('x'))),
+        vec![Input::Pick(PickKey::Stop)]
+    );
+    assert_eq!(
+        reader.read(key(KeyCode::Esc)),
+        vec![Input::Pick(PickKey::Other)]
+    );
+}

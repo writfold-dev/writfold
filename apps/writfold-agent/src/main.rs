@@ -2,7 +2,7 @@
 //! on the project's KB and run ([`start`]).
 //! `--demo` plays the harness scaffold with mocks and touches no project.
 //! `--script FILE` drives a scripted model through Core's real policy and
-//! the `read` and `kb` tools (#483).
+//! tools (#483).
 #![forbid(unsafe_code)]
 
 // Linked for what it defines, C's `malloc`, `free`, `calloc`, `realloc` and
@@ -147,13 +147,11 @@ struct Options {
     demo: bool,
     #[command(flatten)]
     load: LoadOptions,
-    /// Drive a scripted model (no provider) through Core's policy at every
-    /// site, with the `read` and `kb` tools, and print the transcript.
+    /// Drive a scripted model (no provider) through Core's policy and tools
+    /// at every site, and print the transcript.
     #[arg(long, conflicts_with_all = ["prompt", "model_id", "record", "replay_provider"])]
     script: Option<PathBuf>,
-    /// The model provider (default: openai). Needs its API key
-    /// (`OPENAI_API_KEY`) or `/login`; with `--prompt`, one turn through
-    /// the same engine, policy and tools as `--script`.
+    /// The model provider (default: openai). Uses `/login` or `OPENAI_API_KEY`.
     #[arg(long, conflicts_with = "script", value_parser = ["openai"])]
     model: Option<String>,
     /// The provider's model ID (default: the adapter's current default).
@@ -282,5 +280,29 @@ fn main() -> ExitCode {
             writeln!(std::io::stderr(), "{line}").unwrap_or_default();
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Options;
+    use clap::CommandFactory;
+
+    #[test]
+    fn help_describes_script_and_model_without_stale_prose() {
+        let help = Options::command().render_help().to_string();
+        assert!(
+            !help.contains("with the `read` and `kb` tools"),
+            "stale --script help: {help}"
+        );
+        let model_section = help
+            .split("--model <MODEL>")
+            .nth(1)
+            .and_then(|rest| rest.split("--model-id").next())
+            .unwrap_or("");
+        assert!(
+            !model_section.contains("--prompt"),
+            "--model should not explain --prompt: {model_section}"
+        );
     }
 }

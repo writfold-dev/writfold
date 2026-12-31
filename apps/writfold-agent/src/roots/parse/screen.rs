@@ -47,7 +47,7 @@ fn read_screen_choice(
 pub(super) fn read_screen(check: &mut Check<'_>, declared: &mut Declared, at: usize, line: usize) {
     check.within(at, "`[screen]`", |c| {
         let allowed = [
-            "mode", "theme", "bell", "mouse", "tips", "motion", "markdown", "moves",
+            "mode", "theme", "bell", "mouse", "tips", "motion", "markdown", "moves", "account",
         ];
         reject_unknown(c, &allowed, "screen");
         let mut screen = Screen::default();
@@ -82,6 +82,7 @@ pub(super) fn read_screen(check: &mut Check<'_>, declared: &mut Declared, at: us
             ("motion", &mut screen.motion),
             ("markdown", &mut screen.markdown),
             ("moves", &mut screen.moves),
+            ("account", &mut screen.account),
         ] {
             if let Field::Got(b) = c.flag(key) {
                 *target = b.value;

@@ -49,23 +49,73 @@ fn texts(rows: &[Line]) -> String {
 }
 
 #[test]
-fn the_start_block_is_a_summary_and_one_receipt_line_of_the_worst_coverage() {
+fn a_fresh_start_shows_guidance_and_names_what_was_left_out() {
     let scene = scene();
     let block = &scene.blocks[0];
     assert_eq!(block.kind, BlockKind::Host);
     let shown = texts(&lines(block, room()));
     assert!(shown.starts_with("◆ Session(start)"), "{shown}");
-    assert!(shown.contains("run: Harness session\n"), "{shown}");
+    assert!(shown.contains(FIRST_START_ROW), "{shown}");
+    assert!(!shown.contains("run: Harness session"), "{shown}");
+    assert!(!shown.contains("last note:"), "{shown}");
+    assert!(shown.contains("no policy configured"), "{shown}");
     assert!(
-        shown.contains("last note: started by writfold-agent\n"),
+        shown.ends_with("3/3 records · no asset names this repository"),
         "{shown}"
     );
-    assert!(shown.contains("no policy configured"), "{shown}");
-    assert!(shown.ends_with("partial · 3/3 records"), "{shown}");
+    assert!(!shown.contains("partial ·"), "{shown}");
     assert!(
         !shown.contains("coverage=") && !shown.contains("q=b5"),
         "{shown}"
     );
+}
+
+#[test]
+fn a_long_last_note_caps_at_three_rows_with_age_and_head_moved_while_pager_shows_all() {
+    let long_note = (1..=60)
+        .map(|i| format!("word{i}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let packet = format!(
+        "Writfold KB brief\n\
+# coverage=complete records=4/4 shown=4 q=1a\n\
+\n\
+Current run (`writfold kb resume --packet`):\n\
+run run-2 [open] Fix timeout default @runs/run-2/manifest.json:8 !current\n\
+  field: head=1111111 @runs/run-2/manifest.json:7\n\
+checkpoint 2026-12-21T20:00:00Z entry 3 of 3 @runs/run-2/checkpoint.md:2\n\
+  note: {long_note} @runs/run-2/checkpoint.md:4\n\
+# coverage=complete records=4/4 shown=4 omitted=0 q=2b\n"
+    );
+    let mut scene = Scene::default();
+    // 2 hours after 2026-12-21T20:00:00Z.
+    scene.start_meta.now = parse_rfc3339_utc("2026-12-21T22:00:00Z");
+    scene.start_meta.head = Some("2222222".to_owned());
+    scene.apply(&View::Injected {
+        agent: AgentId::MAIN,
+        source: SOURCE.into(),
+        text: packet,
+    });
+    let block = &scene.blocks[0];
+    for width in [80, 60] {
+        let r = Room {
+            draw: crate::cells::Draw::Full,
+            width,
+            measure: one,
+        };
+        let shown = texts(&lines(block, r));
+        assert!(shown.contains("run: Fix timeout default"), "{shown}");
+        assert!(
+            shown.contains("last note (2 h ago · HEAD has moved since):"),
+            "{shown}"
+        );
+        assert!(shown.contains("more rows · /kb to read it"), "{shown}");
+        assert!(shown.ends_with("complete · 4/4 records"), "{shown}");
+        // Pager shows the full note without folding.
+        let pager = texts(&expanded(block, r));
+        assert!(pager.contains("word60"), "{pager}");
+        assert!(!pager.contains("/kb to read it"), "{pager}");
+    }
 }
 
 #[test]

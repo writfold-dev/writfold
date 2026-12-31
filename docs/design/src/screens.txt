@@ -227,7 +227,7 @@ The last rung shows the exact command and starts on No. Auto never answers it.
 r ● Run(gh pr create --fill --base main)
 r   ⎿ ✗ refused at pre-tool
 p     running outside the sandbox needs the operator's approval
-y     next: none named
+y     next: change the call, or check the rule above
 p
 b ╭ main asks · 1 of 1
 b │ run: this runs outside the sandbox. Allow it?

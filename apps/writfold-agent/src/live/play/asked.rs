@@ -83,6 +83,35 @@ pub(super) fn stop(live: &Live, scene: &Scene, agent: AgentId) {
     send(live, Event::Interrupt { agent });
 }
 
+/// Background workers polled each turn of the drive loop (#1069, #1793).
+pub(super) struct Workers {
+    pub(super) signin: SignIn,
+    pub(super) catalogue: Catalogue,
+    pub(super) earlier: Earlier,
+    pub(super) reports: Reports,
+    pub(super) looks: Looks,
+    pub(super) statuses: report::StatusLoader,
+    pub(super) first: FirstStart,
+}
+
+impl Workers {
+    pub(super) fn poll(
+        &mut self,
+        (present, scene, live, busy, came): (&mut Present, &mut Scene, &Live, bool, bool),
+    ) -> Option<Next> {
+        self.signin.poll(present, live);
+        self.catalogue.poll(present);
+        self.earlier.poll(present);
+        if let Some(next) = self.earlier.poll_resume(present, scene, busy) {
+            return Some(Next::Open(next));
+        }
+        self.statuses.poll(present, scene);
+        self.reports.poll(present, live, (busy, came));
+        self.reports.hear(present, scene);
+        None
+    }
+}
+
 impl Table<'_> {
     /// Start an optional `WRITFOLD_RECORD` recorder with the session header (#1797).
     pub(super) fn start_recorder(
@@ -140,45 +169,53 @@ impl Table<'_> {
             bool,
             u64,
         ),
-        (signin, catalogue, earlier, reports, looks, first): (
-            &mut SignIn,
-            &mut Catalogue,
-            &Earlier,
-            &mut Reports,
-            &Looks,
-            &mut FirstStart,
-        ),
+        workers: &mut Workers,
     ) -> Option<Next> {
         match step {
             Step::Continue => {}
-            Step::Slash(Command::Logout) => signin.command(present, live),
+            Step::Slash(Command::Logout) => workers.signin.command(present, live),
             Step::Slash(Command::Status) => {
-                report::status(scene, (present, &self.source), (at, &live.facts));
+                workers.statuses.request(
+                    scene,
+                    (present, &self.source),
+                    (at, &live.facts),
+                    workers.first.home_command(),
+                );
             }
             Step::Slash(Command::Tools) => report::tools(scene, present),
-            Step::Slash(command @ (Command::New | Command::Resume(_))) => {
-                match open_next(&command, (present, scene, busy), &earlier.folder) {
-                    Ok(next) => return Some(Next::Open(next)),
-                    Err(why) => present.say(why),
+            Step::Slash(Command::New) => match open_next(&Command::New, (present, scene, busy)) {
+                Ok(next) => return Some(Next::Open(next)),
+                Err(why) => present.say(why),
+            },
+            Step::Slash(Command::Resume(id)) => {
+                if scene.starting {
+                    present.say(starting::REFUSED.to_owned());
+                } else if busy || !scene.asks.is_empty() {
+                    present
+                        .say("a turn is running: press esc to stop it, then try again".to_owned());
+                } else {
+                    workers.earlier.check_resume(id, &self.wake);
                 }
             }
-            Step::Slash(Command::Diff) => looks.diff(&at.cwd),
-            Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
+            Step::Slash(Command::Diff) => workers.looks.diff(&at.cwd),
+            Step::Slash(Command::Kb(line)) => workers.looks.kb(&live.facts.kb, line),
             Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
             Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
             Step::Slash(Command::Settle) => settle(present, (scene, busy), live),
-            Step::Login => signin.open(present),
-            Step::Offer(choice) => first.answer(choice, (present, scene), live),
+            Step::Login => workers.signin.open(present),
+            Step::Offer(choice) => workers.first.answer(choice, (present, scene), live),
             Step::Answer(replies) => modes::answered(replies, (scene, live), &at.cwd),
             step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
             | Step::Opened(_)
             | Step::Goal(_)) => modes::step(step, present, (scene, live)),
             step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
-                reports.step(step, (present, self.screen), (scene, live, busy));
+                workers
+                    .reports
+                    .step(step, (present, self.screen), (scene, live, busy));
             }
-            Step::Auth(task) => signin.task(task, present, live),
+            Step::Auth(task) => workers.signin.task(task, present, live),
             Step::Quit => return Some(leave(live, scene, busy)),
-            Step::Allow { id, on } => catalogue.allow(present, (&id, on), scene, live),
+            Step::Allow { id, on } => workers.catalogue.allow(present, (&id, on), scene, live),
             Step::Slash(Command::Model(choice, force)) => {
                 model(choice, force, (present, scene), live);
             }

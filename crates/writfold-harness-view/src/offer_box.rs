@@ -1,6 +1,9 @@
 //! The box of the first start in a project (#1062): the programs found, every
 //! folder a yes would show, and three ways on. It starts on No, and Yes
 //! waits until the last row was on the screen. Every name is in full.
+mod home;
+pub use home::HomeOffer;
+
 use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{self, Key, Painted},

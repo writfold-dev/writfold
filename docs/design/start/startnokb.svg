@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="124" viewBox="0 0 708 124" role="img" aria-label="Session start with no KB: When no KB exists, the opening block warns that nothing is recorded and names the command that creates one without creating a KB unasked.">
+<title>Session start with no KB: When no KB exists, the opening block warns that nothing is recorded and names the command that creates one without creating a KB unasked.</title>
+<rect width="708" height="124" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#7E9EF0">◆</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E5E7EC"> 0.7.0</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="43.2" fill="#858B98"> gpt-6.3-astra · ~/work/harbor · main</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#EAB642"> no KB: nothing is recorded · run writfold kb init ~/kb to create one</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#858B98"> /help for commands · S-TAB changes how much you are asked</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,137 @@
+######## 100
+== scrollback (8 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ run: Fix timeout default
+ :ffffdddddddddddddddddddddddd
+ |  ⎿ last note: detail1 detail2 detail3 detail4 detail5 detail6 detail7 detail8 detail9 detail10
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail11 detail12 detail13 detail14 detail15 detail16 detail17 detail18 detail19 detail20
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail21 detail22 detail23 detail24 detail25 detail26 detail27 detail28 detail29 detail30
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    … 4 more rows · /kb to read it
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ complete · 4/4 records
+ :ffffgggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (12 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ run: Fix timeout default
+ :ffffdddddddddddddddddddddddd
+ |  ⎿ last note: detail1 detail2 detail3 detail4 detail5 detail6 detail7 detail8 detail9 detail10
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail11 detail12 detail13 detail14 detail15 detail16 detail17 detail18 detail19 detail20
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail21 detail22 detail23 detail24 detail25 detail26 detail27 detail28 detail29 detail30
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail31 detail32 detail33 detail34 detail35 detail36 detail37 detail38 detail39 detail40
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail41 detail42 detail43 detail44 detail45 detail46 detail47 detail48 detail49 detail50
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail51 detail52 detail53 detail54 detail55 detail56 detail57 detail58 detail59 detail60
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail61 detail62 detail63 detail64 detail65
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · 4/4 records
+ :ffffgggggggggggggggggggggg
+ |    # coverage=complete records=4/4 shown=4 q=1a
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |    # coverage=complete records=4/4 shown=4 omitted=0 q=2b
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (8 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ run: Fix timeout default
+ :ffffdddddddddddddddddddddddd
+ |  ⎿ last note: detail1 detail2 detail3 detail4 detail5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail6 detail7 detail8 detail9 detail10 detail11
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail12 detail13 detail14 detail15 detail16 detail17
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    … 8 more rows · /kb to read it
+ :ffffdddddddddddddddddddddddddddddd
+ |  ⎿ complete · 4/4 records
+ :ffffgggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (16 rows)
+ |◆ Session(start)
+ :hhSSSSSSS
+ |  ⎿ run: Fix timeout default
+ :ffffdddddddddddddddddddddddd
+ |  ⎿ last note: detail1 detail2 detail3 detail4 detail5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail6 detail7 detail8 detail9 detail10 detail11
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail12 detail13 detail14 detail15 detail16 detail17
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail18 detail19 detail20 detail21 detail22 detail23
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail24 detail25 detail26 detail27 detail28 detail29
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail30 detail31 detail32 detail33 detail34 detail35
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail36 detail37 detail38 detail39 detail40 detail41
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail42 detail43 detail44 detail45 detail46 detail47
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail48 detail49 detail50 detail51 detail52 detail53
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail54 detail55 detail56 detail57 detail58 detail59
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail60 detail61 detail62 detail63 detail64 detail65
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · 4/4 records
+ :ffffgggggggggggggggggggggg
+ |    # coverage=complete records=4/4 shown=4 q=1a
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |    # coverage=complete records=4/4 shown=4 omitted=0 q=2b
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (8 rows)
+ |+ Session(start)
+ :hhSSSSSSS
+ |  | run: Fix timeout default
+ :ffffdddddddddddddddddddddddd
+ |  | last note: detail1 detail2 detail3 detail4 detail5 detail6 detail7 detail8 detail9 detail10
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail11 detail12 detail13 detail14 detail15 detail16 detail17 detail18 detail19 detail20
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail21 detail22 detail23 detail24 detail25 detail26 detail27 detail28 detail29 detail30
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    ~ 4 more rows - /kb to read it
+ :ffffdddddddddddddddddddddddddddddd
+ |  | complete - 4/4 records
+ :ffffgggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (12 rows)
+ |+ Session(start)
+ :hhSSSSSSS
+ |  | run: Fix timeout default
+ :ffffdddddddddddddddddddddddd
+ |  | last note: detail1 detail2 detail3 detail4 detail5 detail6 detail7 detail8 detail9 detail10
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail11 detail12 detail13 detail14 detail15 detail16 detail17 detail18 detail19 detail20
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail21 detail22 detail23 detail24 detail25 detail26 detail27 detail28 detail29 detail30
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail31 detail32 detail33 detail34 detail35 detail36 detail37 detail38 detail39 detail40
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail41 detail42 detail43 detail44 detail45 detail46 detail47 detail48 detail49 detail50
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail51 detail52 detail53 detail54 detail55 detail56 detail57 detail58 detail59 detail60
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    detail61 detail62 detail63 detail64 detail65
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  | complete - 4/4 records
+ :ffffgggggggggggggggggggggg
+ |    # coverage=complete records=4/4 shown=4 q=1a
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |    # coverage=complete records=4/4 shown=4 omitted=0 q=2b
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
