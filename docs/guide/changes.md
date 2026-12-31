@@ -8,6 +8,22 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.14
+
+Fourteenth `0.7.0` development release (3 issues): `tauten v2.11.1` upgrade (pure-crate `default-features = false`, Lean-proved transitive `[dependencies_policy].deny`, updated tools & Lean images), Flows Step 6 (ordinary starter `learn` flow retiring built-in `run.reflected`/`research.backfilled`, settled finding boundary `record.settled:<id>`, and operator-accepted `propose flow`), and `compose` Step 2 (in-memory script `edit(...)` proposing `change:N` taken whole by `merge` with `/undo` and inline diff confirmation box).
+
+**In the toolchain & proofs (`tauten.v2.toml`, `toolchains.lock.json`, `proofs/`)**
+
+- **`tauten v2.11.1` upgrade** ([#1928](https://github.com/writfold-dev/writfold/issues/1928)). Pinned `tauten`, `ghcr.io/tauten-dev/tauten-cli:v2.11.1`, and `ghcr.io/tauten-dev/tauten-lean:v2.11.1`, rebuilt and admitted `writfold-tools@sha256:d9a2e8e519eb`, set `default-features = false` on the workspace `tauten` dependency so pure crates stay free of `getrandom`/`rustix`, enabled Lean-proved transitive `[dependencies_policy].deny = ["openssl", "openssl-sys"]` (`TAU-M005`) alongside manifest `allowed_deps` (`TAU-M002`), and refreshed `THIRD-PARTY-NOTICES`, `cells-proofs.json`, `owner-proofs.json`, and `bounded.json`.
+
+**In the knowledge base & flows (`writfold-kb`, `writfold-app`, `fixtures/kb/learn/`)**
+
+- **Flows Step 6: growing the KB and reflection as ordinary flows** ([#1888](https://github.com/writfold-dev/writfold/issues/1888)). Retired built-in `research.backfilled` and `run.reflected` requirements in favor of the editable starter `learn` flow (`writfold kb init --example learn` with `grow-kb` and `reflect` skills and mechanical gates), enforced `record.settled:<id>` so model-authored findings never self-settle across runs and stale immediately when cited bytes move, and added `writfold kb propose flow <id> --from <file>` requiring operator acceptance before touching `.writfold/flows/<id>.toml`.
+
+**In the harness (`writfold-harness`, `writfold-harness-view`, `compose`, `merge`)**
+
+- **`compose` Step 2: script edits propose `change:N`, taken whole by `merge`** ([#1865](https://github.com/writfold-dev/writfold/issues/1865)). Enabled `edit(...)` in every form inside `compose` scripts against in-memory host text (never writing to disk while the script runs), returning opaque `planned #K` markers guarded against branching/comparisons/arithmetic at the exact Starlark line; stored clean proposals as session-scoped `change:N` inspectable via `read change:N` and taken whole by `merge {"from": "change:N"}` via `admit_cell` preimage verification (covering both edited and read-only files), multi-file `OpenChange` recovery, `/undo` preimage capture, and the `merge · change:N` confirmation box with inline `d` diff toggle.
+
 ## v0.7.0-dev.13
 
 Thirteenth `0.7.0` development release (11 issues): Harness Calculus proofs and runtime wiring — unified `change::admit_cell`/`stands_after`, List-3 `merge` tool (`forward`/`merge`/`adopt`) + `worktree` removal, `/undo` with hard-link / 64 MiB preimage retention, verdict-read TOCTOU re-checking, `turn::op::judge_op` performer boundary, pre-approved bounds for children and plan steps, verdict-aware parallel `batch::apart`, concurrent child tool execution and live operator mail, `OnPool` licensed-birth/fuel/swap proofs, Flows Step 5 `FlowCalculus` + bridge proofs, and the four-acts guide & driver-scope assurance table.

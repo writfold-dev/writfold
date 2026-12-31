@@ -614,7 +614,7 @@ fn confirm_mode_opens_proposal_confirmation_box() -> TestResult {
     };
     let views = driver.settle(&mut engine, &mut ports, 100);
     let prop_detail = views.iter().find_map(|v| match v {
-        View::Asked { detail, .. } => detail.proposal.clone(),
+        View::Asked { detail, .. } => detail.proposal().cloned(),
         _ => None,
     });
     let prop = prop_detail.ok_or("Confirm mode must raise View::Asked with ProposalDetail")?;

@@ -2491,7 +2491,7 @@ Every claimed kernel called outside `crates/writfold-core/` without a planted-mi
 | `writfold_core.native.receipt.search_cover` | `apps/writfold-agent/src/tools/search/said.rs` |
 | `writfold_core.native.receipt.search_saw` | `apps/writfold-agent/src/site_event.rs` |
 | `writfold_core.native.report.sendable` | `crates/writfold-kb/src/report/prepared.rs` |
-| `writfold_core.native.run.violates` | `apps/writfold-agent/src/tools/edit.rs`, `apps/writfold-agent/src/tools/edit/create.rs` |
+| `writfold_core.native.run.violates` | `apps/writfold-agent/src/tools/compose/plan.rs`, `apps/writfold-agent/src/tools/edit.rs`, `apps/writfold-agent/src/tools/edit/create.rs` |
 | `writfold_core.native.splice.batch.create` | `apps/writfold-agent/src/tools/edit/create.rs` |
 | `writfold_core.native.stopped.uncertain` | `crates/writfold-harness/src/engine/report.rs` |
 | `writfold_core.native.tool_root.binds` | `apps/writfold-agent/src/roots/offer.rs` |
