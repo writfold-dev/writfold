@@ -6,11 +6,15 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+use tokio::sync::Notify;
 use writfold_harness::id::AgentId;
 
 #[derive(Default)]
 struct Inner {
     flags: BTreeMap<u32, Arc<AtomicBool>>,
+    /// Async wakeups paired with each agent's flag so in-flight Tokio tasks
+    /// cancel immediately without polling (#1895).
+    wakes: BTreeMap<u32, Arc<Notify>>,
     /// What each stop set, by the agent it was asked for.
     groups: BTreeMap<u32, Vec<u32>>,
     /// The session is ending (#1545): every flag is up and stays up.
@@ -39,6 +43,22 @@ impl Cancels {
         flag.clone()
     }
 
+    /// The async notifier paired with `agent`'s flag: woken immediately when
+    /// `stop`, `withdraw`, or `end` cancels this agent.
+    pub fn notify(&self, agent: AgentId) -> Arc<Notify> {
+        let mut inner = self.locked();
+        let notify = inner.wakes.entry(agent.0).or_default().clone();
+        if inner.ended
+            || inner
+                .flags
+                .get(&agent.0)
+                .is_some_and(|flag| flag.load(Ordering::Relaxed))
+        {
+            notify.notify_waiters();
+        }
+        notify
+    }
+
     /// End every request in flight, and every later one as it starts: the
     /// session is ending.
     pub fn end(&self) {
@@ -46,6 +66,9 @@ impl Cancels {
         inner.ended = true;
         for flag in inner.flags.values() {
             flag.store(true, Ordering::Relaxed);
+        }
+        for notify in inner.wakes.values() {
+            notify.notify_waiters();
         }
     }
 
@@ -59,6 +82,9 @@ impl Cancels {
                 .entry(agent.0)
                 .or_default()
                 .store(true, Ordering::Relaxed);
+            if let Some(notify) = inner.wakes.get(&agent.0) {
+                notify.notify_waiters();
+            }
         }
         inner
             .groups
@@ -68,8 +94,12 @@ impl Cancels {
     /// The turn that asked for `agent`'s request has ended: end it. The
     /// next request of `agent` gets a flag of its own.
     pub fn withdraw(&self, agent: AgentId) {
-        if let Some(flag) = self.locked().flags.remove(&agent.0) {
+        let mut inner = self.locked();
+        if let Some(flag) = inner.flags.remove(&agent.0) {
             flag.store(true, Ordering::Relaxed);
+        }
+        if let Some(notify) = inner.wakes.remove(&agent.0) {
+            notify.notify_waiters();
         }
     }
 
@@ -87,6 +117,7 @@ impl Cancels {
             let up = |flag: &Arc<AtomicBool>| flag.load(Ordering::Relaxed);
             if inner.flags.get(&agent).is_some_and(up) {
                 inner.flags.remove(&agent);
+                inner.wakes.remove(&agent);
             }
         }
     }

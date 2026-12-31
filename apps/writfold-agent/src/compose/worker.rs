@@ -49,7 +49,7 @@ fn write_line(out: &mut impl Write, v: &Json) -> io::Result<()> {
     out.flush()
 }
 
-/// Entry point for `writfold-agent --compose-worker`.
+/// Entry point for `--compose-worker`.
 pub fn run_worker() -> ExitCode {
     let mut reader = BufReader::new(io::stdin());
     let mut writer = BufWriter::new(io::stdout());

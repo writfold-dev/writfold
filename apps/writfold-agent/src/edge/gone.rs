@@ -31,7 +31,7 @@ pub(super) fn watch(to: Queue<Input>) {
     crate::signals::at_signal(move || {
         rustix::io::write(&raise, &[1]).unwrap_or_default();
     });
-    writfold_runtime::threads::spawn(move || {
+    crate::runtime::spawn_blocking(move || {
         if wait(&signalled).is_err() {
             return;
         }

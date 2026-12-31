@@ -1,14 +1,15 @@
-//! The thread that colours code (#1457). The view says what is to be
-//! coloured; this reads the file a want names, has the view work the spans
-//! out, and hands them back to the scene. The input thread only sends and
-//! receives.
-use crate::wake::Bell;
+//! The worker that colours code (#1457, #1895). The view says what is to be
+//! coloured; a scoped Tokio task reads the file a want names, has the view
+//! work the spans out, and hands them back to the scene. The input thread
+//! only sends and receives.
+use crate::{runtime::Scope, wake::Bell};
 use std::{
     io::Read,
     path::{Path, PathBuf},
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::mpsc::Receiver,
     time::{Duration, Instant},
 };
+use tokio::sync::mpsc as tokio_mpsc;
 use writfold_harness_view::{
     clock::{Cause, FrameClock},
     colour::{MAX_BYTES, Painted},
@@ -19,11 +20,11 @@ use writfold_harness_view::{
 const HOLD: Duration = Duration::from_millis(150);
 
 pub(crate) struct Colours {
-    to: Sender<Job>,
+    to: tokio_mpsc::UnboundedSender<Job>,
     from: Receiver<(Job, Painted)>,
     out: usize,
     since: Option<Instant>,
-    _worker: writfold_runtime::threads::JoinGuard,
+    _scope: Scope,
 }
 
 /// The text of the file `path` names under `cwd`: a plain file of UTF-8 no
@@ -44,15 +45,24 @@ fn text(cwd: &Path, path: &str) -> Option<String> {
 }
 
 impl Colours {
-    /// A thread that reads files under `cwd`. It ends with this handle.
+    /// A scoped Tokio worker that reads files under `cwd`. It ends with this handle.
     pub(crate) fn new(cwd: PathBuf, wake: &Bell) -> Self {
-        let (to, jobs) = channel::<Job>();
+        let (to, mut jobs) = tokio_mpsc::unbounded_channel::<Job>();
         let (done, from) = crate::wake::channel(wake);
-        let worker = std::thread::spawn(move || {
-            for job in jobs {
-                let file = job.want.path().and_then(|path| text(&cwd, path));
-                let painted = job.want.paint(file.as_deref());
-                if done.send((job, painted)).is_err() {
+        let scope = Scope::new();
+        scope.spawn(async move {
+            while let Some(job) = jobs.recv().await {
+                let cwd_copy = cwd.clone();
+                let Some(pair) = crate::runtime::blocking(move || {
+                    let file = job.want.path().and_then(|path| text(&cwd_copy, path));
+                    let painted = job.want.paint(file.as_deref());
+                    (job, painted)
+                })
+                .await
+                else {
+                    break;
+                };
+                if done.send(pair).is_err() {
                     break;
                 }
             }
@@ -62,14 +72,14 @@ impl Colours {
             from,
             out: 0,
             since: None,
-            _worker: writfold_runtime::threads::JoinGuard::new(worker),
+            _scope: scope,
         }
     }
 
     /// Send what is new, take what is ready. Whether anything arrived.
     pub(crate) fn poll(&mut self, scene: &mut Scene) -> bool {
         for job in scene.colour_jobs() {
-            // A thread that is gone colours nothing, and nothing waits.
+            // A worker that is gone colours nothing, and nothing waits.
             if self.to.send(job).is_ok() {
                 self.out = self.out.saturating_add(1);
                 self.since.get_or_insert_with(Instant::now);

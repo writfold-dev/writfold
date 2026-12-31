@@ -1,9 +1,12 @@
 use super::*;
 
-fn held_with(files: BTreeSet<String>, walking: bool) -> (Held, Queue<Input>, mpsc::Receiver<Ask>) {
+fn held_with(
+    files: BTreeSet<String>,
+    walking: bool,
+) -> (Held, Queue<Input>, mpsc::UnboundedReceiver<Ask>) {
     let to = Queue::new(64);
     let rows = to.clone();
-    let (back, walked) = mpsc::channel();
+    let (back, walked) = mpsc::unbounded_channel();
     let mut held = Held::new(PathBuf::from("/nowhere"), to, back, Duration::ZERO);
     held.store = Store::for_files(&files);
     held.matcher.prepare(&held.store);
@@ -20,7 +23,7 @@ fn run_all_slices(held: &mut Held, now: Instant) {
 
 #[test]
 fn letters_typed_while_the_list_is_open_walk_the_tree_once() {
-    let (mut held, _rows, walked) = held_with(BTreeSet::new(), false);
+    let (mut held, _rows, mut walked) = held_with(BTreeSet::new(), false);
     let now = Instant::now();
     for (at, letters) in ["r", "re", "ret", "retr", "retry", "retry."]
         .into_iter()
@@ -35,9 +38,9 @@ fn letters_typed_while_the_list_is_open_walk_the_tree_once() {
         );
         run_all_slices(&mut held, now);
     }
-    assert!(walked.recv().is_ok(), "the walk ends");
+    assert!(walked.blocking_recv().is_some(), "the walk ends");
     drop(held);
-    assert!(walked.recv().is_err(), "there was only one");
+    assert!(walked.blocking_recv().is_none(), "there was only one");
 }
 
 #[test]

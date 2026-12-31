@@ -49,16 +49,19 @@ fn answer(
         .stderr(Stdio::null())
         .spawn()
         .ok()?;
-    // Both ends on threads: neither pipe may fill while the other waits.
+    // Both ends on Tokio blocking tasks: neither pipe may fill while the other waits.
     let to = child.stdin.take()?;
     let mut from = child.stdout.take()?;
-    let wrote = std::thread::spawn(move || {
+    let (wrote_tx, wrote_rx) = tokio::sync::oneshot::channel();
+    let (read_tx, read_rx) = tokio::sync::oneshot::channel();
+    let scope = crate::runtime::Scope::new();
+    scope.spawn_blocking(move || {
         let mut to = to;
-        to.write_all(&input).is_ok()
+        let _ = wrote_tx.send(to.write_all(&input).is_ok());
     });
-    let read = std::thread::spawn(move || {
+    scope.spawn_blocking(move || {
         let mut said = Vec::new();
-        from.read_to_end(&mut said).map(|_| said)
+        let _ = read_tx.send(from.read_to_end(&mut said).map(|_| said));
     });
     let status = loop {
         match child.try_wait() {
@@ -70,8 +73,9 @@ fn answer(
             }
         }
     };
-    let said = read.join().ok().and_then(Result::ok);
-    let written = wrote.join().ok().unwrap_or(false);
+    scope.join_all();
+    let said = read_rx.blocking_recv().ok().and_then(Result::ok);
+    let written = wrote_rx.blocking_recv().ok().unwrap_or(false);
     let good = status?.code().is_some_and(|code| good.contains(&code));
     (written && good).then_some(said?)
 }

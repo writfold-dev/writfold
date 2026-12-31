@@ -330,7 +330,7 @@ impl Present {
     pub(super) fn copy(&mut self, text: String) {
         let (to, from) = channel(&self.wake);
         let picked = Picked::of(&text);
-        writfold_runtime::threads::spawn(move || {
+        crate::runtime::spawn_blocking(move || {
             let clip = clipboard::clip(std::env::var_os("PATH").as_deref(), Path::new("/"));
             let ways = clipboard::ways(
                 |name| std::env::var_os(name).is_some_and(|value| !value.is_empty()),

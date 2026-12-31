@@ -1,5 +1,7 @@
 //! Background inbox watcher and crash recovery helpers for driven sittings
-//! (#1082).
+//! (#1082, #1895). Runs as an async Tokio task inside a [`Scope`], using
+//! `tokio::time::interval` and `tokio::select!` for cooperative shutdown and
+//! deadline wakeup.
 use super::format::{self, RawLine, Record};
 use super::sitting::admit_line;
 use crate::journal::{
@@ -7,19 +9,16 @@ use crate::journal::{
     fate::{Fate, Outcome},
     log::Log,
 };
+use crate::runtime::Scope;
 use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{
-    Arc, Mutex, PoisonError,
-    atomic::{AtomicBool, Ordering},
-    mpsc::Sender as MpscSender,
-};
-use std::thread::JoinHandle;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
+use tokio::sync::mpsc::UnboundedSender;
 use writfold_harness::{bus::Sender, event::Event};
 
-/// Poll interval for the inbox watcher thread.
+/// Poll interval for the inbox watcher task.
 const POLL: Duration = Duration::from_millis(20);
 
 pub(super) enum Wake {
@@ -124,36 +123,49 @@ pub(super) fn recover_before_open(
     Ok((start_offset, start_line))
 }
 
+fn scan_once(path: &Path, cursor: &Mutex<(u64, usize)>, tx: &UnboundedSender<Wake>) -> bool {
+    let (mut offset, mut line_no) = *cursor.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Ok(lines) = format::read_from(path, &mut offset, &mut line_no) {
+        *cursor.lock().unwrap_or_else(PoisonError::into_inner) = (offset, line_no);
+        for line in lines {
+            if tx.send(Wake::Line(line)).is_err() {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 pub(super) fn spawn_watcher(
     path: PathBuf,
     cursor: Arc<Mutex<(u64, usize)>>,
-    stop: Arc<AtomicBool>,
-    tx: MpscSender<Wake>,
+    tx: UnboundedSender<Wake>,
     deadline: Option<Instant>,
-) -> io::Result<JoinHandle<()>> {
-    std::thread::Builder::new()
-        .name("inbox-watch".to_owned())
-        .spawn(move || {
-            let mut sent_timeout = false;
-            while !stop.load(Ordering::SeqCst) {
-                let (mut offset, mut line_no) =
-                    *cursor.lock().unwrap_or_else(PoisonError::into_inner);
-                if let Ok(lines) = format::read_from(&path, &mut offset, &mut line_no) {
-                    *cursor.lock().unwrap_or_else(PoisonError::into_inner) = (offset, line_no);
-                    for line in lines {
-                        if tx.send(Wake::Line(line)).is_err() {
-                            return;
-                        }
-                    }
-                }
-                if !sent_timeout
-                    && let Some(at) = deadline
-                    && Instant::now() >= at
-                {
-                    sent_timeout = true;
-                    let _ = tx.send(Wake::TimedOut);
-                }
-                std::thread::sleep(POLL);
+) -> io::Result<Scope> {
+    let scope = Scope::new();
+    let mut cancel = scope.token();
+    let spawned = scope.spawn(async move {
+        let mut sent_timeout = false;
+        let mut tick = tokio::time::interval(POLL);
+        loop {
+            if !scan_once(&path, &cursor, &tx) {
+                return;
             }
-        })
+            if !sent_timeout
+                && let Some(at) = deadline
+                && Instant::now() >= at
+            {
+                sent_timeout = true;
+                let _ = tx.send(Wake::TimedOut);
+            }
+            match crate::runtime::race(crate::runtime::cancelled(&mut cancel), tick.tick()).await {
+                crate::runtime::Either::First(()) => return,
+                crate::runtime::Either::Second(_) => {}
+            }
+        }
+    });
+    if !spawned {
+        return Err(io::Error::other("could not start inbox watcher task"));
+    }
+    Ok(scope)
 }

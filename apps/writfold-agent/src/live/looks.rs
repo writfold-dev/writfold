@@ -32,7 +32,7 @@ impl Looks {
 
     fn read(&self, look: impl FnOnce() -> Result<Sheet, String> + Send + 'static) {
         let to = self.to.clone();
-        writfold_runtime::threads::spawn(move || {
+        crate::runtime::spawn_blocking(move || {
             #[expect(
                 clippy::let_underscore_must_use,
                 reason = "a closed channel means the session was left, and there is no one left to tell"

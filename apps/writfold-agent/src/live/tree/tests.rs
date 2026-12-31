@@ -64,15 +64,20 @@ fn a_git_that_does_not_answer_is_ended_and_said() {
 
 #[test]
 fn it_is_asked_after_a_call_that_can_change_the_tree_and_at_a_turns_end() {
-    let (ask, asked) = mpsc::channel();
+    let (ask, mut asked) = mpsc::unbounded_channel();
     let mut watch = Watch {
         ask,
         open: BTreeSet::new(),
+        _scope: Scope::new(),
     };
     let agent = AgentId::MAIN;
     let mut asks = |views: &[View]| {
         watch.follow(views);
-        asked.try_iter().count()
+        let mut count = 0;
+        while asked.try_recv().is_ok() {
+            count += 1;
+        }
+        count
     };
     let started = |id, tool: &str| View::CallStarted {
         agent,

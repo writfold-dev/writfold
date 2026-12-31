@@ -7,17 +7,17 @@ use std::{
 };
 use writfold_runtime::testdir::Dir;
 
-/// Longer than the thread needs, shorter than its slow look.
+/// Longer than the watcher needs, shorter than its slow look.
 const SOON: Duration = Duration::from_secs(10);
 
-/// A plan's first folder and each event in it are told, and the thread ends
+/// A plan's first folder and each event in it are told, and the task ends
 /// when the watch is dropped.
 #[test]
 fn a_new_file_is_told_and_the_thread_ends_with_its_watch() -> std::io::Result<()> {
     let run = Dir::new("plan-told")?;
-    let (stop, held) = rustix::pipe::pipe()?;
     let (post, moved) = channel(&Bell::default());
-    let thread = follow(&run.join("plan"), stop, post);
+    let watcher = follow(&run.join("plan"), post);
+    assert!(watcher.is_some());
     // A file beside the folder is no event of the plan.
     fs::write(run.join("note.md"), "")?;
     let quiet = moved.recv_timeout(Duration::from_millis(1_500));
@@ -28,8 +28,7 @@ fn a_new_file_is_told_and_the_thread_ends_with_its_watch() -> std::io::Result<()
         fs::write(plan.join(name), "{}")?;
         assert_eq!(moved.recv_timeout(SOON), Ok(()), "{name}");
     }
-    drop(held);
-    assert!(thread.is_some_and(|thread| thread.join().is_ok()));
+    drop(watcher);
     Ok(())
 }
 
@@ -45,9 +44,8 @@ fn a_change_is_told_without_a_look_by_the_clock() -> std::io::Result<()> {
         told.as_ref()
             .is_some_and(|told| told::watch(told, &run.join("plan")))
     );
-    let (stop, _held) = rustix::pipe::pipe()?;
     let (post, moved) = channel(&Bell::default());
-    drop(follow(&run.join("plan"), stop, post));
+    let _watcher = follow(&run.join("plan"), post);
     std::thread::sleep(Duration::from_millis(200));
     let at = Instant::now();
     fs::write(plan.join("1.json"), "{}")?;

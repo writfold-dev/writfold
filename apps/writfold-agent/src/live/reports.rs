@@ -247,7 +247,7 @@ impl Reports {
             let (to, from) = channel(&self.wake);
             let (kb, cwd) = (self.kb.clone(), self.cwd.clone());
             // A list that was closed meanwhile takes no answer.
-            writfold_runtime::threads::spawn(move || drop(to.send(list(&kb, &cwd))));
+            crate::runtime::spawn_blocking(move || drop(to.send(list(&kb, &cwd))));
             self.reading = Some(from);
             present.drafts = Drafts {
                 header: "reading the report drafts… · esc closes".to_owned(),

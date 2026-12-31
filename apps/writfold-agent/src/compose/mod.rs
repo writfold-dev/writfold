@@ -18,10 +18,10 @@ mod tests;
 
 use std::process::ExitCode;
 
-/// Hidden worker entry point flag (`writfold-agent --compose-worker`).
+/// Hidden worker entry point flag (`--compose-worker`).
 pub const WORKER_FLAG: &str = "--compose-worker";
 
-/// Handle `writfold-agent --compose-worker` before normal CLI startup.
+/// Handle `--compose-worker` before normal CLI startup.
 pub fn main_with(args: &[String]) -> Option<ExitCode> {
     if args.len() == 1 && args[0] == WORKER_FLAG {
         return Some(worker::run_worker());

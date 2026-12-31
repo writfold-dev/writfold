@@ -9,17 +9,14 @@ use crate::journal::{
     fate::{Fate, Outcome},
     log::Log,
 };
+use crate::runtime::Scope;
 use crate::tools::run::stops::Stops;
 use std::collections::BTreeSet;
 use std::io;
 use std::path::PathBuf;
-use std::sync::{
-    Arc, Mutex, PoisonError,
-    atomic::{AtomicBool, Ordering},
-    mpsc::{self, Receiver, RecvTimeoutError, Sender as MpscSender},
-};
-use std::thread::JoinHandle;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
+use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use writfold_core::native::absent::{self, LineFound, SkipWhy, Taken};
 use writfold_harness::{
     bus::Sender,
@@ -43,11 +40,10 @@ pub struct SittingInbox {
     seen: BTreeSet<String>,
     fated: BTreeSet<String>,
     log: Log,
-    rx: Receiver<Wake>,
-    tx: MpscSender<Wake>,
-    stop_watcher: Arc<AtomicBool>,
+    rx: UnboundedReceiver<Wake>,
+    tx: UnboundedSender<Wake>,
     cursor: Arc<Mutex<(u64, usize)>>,
-    watcher: Option<JoinHandle<()>>,
+    watcher: Option<Scope>,
     stops: Arc<Stops>,
     cancels: Option<Arc<Cancels>>,
     deadline: Option<Instant>,
@@ -80,17 +76,10 @@ impl SittingInbox {
             (&taken_ids, &mut fated_ids, &mut seen),
             &log,
         )?;
-        let (tx, rx) = mpsc::channel();
-        let stop_watcher = Arc::new(AtomicBool::new(false));
+        let (tx, rx) = mpsc::unbounded_channel();
         let cursor = Arc::new(Mutex::new((start_offset, start_line)));
         let deadline = seconds.map(|s| Instant::now() + Duration::from_secs(s));
-        let watcher = spawn_watcher(
-            path.clone(),
-            Arc::clone(&cursor),
-            Arc::clone(&stop_watcher),
-            tx.clone(),
-            deadline,
-        )?;
+        let watcher = spawn_watcher(path.clone(), Arc::clone(&cursor), tx.clone(), deadline)?;
         Ok(SittingInbox {
             path,
             sitting,
@@ -100,7 +89,6 @@ impl SittingInbox {
             log,
             rx,
             tx,
-            stop_watcher,
             cursor,
             watcher: Some(watcher),
             stops,
@@ -182,16 +170,22 @@ impl SittingInbox {
             });
         }
         let wait = self.next_wait(due);
-        let msg = match wait {
-            Some(dur) => self.rx.recv_timeout(dur),
-            None => self.rx.recv().map_err(RecvTimeoutError::from),
-        };
-        match msg {
-            Ok(Wake::Line(raw)) => match self.handle_raw(raw) {
+        let received = crate::runtime::block_on(async {
+            match wait {
+                Some(dur) => match tokio::time::timeout(dur, self.rx.recv()).await {
+                    Ok(Some(msg)) => Ok(msg),
+                    Ok(None) => Err(false),
+                    Err(_) => Err(true),
+                },
+                None => self.rx.recv().await.ok_or(false),
+            }
+        });
+        match received {
+            Some(Ok(Wake::Line(raw))) => match self.handle_raw(raw) {
                 Some(event) => Heard::Event(event),
                 None => Heard::Woken,
             },
-            Ok(Wake::TimedOut) => {
+            Some(Ok(Wake::TimedOut)) => {
                 if !self.timed_out {
                     self.timed_out = true;
                     self.cancel_work();
@@ -202,8 +196,8 @@ impl SittingInbox {
                     Heard::Woken
                 }
             }
-            Ok(Wake::Driver) => Heard::Woken,
-            Err(RecvTimeoutError::Timeout) => {
+            Some(Ok(Wake::Driver)) => Heard::Woken,
+            Some(Err(true)) => {
                 if self.check_timeout() {
                     Heard::Event(Event::Interrupt {
                         agent: AgentId::MAIN,
@@ -212,7 +206,7 @@ impl SittingInbox {
                     Heard::Due
                 }
             }
-            Err(RecvTimeoutError::Disconnected) => Heard::Yield,
+            Some(Err(false)) | None => Heard::Yield,
         }
     }
 
@@ -364,9 +358,8 @@ impl SittingInbox {
     }
 
     fn stop_and_join(&mut self) {
-        self.stop_watcher.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.watcher.take() {
-            let _ = handle.join();
+        if let Some(watcher) = self.watcher.take() {
+            watcher.close_and_wait();
         }
     }
 }

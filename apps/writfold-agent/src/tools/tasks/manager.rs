@@ -4,13 +4,13 @@
 //! streams bounded output into memory and a private file (`task:N`), wakes
 //! waiters on new lines or exit, and terminates every process group on stop
 //! or `Drop` so no process outlives the session.
+use crate::runtime::Scope;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
-use std::thread;
 use std::time::{Duration, Instant};
 use writfold_core::native::task::{How, Kind as TaskKind, State, Stopper, Task};
 use writfold_harness::event::{Event, TaskEvent};
@@ -51,7 +51,7 @@ struct LiveTask {
 struct Inner {
     next_id: u64,
     tasks: BTreeMap<u64, LiveTask>,
-    handles: Vec<thread::JoinHandle<()>>,
+    scope: Scope,
     sink: Option<Sink>,
     dir: Option<PathBuf>,
 }
@@ -146,20 +146,18 @@ impl TaskManager {
             started_ms: now_ms(),
         });
         let mgr = self.clone();
-        match thread::Builder::new()
-            .name(format!("task-{id}"))
-            .spawn(move || mgr.supervise(id, child, group_pid, file))
-        {
-            Ok(handle) => self.lock().handles.push(handle),
-            Err(err) => {
-                self.finish(id, How::NotStarted);
-                return Err(format!("could not spawn task watcher: {err}"));
-            }
+        let spawned = self
+            .lock()
+            .scope
+            .spawn(async move { mgr.supervise(id, child, group_pid, file).await });
+        if !spawned {
+            self.finish(id, How::NotStarted);
+            return Err("could not spawn task watcher: async runtime unavailable".to_owned());
         }
         Ok(id)
     }
 
-    fn supervise(
+    async fn supervise(
         &self,
         id: u64,
         mut child: Child,
@@ -168,14 +166,15 @@ impl TaskManager {
     ) {
         let out = child.stdout.take();
         let err = child.stderr.take();
-        let t_out = out.map(|pipe| {
+        let pumps = Scope::new();
+        if let Some(pipe) = out {
             let mgr = self.clone();
-            thread::spawn(move || mgr.pump(id, pipe))
-        });
-        let t_err = err.map(|pipe| {
+            pumps.spawn_blocking(move || mgr.pump(id, pipe));
+        }
+        if let Some(pipe) = err {
             let mgr = self.clone();
-            thread::spawn(move || mgr.pump(id, pipe))
-        });
+            pumps.spawn_blocking(move || mgr.pump(id, pipe));
+        }
         let limit = self
             .lock()
             .tasks
@@ -196,7 +195,7 @@ impl TaskManager {
                         drop(child.wait());
                         break How::Limit;
                     }
-                    thread::sleep(Duration::from_millis(25));
+                    tokio::time::sleep(Duration::from_millis(25)).await;
                 }
                 Err(_) => {
                     break How::Exit {
@@ -206,12 +205,8 @@ impl TaskManager {
                 }
             }
         };
-        if let Some(h) = t_out {
-            drop(h.join());
-        }
-        if let Some(h) = t_err {
-            drop(h.join());
-        }
+        let mut taken = pumps.take_tasks();
+        while taken.join_next().await.is_some() {}
         let _ = file;
         self.finish(id, how);
     }
@@ -431,10 +426,8 @@ impl Drop for TaskManager {
     fn drop(&mut self) {
         if Arc::strong_count(&self.inner) == 1 {
             self.stop_all();
-            let handles = std::mem::take(&mut self.lock().handles);
-            for handle in handles {
-                drop(handle.join());
-            }
+            let scope = std::mem::take(&mut self.lock().scope);
+            scope.close_and_wait();
         }
     }
 }

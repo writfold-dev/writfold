@@ -1,17 +1,19 @@
 //! What the operator's files say of reports, and which drafts `held` posts
-//! without a box (#892): those this session made that no earlier look saw.
+//! without a box (#892, #1895): those this session made that no earlier look
+//! saw.
 use super::{Reports, What};
 use crate::{
     folder_told,
     live::Live,
+    runtime::Scope,
     session::Where,
     standings,
     wake::{Bell, channel},
 };
 use std::collections::BTreeSet;
-use std::os::fd::OwnedFd;
 use std::path::Path;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::Receiver;
+use tokio::sync::mpsc as tokio_mpsc;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::report::State;
 use writfold_kb::report::{self, Record};
@@ -36,23 +38,14 @@ impl Rules {
     }
 }
 
-/// The drafts under `held`, looked for on a thread of their own.
+/// The drafts under `held`, looked for on a scoped Tokio task.
 pub(super) struct Held {
     pub(super) rules: Rules,
     /// Asks for a look, and what the looks found; none unless drafts are
-    /// posted without a box. The thread ends when its asker is dropped.
-    looks: Option<(
-        Sender<()>,
-        Receiver<String>,
-        writfold_runtime::threads::JoinGuard,
-    )>,
-    /// Says that a draft was made, by whatever process; it is followed until
-    /// the pipe's end is dropped.
-    made: Option<(
-        OwnedFd,
-        Option<writfold_runtime::threads::JoinGuard>,
-        Receiver<()>,
-    )>,
+    /// posted without a box. The task ends when this handle is dropped.
+    looks: Option<(tokio_mpsc::UnboundedSender<()>, Receiver<String>, Scope)>,
+    /// Says that a draft was made, by whatever process; followed until dropped.
+    made: Option<(Option<folder_told::Watcher>, Receiver<()>)>,
 }
 
 /// Whether `record` is a draft `session` made.
@@ -81,22 +74,21 @@ impl Held {
             .then(|| report::drafts_at(&at.kb, &at.cwd).ok())
             .flatten();
         // Followed before the first look: a draft made between is told.
-        let made = drafts.as_ref().and_then(|drafts| {
-            let (stopped, stop) = rustix::pipe::pipe().ok()?;
+        let made = drafts.as_ref().map(|drafts| {
             let (post, made) = channel(wake);
-            let guard = folder_told::follow(&drafts.folder(), stopped, post)
-                .map(writfold_runtime::threads::JoinGuard::new);
-            Some((stop, guard, made))
+            let watcher = folder_told::follow(&drafts.folder(), post);
+            (watcher, made)
         });
         let looks = drafts.map(|drafts| {
             // What is there as the session starts is none that it made.
             let mut seen: BTreeSet<String> =
                 (drafts.all().into_iter()).map(|record| record.id).collect();
-            let (ask, asked) = mpsc::channel::<()>();
+            let (ask, mut asked) = tokio_mpsc::unbounded_channel::<()>();
             let (post, found) = channel(wake);
             let session = at.session.clone();
-            let worker = std::thread::spawn(move || {
-                while asked.recv().is_ok() {
+            let scope = Scope::new();
+            scope.spawn(async move {
+                while asked.recv().await.is_some() {
                     // Every question so far has the one answer.
                     while asked.try_recv().is_ok() {}
                     for id in fresh(&drafts, &mut seen, &session) {
@@ -106,11 +98,7 @@ impl Held {
                     }
                 }
             });
-            (
-                ask,
-                found,
-                writfold_runtime::threads::JoinGuard::new(worker),
-            )
+            (ask, found, scope)
         });
         Held { rules, looks, made }
     }
@@ -124,11 +112,10 @@ impl Reports {
         let Some((ask, found, _)) = &self.held.looks else {
             return;
         };
-        let made =
-            (self.held.made.as_ref()).is_some_and(|(_, _, made)| made.try_iter().count() > 0);
+        let made = (self.held.made.as_ref()).is_some_and(|(_, made)| made.try_iter().count() > 0);
         if (came || made) && !busy {
-            // A thread that is gone looks for nothing.
-            ask.send(()).ok();
+            // A worker that is gone looks for nothing.
+            let _ = ask.send(());
         }
         let found: Vec<String> = found.try_iter().collect();
         for id in found {

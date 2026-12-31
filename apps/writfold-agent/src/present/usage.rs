@@ -53,7 +53,7 @@ impl Open {
         }
         let (send, receive) = channel(wake);
         // A screen closed before the read ends hears nothing: no harm.
-        writfold_runtime::threads::spawn(move || drop(send.send(record.shown())));
+        crate::runtime::spawn_blocking(move || drop(send.send(record.shown())));
         Open {
             zone: crate::usage::day::zone(crate::auth::now()),
             reading_record: Some(receive),

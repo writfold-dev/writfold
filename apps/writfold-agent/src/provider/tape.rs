@@ -120,6 +120,7 @@ impl Tape {
     /// One exchange: live (and recorded), or from the recording. A request
     /// is matched by its redacted bytes; failing that, the next one not yet
     /// served, so a replay under another environment still runs in order.
+    #[cfg(test)]
     pub fn post(
         &self,
         endpoint: &Endpoint,
@@ -127,10 +128,23 @@ impl Tape {
         cancel: &Arc<AtomicBool>,
         tap: &mut dyn FnMut(&[u8]),
     ) -> Result<Got, Lost> {
+        self.post_notified(endpoint, body, cancel, None, tap)
+    }
+
+    /// As [`Tape::post`], with an optional async cancel notifier so live
+    /// provider requests cancel immediately without polling (#1895).
+    pub fn post_notified(
+        &self,
+        endpoint: &Endpoint,
+        body: &str,
+        cancel: &Arc<AtomicBool>,
+        wake: Option<&tokio::sync::Notify>,
+        tap: &mut dyn FnMut(&[u8]),
+    ) -> Result<Got, Lost> {
         match self {
-            Tape::Off => endpoint.post_tapped(body, cancel, tap),
+            Tape::Off => endpoint.post_tapped_notified(body, cancel, wake, tap),
             Tape::Record(file) => {
-                let got = endpoint.post_tapped(body, cancel, tap);
+                let got = endpoint.post_tapped_notified(body, cancel, wake, tap);
                 self.write(file, endpoint.key.secret(), body, &got);
                 got
             }

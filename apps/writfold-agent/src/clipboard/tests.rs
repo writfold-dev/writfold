@@ -1,6 +1,7 @@
 //! No test here runs a clipboard program of the machine: each fake is `sh`
 //! with a script, and `clip.exe` is looked for under a made-up root.
 use super::*;
+use std::time::Instant;
 
 /// A fake program that runs `script`, with `$0` the file it may write.
 fn fake(name: &'static str, script: &str, file: &Path, reads: Reads) -> Program {

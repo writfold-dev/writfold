@@ -8,7 +8,6 @@ use crate::{
     wake::{Bell, channel},
 };
 use std::{
-    os::fd::OwnedFd,
     path::PathBuf,
     sync::{
         Arc,
@@ -69,7 +68,7 @@ impl Source {
     fn ask(&self, first: bool, wake: &Bell) -> Receiver<Result<PlanView, String>> {
         let (send, receive) = channel(wake);
         let source = self.clone();
-        writfold_runtime::threads::spawn(move || {
+        crate::runtime::spawn_blocking(move || {
             // A loop that has gone hears nothing.
             if first {
                 drop(send.send(source.read(false)));
@@ -107,8 +106,6 @@ fn moved(before: &PlanView, after: &PlanView) -> Option<String> {
     Some(format!("{} {how}, {} is next", left.name, next.name))
 }
 
-type StopHandle = (OwnedFd, Option<writfold_runtime::threads::JoinGuard>);
-
 pub(in super::super) struct Watch {
     pub(super) source: Source,
     pub(super) view: Option<PlanView>,
@@ -123,9 +120,9 @@ pub(in super::super) struct Watch {
     /// Something moved while a read was under way.
     again: bool,
     seen: u64,
-    /// The run whose `plan/` folder a thread follows, the pipe whose end
-    /// ends that thread, and what it says of a change.
-    listed: Option<(String, Option<StopHandle>, Receiver<()>)>,
+    /// The run whose `plan/` folder a Tokio watcher follows, its handle,
+    /// and what it says of a change.
+    listed: Option<(String, Option<folder_told::Watcher>, Receiver<()>)>,
     wake: Bell,
     /// When the last read found the index busy.
     busy: Option<Instant>,
@@ -196,14 +193,10 @@ impl Watch {
         self.listed = (!run.is_empty()).then(|| {
             let folder = self.source.kb.join("runs").join(run).join("plan");
             let (post, moved) = channel(&self.wake);
-            // With no pipe or no thread the plan is still read at each
-            // turn's and call's end.
-            let stop = rustix::pipe::pipe().ok().map(|(stopped, stop)| {
-                let guard = folder_told::follow(&folder, stopped, post)
-                    .map(writfold_runtime::threads::JoinGuard::new);
-                (stop, guard)
-            });
-            (run.to_owned(), stop, moved)
+            // Without a watcher the plan is still read at each turn's and
+            // call's end.
+            let watcher = folder_told::follow(&folder, post);
+            (run.to_owned(), watcher, moved)
         });
     }
 

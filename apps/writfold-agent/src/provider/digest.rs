@@ -123,7 +123,10 @@ impl OpenAi {
             };
         }
         let flag = self.cancels.flag(agent);
-        let got = self.tape.post(&self.endpoint, body, &flag, &mut |_| {});
+        let wake = self.cancels.notify(agent);
+        let got = self
+            .tape
+            .post_notified(&self.endpoint, body, &flag, Some(&wake), &mut |_| {});
         let read = got.map_err(|lost| lost.why).and_then(|got| {
             let (read, arrived) = read(&got);
             let stated = self.stated(agent, &got.head, None);

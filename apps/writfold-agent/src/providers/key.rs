@@ -82,16 +82,22 @@ impl Held {
         attach(&own, number(&host)) == Wear::Attach
     }
 
+    /// Return the `Authorization` header value for `url`, or refuse the
+    /// request if `url` is not private or not in the secret's allowed origins.
+    pub fn authorize_header(&self, url: &str) -> Result<String, String> {
+        if !private(url) {
+            return Err(UNSAFE.to_owned());
+        }
+        if !self.reaches(url) {
+            return Err("this sign-in is not for that address: nothing was sent".to_owned());
+        }
+        Ok(format!("Bearer {}", self.secret.reveal()))
+    }
+
     /// Put the secret on `request`, or refuse the request: nothing is sent
     /// to an origin that is not the secret's own.
     pub fn authorize(&self, request: ureq::Request) -> Result<ureq::Request, String> {
-        if !private(request.url()) {
-            return Err(UNSAFE.to_owned());
-        }
-        if !self.reaches(request.url()) {
-            return Err("this sign-in is not for that address: nothing was sent".to_owned());
-        }
-        let value = format!("Bearer {}", self.secret.reveal());
+        let value = self.authorize_header(request.url())?;
         Ok(request.set("Authorization", &value))
     }
 

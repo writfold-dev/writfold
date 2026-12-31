@@ -171,7 +171,7 @@ impl SignIn {
     /// until it has not refused it.
     fn check(&self, row: Provider, credential: Credential, base: String) {
         let (to, attempt) = (self.to.clone(), self.attempt);
-        writfold_runtime::threads::spawn(move || {
+        crate::runtime::spawn_blocking(move || {
             let held = match &credential {
                 Credential::ApiKey { key } => Held::of(&row, key.clone(), false, Some(&base)),
                 Credential::Chatgpt { access, .. } => {
@@ -206,7 +206,7 @@ impl SignIn {
         let (pasted, from_screen) = channel();
         self.paste = Some(pasted);
         let (to, cancel, attempt) = (self.to.clone(), self.cancel.clone(), self.attempt);
-        writfold_runtime::threads::spawn(move || {
+        crate::runtime::spawn_blocking(move || {
             let told = to.clone();
             let mut say = move |progress| {
                 #[expect(

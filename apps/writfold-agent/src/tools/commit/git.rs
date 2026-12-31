@@ -367,15 +367,20 @@ fn pushes(claimed: &Claimed) -> Result<(), String> {
     claimed.of(Act::Push).or_else(|_| claimed.of(Act::Publish))
 }
 
-fn drained(from: Option<impl std::io::Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
-    std::thread::spawn(move || {
+fn drained(
+    scope: &crate::runtime::Scope,
+    from: Option<impl std::io::Read + Send + 'static>,
+) -> tokio::sync::oneshot::Receiver<Vec<u8>> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    scope.spawn_blocking(move || {
         let mut all = Vec::new();
         if let Some(mut from) = from {
             // What could be read before a fault is what there is to show.
             let _partial = from.read_to_end(&mut all);
         }
-        all
-    })
+        let _ = tx.send(all);
+    });
+    rx
 }
 
 /// Whether the group's leader has ended, without reaping it: its number is
@@ -417,13 +422,15 @@ fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said
             ));
         }
     };
-    let out = drained(child.stdout.take());
-    let err = drained(child.stderr.take());
-    let join_both = |out: std::thread::JoinHandle<Vec<u8>>,
-                     err: std::thread::JoinHandle<Vec<u8>>| {
+    let scope = crate::runtime::Scope::new();
+    let out = drained(&scope, child.stdout.take());
+    let err = drained(&scope, child.stderr.take());
+    let join_both = |out: tokio::sync::oneshot::Receiver<Vec<u8>>,
+                     err: tokio::sync::oneshot::Receiver<Vec<u8>>| {
+        scope.join_all();
         (
-            out.join().unwrap_or_default(),
-            err.join().unwrap_or_default(),
+            out.blocking_recv().unwrap_or_default(),
+            err.blocking_recv().unwrap_or_default(),
         )
     };
     let waited: Result<(), String> = (|| {

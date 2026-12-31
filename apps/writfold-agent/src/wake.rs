@@ -157,15 +157,7 @@ mod tests {
             }
         }
         let found: Vec<_> = found.iter().map(|(name, n)| (name.as_str(), *n)).collect();
-        let known = [
-            ("clipboard.rs", 2),
-            ("colours.rs", 1),
-            ("live.rs", 2),
-            ("live/reports/held.rs", 1),
-            ("live/signin.rs", 1),
-            ("live/tree.rs", 2),
-            ("usage/codex.rs", 1),
-        ];
+        let known = [("live.rs", 2), ("live/signin.rs", 1), ("usage/codex.rs", 1)];
         assert_eq!(found, known);
         Ok(())
     }

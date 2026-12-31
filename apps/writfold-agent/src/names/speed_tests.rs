@@ -145,7 +145,7 @@ fn synthetic_paths(count: usize) -> Vec<String> {
 
 fn measure_k5(store: &Store, slice_len: usize) -> (usize, bool, String) {
     let to = Queue::new(16);
-    let (tx, rx) = mpsc::channel();
+    let (tx, mut rx) = mpsc::unbounded_channel();
     let mut held = Held::new(PathBuf::from("/nowhere"), to, tx.clone(), Duration::ZERO);
     held.store = store.clone();
     held.matcher.prepare(&held.store);
@@ -164,14 +164,14 @@ fn measure_k5(store: &Store, slice_len: usize) -> (usize, bool, String) {
         letters: "zzq".to_owned(),
         opened: false,
     }));
-    let alive = drain_queued(&mut held, &rx);
+    let alive = drain_queued(&mut held, &mut rx);
     (examined_before_check, alive, held.letters)
 }
 
 fn measure_k6_frame_publishes(frame_gap: Duration) -> (usize, Option<Found>) {
     let to = Queue::new(64);
     let rows = to.clone();
-    let (tx, _rx) = mpsc::channel();
+    let (tx, _rx) = mpsc::unbounded_channel();
     let files: BTreeSet<String> = (0..32).map(|i| format!("src/file_{i:02}.rs")).collect();
     let mut held = Held::new(PathBuf::from("/nowhere"), to, tx, frame_gap);
     held.store = Store::for_files(&files);

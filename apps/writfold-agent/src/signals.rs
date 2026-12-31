@@ -20,11 +20,14 @@
 //! with nothing to end in order dies at once, as before.
 use crate::tools::run::stops::Stops;
 use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
-use signal_hook::iterator::Signals;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, Once, PoisonError};
+#[cfg(not(loom))]
+use std::task::Poll;
 use std::time::{Duration, Instant};
+#[cfg(not(loom))]
+use tokio::signal::unix::{Signal, SignalKind, signal as unix_signal};
 use writfold_harness::{drive::Driver, event::Event, id::AgentId};
 
 /// How long the orderly end may take.
@@ -81,13 +84,32 @@ pub fn at_signal(stop: impl Fn() + Send + 'static) {
         }
     }
     WATCH.call_once(|| {
-        let ignored = ignored_in(&std::fs::read_to_string("/proc/self/status").unwrap_or_default());
-        let taken = [SIGTERM, SIGINT, SIGHUP].into_iter();
-        let taken: Vec<i32> = taken.filter(|signal| !ignored.contains(signal)).collect();
-        if !taken.is_empty()
-            && let Ok(signals) = Signals::new(&taken)
+        #[cfg(not(loom))]
         {
-            writfold_runtime::threads::spawn(move || watching(signals));
+            let ignored =
+                ignored_in(&std::fs::read_to_string("/proc/self/status").unwrap_or_default());
+            let taken: Vec<i32> = [SIGTERM, SIGINT, SIGHUP]
+                .into_iter()
+                .filter(|sig| !ignored.contains(sig))
+                .collect();
+            if taken.is_empty() {
+                return;
+            }
+            let Some(handle) = crate::runtime::handle() else {
+                return;
+            };
+            // Register OS handlers synchronously on the runtime context before
+            // returning so a signal arriving immediately is never missed (#1545).
+            let _entered = handle.enter();
+            let mut streams = Vec::with_capacity(taken.len());
+            for sig in taken {
+                if let Ok(stream) = unix_signal(SignalKind::from_raw(sig)) {
+                    streams.push((sig, stream));
+                }
+            }
+            if !streams.is_empty() {
+                crate::runtime::spawn(watching(streams));
+            }
         }
     });
 }
@@ -127,32 +149,56 @@ fn counts(signal: i32) -> bool {
     signal != SIGINT || !LENT.load(Ordering::SeqCst)
 }
 
-fn watching(mut signals: Signals) {
-    let Some(first) = signals.forever().find(|signal| counts(*signal)) else {
-        return;
+#[cfg(not(loom))]
+async fn next_signal(streams: &mut [(i32, Signal)]) -> Option<i32> {
+    std::future::poll_fn(|cx| {
+        for (sig, stream) in streams.iter_mut() {
+            if let Poll::Ready(Some(())) = stream.poll_recv(cx) {
+                return Poll::Ready(Some(*sig));
+            }
+        }
+        Poll::Pending
+    })
+    .await
+}
+
+#[cfg(not(loom))]
+async fn watching(mut streams: Vec<(i32, Signal)>) {
+    let first = loop {
+        match next_signal(&mut streams).await {
+            Some(sig) if counts(sig) => break sig,
+            Some(_) => {}
+            None => return,
+        }
     };
     CAME.store(first, Ordering::SeqCst);
     mute_dead_output();
     for stop in STOPS.lock().unwrap_or_else(PoisonError::into_inner).iter() {
         stop();
     }
-    let began = Instant::now();
+    let began = tokio::time::Instant::now();
+    let deadline = began + LIMIT;
     loop {
-        std::thread::sleep(BEAT);
-        // Every one is taken, so that none waits to be counted later.
-        let others = signals
-            .pending()
-            .filter(|signal| *signal != SIGHUP && counts(*signal));
-        let again = others.count() > 0 && began.elapsed() >= SAME;
-        if again || began.elapsed() >= LIMIT {
-            if !LENT.load(Ordering::SeqCst) {
-                crate::terminal::give_back();
+        match tokio::time::timeout_at(deadline, next_signal(&mut streams)).await {
+            Err(_) => force_die(first),
+            Ok(None) => return,
+            Ok(Some(sig)) => {
+                if sig != SIGHUP && counts(sig) && began.elapsed() >= SAME {
+                    force_die(first);
+                }
             }
-            signal_hook::low_level::emulate_default_handler(first).unwrap_or_default();
-            // Dying of it failed: the code a shell would show.
-            std::process::exit(first.saturating_add(128));
         }
     }
+}
+
+#[cfg(not(loom))]
+fn force_die(first: i32) -> ! {
+    if !LENT.load(Ordering::SeqCst) {
+        crate::terminal::give_back();
+    }
+    signal_hook::low_level::emulate_default_handler(first).unwrap_or_default();
+    // Dying of it failed: the code a shell would show.
+    std::process::exit(first.saturating_add(128));
 }
 
 /// A terminal that closed, or a pipe nobody reads, takes no more output:

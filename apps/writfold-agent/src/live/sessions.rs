@@ -57,7 +57,7 @@ impl Earlier {
                 Self::show(present, reading.to_owned(), Vec::new());
                 let (to, from) = channel(&present.wake);
                 let (folder, own) = (self.folder.clone(), self.own.clone());
-                writfold_runtime::threads::spawn(move || {
+                crate::runtime::spawn_blocking(move || {
                     #[expect(
                         clippy::let_underscore_must_use,
                         reason = "a closed channel means the list was closed, and there is no one left to tell"

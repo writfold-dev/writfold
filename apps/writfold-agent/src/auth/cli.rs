@@ -179,7 +179,7 @@ fn chatgpt(source: &Source, out: &mut dyn Write) -> Result<(), String> {
         };
     };
     let (to, pasted) = std::sync::mpsc::channel();
-    writfold_runtime::threads::spawn(move || {
+    crate::runtime::spawn_blocking(move || {
         let mut line = String::new();
         if std::io::stdin().read_line(&mut line).is_ok_and(|n| n > 0) {
             #[expect(

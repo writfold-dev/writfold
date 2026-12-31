@@ -2,9 +2,9 @@
 //! (#1394): once the deadline settles the outcome, a late answer from the
 //! abandoned worker is rejected and never observed; when the worker decides
 //! before settlement, its answer is taken exactly once.
-#[cfg(loom)]
+#[cfg(all(test, loom))]
 use loom::sync::{Arc, Condvar, Mutex};
-#[cfg(not(loom))]
+#[cfg(not(all(test, loom)))]
 use std::sync::{Arc, Condvar, Mutex};
 
 /// What the waiter observes once the deadline race settles.
@@ -91,7 +91,7 @@ impl<P, A> Slot<P, A> {
 
     /// Wait up to `limit` for the worker to finish, then settle once.
     /// Any late answer posted after settlement is discarded.
-    #[cfg(not(loom))]
+    #[cfg(not(all(test, loom)))]
     pub(crate) fn wait_timeout(&self, limit: std::time::Duration) -> Option<Settled<P, A>> {
         let began = std::time::Instant::now();
         let Ok(mut g) = self.state.lock() else {
@@ -127,7 +127,7 @@ impl<P, A> Slot<P, A> {
 
     /// Under `loom`, no wall clock exists: settling at timeout models the
     /// immediate deadline race.
-    #[cfg(loom)]
+    #[cfg(all(test, loom))]
     pub(crate) fn wait_timeout(&self, _limit: std::time::Duration) -> Option<Settled<P, A>> {
         self.settle_at_deadline()
     }
@@ -135,7 +135,7 @@ impl<P, A> Slot<P, A> {
     /// Settle immediately at the deadline (or return the worker's answer if it
     /// already arrived before the lock). Never returns a late answer posted
     /// after settlement.
-    #[cfg(any(test, loom))]
+    #[cfg(test)]
     pub(crate) fn settle_at_deadline(&self) -> Option<Settled<P, A>> {
         let Ok(mut g) = self.state.lock() else {
             return None;
@@ -156,7 +156,7 @@ impl<P, A> Slot<P, A> {
     }
 
     /// Wait until the worker finishes (decides or stops) and settle once.
-    #[cfg(loom)]
+    #[cfg(all(test, loom))]
     pub(crate) fn wait_settled(&self) -> Option<Settled<P, A>> {
         let Ok(mut g) = self.state.lock() else {
             return None;

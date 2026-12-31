@@ -111,7 +111,7 @@ fn start(
 
 fn reader(out: std::process::ChildStdout, cap: usize) -> mpsc::Receiver<Heard> {
     let (send, heard) = mpsc::channel();
-    writfold_runtime::threads::spawn(move || {
+    crate::runtime::spawn_blocking(move || {
         let mut lines = BufReader::new(out);
         let mut total = 0_usize;
         loop {

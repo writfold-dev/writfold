@@ -1,25 +1,24 @@
-//! HTTPS to the provider: one blocking request on a worker thread, whose
-//! bytes the caller polls, so an interrupt or a deadline is noticed within
-//! [`POLL`] however the network behaves. The key is held in [`Secret`],
+//! HTTPS to the provider: async HTTP/1.1 + rustls on the shared Tokio runtime
+//! (#1895), racing every socket operation against cooperative cancellation and
+//! idle/total deadlines inside `tokio::select!`. The key is held in [`Secret`],
 //! which prints as nothing, and every message that leaves this module is
-//! scrubbed of it. Retries are decided by [`super::retry`] and only
-//! before a response byte arrived.
+//! scrubbed of it. Retries are decided by [`super::retry`] and only before a
+//! response byte arrived.
 use super::{
     limits,
     retry::{self, Failure},
 };
 use crate::providers::key::{self, Held};
-use std::io::Read;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, RecvTimeoutError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use tokio::sync::Notify;
+
+mod body;
+mod wire;
 
 #[cfg(test)]
 mod tests;
-
-/// How often a waiting request looks at the interrupt and the clock.
-const POLL: Duration = Duration::from_millis(50);
 
 /// The bounds of one request: idle on the wire (no byte) before it is
 /// given up, the most a whole response may take, and the most bytes of it
@@ -144,19 +143,6 @@ impl From<String> for Lost {
     }
 }
 
-enum Msg {
-    Head(limits::Head),
-    Bytes(Vec<u8>),
-    End,
-    Cut(String),
-    Failed(
-        Failure,
-        String,
-        writfold_core::native::picture::Fault,
-        Option<u16>,
-    ),
-}
-
 impl Endpoint {
     /// A test's endpoint: the key is for the base's own origin.
     #[cfg(test)]
@@ -174,7 +160,7 @@ impl Endpoint {
     }
 
     /// A key is sent over TLS, or to this machine, and nowhere else:
-    /// [`Held::authorize`] holds the same for every request.
+    /// [`Held::authorize_header`] holds the same for every request.
     pub fn check(&self) -> Result<(), String> {
         match key::private(&self.base) {
             true => Ok(()),
@@ -186,65 +172,8 @@ impl Endpoint {
     /// only after a request failed over its model.
     pub fn catalog(&self) -> Result<serde_json::Value, String> {
         self.check()?;
-        let scrubbed = |why: String| self.key.secret().scrub(&why);
-        let request = ureq::AgentBuilder::new()
-            .user_agent(crate::AGENT)
-            .timeout(Duration::from_secs(10))
-            .redirects(0)
-            .build()
-            .get(&format!("{}/models", self.base));
-        let reply = (self.key.authorize(request)?)
-            .call()
-            .map_err(|e| scrubbed(e.to_string()))?;
-        let mut text = String::new();
-        (reply.into_reader().take(4 << 20))
-            .read_to_string(&mut text)
-            .map_err(|e| scrubbed(e.to_string()))?;
-        serde_json::from_str(&text).map_err(|e| format!("the answer is not JSON: {e}"))
-    }
-
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "a closed channel means the receiver has gone, and a body that cannot be read is reported by what was read"
-    )]
-    fn send(&self, body: &str, tx: &mpsc::Sender<Msg>, cancel: &AtomicBool) {
-        let agent = ureq::AgentBuilder::new()
-            .user_agent(crate::AGENT)
-            .timeout_connect(Duration::from_secs(10))
-            .timeout_read(self.limits.idle)
-            .timeout_write(Duration::from_secs(120))
-            .redirects(0)
-            .build();
-        let url = format!("{}/responses", self.base);
-        let request = match self.key.authorize(agent.post(&url)) {
-            Ok(request) => request,
-            Err(why) => {
-                let _ = tx.send(Msg::Failed(
-                    Failure::Other,
-                    why,
-                    writfold_core::native::picture::Fault::Unsent,
-                    None,
-                ));
-                return;
-            }
-        };
-        let request = request
-            .set("Content-Type", "application/json")
-            .set("Accept", "text/event-stream");
-        // The flight may have been withdrawn while this sender was queued.
-        if let Err(why) = check_cancel(cancel) {
-            return drop(tx.send(Msg::Failed(
-                Failure::Other,
-                why,
-                writfold_core::native::picture::Fault::Stopped,
-                None,
-            )));
-        }
-        let response = match request.send_string(body) {
-            Ok(response) if response.status() == 200 => response,
-            other => return report_http_failure(other, tx),
-        };
-        stream_response(response, tx);
+        crate::runtime::block_on(wire::get_catalog(&self.base, &self.key))
+            .ok_or_else(|| "the async runtime could not start".to_owned())?
     }
 
     /// Send `body`; wait for the whole response, noticing `cancel`.
@@ -256,85 +185,54 @@ impl Endpoint {
     /// As [`Endpoint::post`], and `tap` sees each chunk of the response as
     /// it arrives, before the whole is known. A retry happens only before
     /// the first byte, so the tap never sees a response twice.
+    #[cfg(test)]
     pub fn post_tapped(
         &self,
         body: &str,
         cancel: &Arc<AtomicBool>,
         tap: &mut dyn FnMut(&[u8]),
     ) -> Result<Got, Lost> {
-        self.check()?;
-        attempts(cancel, || {
-            let (tx, rx) = mpsc::channel();
-            let (me, text, flag) = (self.clone(), body.to_owned(), cancel.clone());
-            writfold_runtime::threads::spawn_named("transport", move || me.send(&text, &tx, &flag));
-            self.collect(&rx, cancel, tap)
-        })
+        self.post_tapped_notified(body, cancel, None, tap)
     }
 
-    /// The bytes of one attempt. `Ok(Err(..))` is a failure before any
-    /// byte; a failure after bytes ended up in `cut`.
-    fn collect(
+    /// Async-notified variant used by [`crate::provider::OpenAi`] so an `Esc`
+    /// or stop aborts the in-flight TCP/TLS read immediately without polling.
+    pub fn post_tapped_notified(
         &self,
-        rx: &mpsc::Receiver<Msg>,
-        cancel: &AtomicBool,
+        body: &str,
+        cancel: &Arc<AtomicBool>,
+        wake: Option<&Notify>,
         tap: &mut dyn FnMut(&[u8]),
-    ) -> Attempt {
-        let (begun, mut last) = (Instant::now(), Instant::now());
-        let mut got = Got {
-            body: Vec::new(),
-            cut: None,
-            head: Vec::new(),
+    ) -> Result<Got, Lost> {
+        self.check()?;
+        let cancel = wire::Cancel { flag: cancel, wake };
+        let Some(res) = crate::runtime::block_on(self.post_async(body, &cancel, tap)) else {
+            return Err("the async runtime could not start".to_owned().into());
         };
+        res
+    }
+
+    async fn post_async(
+        &self,
+        body: &str,
+        cancel: &wire::Cancel<'_>,
+        tap: &mut dyn FnMut(&[u8]),
+    ) -> Result<Got, Lost> {
+        let mut made = 0_u8;
         loop {
-            check_cancel(cancel)?;
-            if begun.elapsed() > self.limits.total || last.elapsed() > self.limits.idle {
-                return Err("the provider took too long".into());
-            }
-            match rx.recv_timeout(POLL) {
-                Ok(Msg::Head(head)) => got.head = head,
-                Ok(Msg::Bytes(bytes)) => {
-                    last = Instant::now();
-                    tap(&bytes);
-                    got.body.extend_from_slice(&bytes);
-                    if got.body.len() > self.limits.cap {
-                        return Err("the response is too large".into());
-                    }
-                }
-                Ok(Msg::End) => return Ok(Ok(got)),
-                Ok(Msg::Cut(why)) => {
-                    got.cut = Some(why);
-                    return Ok(Ok(got));
-                }
-                Ok(Msg::Failed(how, why, fault, status)) => {
-                    // After a byte, a failure is final whatever it is.
-                    if !got.body.is_empty() {
-                        return Err(self.key.secret().scrub(&why));
-                    }
-                    let lost = Lost {
-                        why: self.key.secret().scrub(&why),
-                        head: std::mem::take(&mut got.head),
-                        fault,
-                        status,
+            cancel.check()?;
+            made = made.saturating_add(1);
+            match wire::post_once((&self.base, &self.key, self.limits), body, cancel, tap).await? {
+                Ok(got) => return Ok(got),
+                Err((how, lost)) => {
+                    let Some(wait) = retry::admit(made, how, false) else {
+                        return Err(lost);
                     };
-                    return Ok(Err((how, lost)));
-                }
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => {
-                    got.cut = Some("the connection was lost".into());
-                    return Ok(Ok(got));
+                    nap_async(wait, cancel).await?;
                 }
             }
         }
     }
-}
-
-/// The headers of a response that state limits, and no other.
-fn kept(response: &ureq::Response) -> limits::Head {
-    (response.headers_names().iter())
-        .map(|name| name.to_ascii_lowercase())
-        .filter(|name| name.starts_with(limits::KEPT))
-        .filter_map(|name| Some((name.clone(), response.header(&name)?.to_owned())))
-        .collect()
 }
 
 pub(super) fn check_cancel(cancel: &AtomicBool) -> Result<(), String> {
@@ -344,111 +242,48 @@ pub(super) fn check_cancel(cancel: &AtomicBool) -> Result<(), String> {
     Ok(())
 }
 
-type Attempt = Result<Result<Got, (Failure, Lost)>, String>;
+pub(super) type Attempt = Result<Result<Got, (Failure, Lost)>, String>;
 
+#[cfg(test)]
 fn attempts(cancel: &AtomicBool, mut send: impl FnMut() -> Attempt) -> Result<Got, Lost> {
-    let mut made = 0u8;
+    let mut made = 0_u8;
     loop {
         check_cancel(cancel)?;
-        made += 1;
+        made = made.saturating_add(1);
         match send()? {
             Ok(got) => return Ok(got),
             Err((how, lost)) => {
                 let Some(wait) = retry::admit(made, how, false) else {
                     return Err(lost);
                 };
-                nap(wait, cancel)?;
+                let token = wire::Cancel {
+                    flag: cancel,
+                    wake: None,
+                };
+                crate::runtime::block_on(nap_async(wait, &token))
+                    .ok_or_else(|| "the async runtime could not start".to_owned())??;
             }
         }
     }
 }
 
-fn nap(wait: Duration, cancel: &AtomicBool) -> Result<(), String> {
-    let until = Instant::now() + wait;
-    while Instant::now() < until {
-        check_cancel(cancel)?;
-        std::thread::sleep(POLL);
+async fn nap_async(wait: Duration, cancel: &wire::Cancel<'_>) -> Result<(), String> {
+    if wait.is_zero() {
+        return cancel.check();
     }
-    Ok(())
-}
-
-fn report_http_failure(res: Result<ureq::Response, ureq::Error>, tx: &mpsc::Sender<Msg>) {
-    match res {
-        Ok(response) => {
-            let code = response.status();
-            let why = match code {
-                300..400 => format!("status {code}: a redirect, which is not followed"),
-                _ => format!("status {code}"),
-            };
-            let _ = tx.send(Msg::Failed(
-                failure(code, "", None),
-                why,
-                status_fault(code),
-                Some(code),
-            ));
-        }
-        Err(ureq::Error::Status(code, response)) => {
-            let wait = response.header("retry-after").and_then(|s| s.parse().ok());
-            let _ = tx.send(Msg::Head(kept(&response)));
-            let mut text = String::new();
-            let _ = response.into_reader().take(4096).read_to_string(&mut text);
-            let _ = tx.send(Msg::Failed(
-                failure(code, &text, wait),
-                summary(code, &text),
-                status_fault(code),
-                Some(code),
-            ));
-        }
-        Err(ureq::Error::Transport(why)) => {
-            let kind = why.kind();
-            let before = matches!(
-                kind,
-                ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed
-            );
-            let (how, fault) = if before {
-                (
-                    Failure::Connect,
-                    writfold_core::native::picture::Fault::Unsent,
-                )
-            } else {
-                (Failure::Other, writfold_core::native::picture::Fault::Other)
-            };
-            let _ = tx.send(Msg::Failed(
-                how,
-                format!("the request failed ({kind:?})"),
-                fault,
-                None,
-            ));
-        }
+    match crate::runtime::race(cancel.wait(), tokio::time::sleep(wait)).await {
+        crate::runtime::Either::First(()) => Err("interrupted".to_owned()),
+        crate::runtime::Either::Second(()) => cancel.check(),
     }
 }
 
-fn stream_response(response: ureq::Response, tx: &mpsc::Sender<Msg>) {
-    let _ = tx.send(Msg::Head(kept(&response)));
-    let mut reader = response.into_reader();
-    let mut chunk = vec![0u8; 8192];
-    loop {
-        match reader.read(&mut chunk) {
-            Ok(0) => return drop(tx.send(Msg::End)),
-            Ok(n) => {
-                if tx.send(Msg::Bytes(chunk[..n].to_vec())).is_err() {
-                    return;
-                }
-            }
-            Err(why) => {
-                return drop(tx.send(Msg::Cut(format!("the stream broke ({:?})", why.kind()))));
-            }
-        }
-    }
-}
-
-fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {
+pub(super) fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {
     let quota = body.contains("insufficient_quota") || super::plan::spent(body);
     Failure::Status { code, quota, wait }
 }
 
 /// What the provider said was wrong, in one short line.
-fn summary(code: u16, body: &str) -> String {
+pub(super) fn summary(code: u16, body: &str) -> String {
     let body = serde_json::from_str::<serde_json::Value>(body).unwrap_or_default();
     let code_said = body["error"]["code"].as_str().unwrap_or("");
     let words = body["error"]["message"].as_str();

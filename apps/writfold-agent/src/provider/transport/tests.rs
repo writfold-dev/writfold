@@ -8,17 +8,14 @@ fn a_cancelled_sender_never_connects() -> Result<(), Box<dyn std::error::Error>>
     let base = format!("http://{}", listener.local_addr()?);
     let mut endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
     endpoint.limits.idle = Duration::from_secs(1);
-    let (tx, rx) = mpsc::channel();
-    // Run the worker synchronously, as if cancelled after spawn but before it ran.
-    endpoint.send("{}", &tx, &AtomicBool::new(true));
+    let cancel = Arc::new(AtomicBool::new(true));
+    let res = endpoint.post("{}", &cancel);
     assert!(
         listener
             .accept()
             .is_err_and(|e| e.kind() == std::io::ErrorKind::WouldBlock)
     );
-    assert!(
-        matches!(rx.try_recv(), Ok(Msg::Failed(Failure::Other, why, ..)) if why == "interrupted")
-    );
+    assert!(res.is_err_and(|lost| lost.why == "interrupted"));
     Ok(())
 }
 
@@ -45,10 +42,17 @@ fn cancellation_after_a_busy_reply_starts_no_immediate_retry() -> Result<(), Str
     let mut started = 0;
     let result = attempts(&cancel, || {
         started += 1;
-        let (tx, rx) = mpsc::channel();
-        endpoint.send("{}", &tx, &cancel);
-        drop(tx);
-        let reply = endpoint.collect(&rx, &cancel, &mut |_| {});
+        let token = wire::Cancel {
+            flag: &cancel,
+            wake: None,
+        };
+        let reply = crate::runtime::block_on(wire::post_once(
+            (&endpoint.base, &endpoint.key, endpoint.limits),
+            "{}",
+            &token,
+            &mut |_| {},
+        ))
+        .ok_or_else(|| "runtime unavailable".to_owned())?;
         // The failure is in hand and there is no backoff poll before the retry.
         assert!(
             matches!(&reply, Ok(Err((how, _))) if retry::admit(1, *how, false) == Some(Duration::ZERO))

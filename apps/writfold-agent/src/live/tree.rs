@@ -1,15 +1,18 @@
-//! How the work tree stands (#949): one `git status` on a thread of its
-//! own when the session starts, after a call that can change the tree and
+//! How the work tree stands (#949, #1895): one `git status` on a scoped Tokio
+//! task when the session starts, after a call that can change the tree and
 //! when a turn ends. Never on a timer. At most one runs; asked again while
 //! it runs, it runs once more after.
-use crate::wake::Post;
+use crate::{runtime::Scope, wake::Post};
 use std::{
     collections::BTreeSet,
     io::Read,
     path::Path,
     process::{Child, Stdio},
-    sync::mpsc::{self, Receiver, Sender},
     time::Duration,
+};
+use tokio::sync::{
+    mpsc::{self, UnboundedReceiver, UnboundedSender},
+    oneshot,
 };
 use writfold_harness::{
     event::{Tree, View},
@@ -27,21 +30,24 @@ const CHANGING: [&str; 8] = [
 
 /// Asks for a reading when what happened calls for one.
 pub(super) struct Watch {
-    ask: Sender<()>,
+    ask: UnboundedSender<()>,
     /// Calls that run and can change the tree.
     open: BTreeSet<CallId>,
+    _scope: Scope,
 }
 
 impl Watch {
     /// A reader of `cwd` that says what it finds to `seen`. It ends with
     /// the watch.
     pub(super) fn over(cwd: &Path, seen: Post<Vec<View>>) -> Self {
-        let (ask, asked) = mpsc::channel();
+        let (ask, asked) = mpsc::unbounded_channel();
         let cwd = cwd.to_owned();
-        writfold_runtime::threads::spawn_named("tree", move || read_on(&asked, &cwd, &seen));
+        let scope = Scope::new();
+        scope.spawn(async move { read_on(asked, cwd, seen).await });
         let watch = Watch {
             ask,
             open: BTreeSet::new(),
+            _scope: scope,
         };
         watch.look();
         watch
@@ -77,16 +83,21 @@ impl Watch {
     }
 }
 
-fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Post<Vec<View>>) {
+async fn read_on(mut asked: UnboundedReceiver<()>, cwd: std::path::PathBuf, seen: Post<Vec<View>>) {
     let mut told = false;
-    while asked.recv().is_ok() {
+    while asked.recv().await.is_some() {
         // Every question so far has the one answer.
         while asked.try_recv().is_ok() {}
-        let tree = (command(cwd).ok())
-            .filter(|_| host::reads_safely(cwd))
-            .map_or(Tree::Unknown, |git| read(git, LIMIT));
+        let dir = cwd.clone();
+        let tree = crate::runtime::blocking(move || {
+            (command(&dir).ok())
+                .filter(|_| host::reads_safely(&dir))
+                .map_or(Tree::Unknown, |git| read(git, LIMIT))
+        })
+        .await
+        .unwrap_or(Tree::Unknown);
         let mut views = vec![View::Tree(tree)];
-        if let Some(text) = host::refused(cwd).filter(|_| !std::mem::replace(&mut told, true)) {
+        if let Some(text) = host::refused(&cwd).filter(|_| !std::mem::replace(&mut told, true)) {
             let agent = AgentId::MAIN;
             views.push(View::Notice { agent, text });
         }
@@ -117,29 +128,36 @@ fn heard(spawned: Option<Child>, limit: Duration) -> Tree {
     let Some(mut child) = spawned else {
         return Tree::Unknown;
     };
-    let (done, wait) = mpsc::channel();
-    let reader = child.stdout.take().map(|mut out| {
-        std::thread::spawn(move || {
-            let mut said = Vec::new();
-            let read = out.read_to_end(&mut said);
-            drop(done.send(read.map(|_| said)));
-        })
-    });
-    let said = wait.recv_timeout(limit);
-    if said.is_err() {
+    let Some(handle) = crate::runtime::handle() else {
         drop(child.kill());
-    }
-    let ended = child.wait();
-    if let Some(reader) = reader {
-        drop(reader.join());
-    }
-    match said {
-        Err(_) => Tree::Uncounted,
-        Ok(Ok(said)) if ended.is_ok_and(|status| status.success()) => {
-            counted(&String::from_utf8_lossy(&said))
+        drop(child.wait());
+        return Tree::Unknown;
+    };
+    handle.block_on(async move {
+        let (done, wait) = oneshot::channel();
+        let reader = Scope::new();
+        if let Some(mut out) = child.stdout.take() {
+            reader.spawn_blocking(move || {
+                let mut said = Vec::new();
+                let res = out.read_to_end(&mut said).map(|_| said);
+                let _ = done.send(res);
+            });
         }
-        Ok(_) => Tree::Unknown,
-    }
+        let said = tokio::time::timeout(limit, wait).await;
+        if said.is_err() {
+            drop(child.kill());
+        }
+        let ended = child.wait();
+        let mut taken = reader.take_tasks();
+        while taken.join_next().await.is_some() {}
+        match said {
+            Err(_) => Tree::Uncounted,
+            Ok(Ok(Ok(said))) if ended.is_ok_and(|status| status.success()) => {
+                counted(&String::from_utf8_lossy(&said))
+            }
+            Ok(_) => Tree::Unknown,
+        }
+    })
 }
 
 /// The counts in `--porcelain=v2 --branch -z`: an entry ends in NUL, and a

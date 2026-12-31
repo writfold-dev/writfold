@@ -4,9 +4,9 @@
 //! silence, as recall is best effort.
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use writfold_runtime::fs::{Keep, replace};
 
 /// One change to the file.
@@ -42,25 +42,29 @@ impl Pending {
 
 /// The handle that tells the writer.
 pub(super) struct Keeper {
-    to: Sender<Change>,
+    to: UnboundedSender<Change>,
     pub pending: Pending,
 }
 
 impl Keeper {
     pub fn start(file: PathBuf) -> Self {
-        let (to, from) = channel::<Change>();
+        let (to, mut from) = unbounded_channel::<Change>();
         let pending = Pending::default();
         let made = pending.clone();
-        writfold_runtime::threads::spawn(move || {
-            for change in from {
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "a note that cannot be kept is dropped; recall is best effort"
-                )]
-                let _ = match change {
-                    Change::Line(text) => append(&file, &text),
-                    Change::Whole(entries) => rewrite(&file, &entries),
-                };
+        crate::runtime::spawn(async move {
+            while let Some(change) = from.recv().await {
+                let target = file.clone();
+                let _ = crate::runtime::blocking(move || {
+                    #[expect(
+                        clippy::let_underscore_must_use,
+                        reason = "a note that cannot be kept is dropped; recall is best effort"
+                    )]
+                    let _ = match change {
+                        Change::Line(text) => append(&target, &text),
+                        Change::Whole(entries) => rewrite(&target, &entries),
+                    };
+                })
+                .await;
                 made.count(|left| *left = left.saturating_sub(1));
             }
         });

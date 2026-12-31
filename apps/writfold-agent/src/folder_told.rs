@@ -1,16 +1,11 @@
 //! The names in a folder that other processes write: a run's `plan/`, the
-//! report drafts. A thread of its own sleeps until they change.
-use crate::wake::Post;
+//! report drafts. A scoped Tokio blocking task sleeps in `poll` over Linux
+//! inotify (falling back to a 1 s interval where inotify is unavailable) until
+//! the names change or [`Watcher`] drops (#1895).
+use crate::{runtime::Scope, wake::Post};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::io::Errno;
-use std::{
-    ffi::OsString,
-    fs::read_dir,
-    os::fd::OwnedFd,
-    path::Path,
-    thread::{Builder, JoinHandle},
-    time::Duration,
-};
+use std::{ffi::OsString, fs::read_dir, os::fd::OwnedFd, path::Path, time::Duration};
 
 /// How often a folder is listed whose changes nobody tells: one a second
 /// where the system cannot say, and rarely beside that where it can, for a
@@ -68,24 +63,31 @@ mod told {
     pub fn drain(_: &OwnedFd) {}
 }
 
-/// Say it each time the names in `folder` change, until the other end of
-/// `stop` is closed.
-pub(crate) fn follow(folder: &Path, stop: OwnedFd, moved: Post<()>) -> Option<JoinHandle<()>> {
+/// Active folder watch handle; dropping it closes the stop pipe first so
+/// `poll` wakes immediately, then joins the scoped Tokio task.
+pub(crate) struct Watcher {
+    _stop: OwnedFd,
+    _scope: Scope,
+}
+
+/// Say it each time the names in `folder` change, until the returned
+/// [`Watcher`] is dropped.
+pub(crate) fn follow(folder: &Path, moved: Post<()>) -> Option<Watcher> {
+    let (stopped, stop) = rustix::pipe::pipe().ok()?;
     let folder = folder.to_owned();
-    let work = move || {
+    let scope = Scope::new();
+    let spawned = scope.spawn_blocking(move || {
         let told = told::new();
         // Watched first, then listed: a change between the two is told.
         let mut watched = told.as_ref().is_some_and(|told| told::watch(told, &folder));
         let mut was = names(&folder);
         loop {
-            let mut fds = vec![PollFd::new(&stop, PollFlags::empty())];
+            let mut fds = vec![PollFd::new(&stopped, PollFlags::empty())];
             fds.extend(told.iter().map(|told| PollFd::new(told, PollFlags::IN)));
             let most = Timespec {
                 tv_sec: if watched { TOLD_S } else { UNTOLD_S },
                 tv_nsec: 0,
             };
-            // An interrupted sleep only looks early. One that cannot be had
-            // is a plain second.
             if let Err(why) = poll(&mut fds, Some(&most))
                 && why != Errno::INTR
             {
@@ -104,8 +106,11 @@ pub(crate) fn follow(folder: &Path, stop: OwnedFd, moved: Post<()>) -> Option<Jo
             }
             was = now;
         }
-    };
-    Builder::new().name("folder".to_owned()).spawn(work).ok()
+    });
+    spawned.then_some(Watcher {
+        _stop: stop,
+        _scope: scope,
+    })
 }
 
 #[cfg(test)]

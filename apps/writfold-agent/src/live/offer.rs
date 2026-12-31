@@ -39,7 +39,7 @@ impl FirstStart {
     pub fn look(live: &Live, wake: &Bell) -> Self {
         let (send, looking) = channel(wake);
         let roots = live.facts.roots.clone();
-        writfold_runtime::threads::spawn(move || {
+        crate::runtime::spawn_blocking(move || {
             let found = roots.first(&Machine::here());
             // A session that has been left takes no answer.
             if send.send(found).is_err() {}

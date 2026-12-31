@@ -99,7 +99,7 @@ impl Catalogue {
                 let (to, from) = channel(&present.wake);
                 let source = self.source.clone();
                 let own = present.reported.clone();
-                writfold_runtime::threads::spawn(move || {
+                crate::runtime::spawn_blocking(move || {
                     #[expect(
                         clippy::let_underscore_must_use,
                         reason = "a closed channel means the session has gone, and there is no one left to tell"

@@ -8,12 +8,14 @@
 //! once per [`FRAME_INTERVAL`] (16 ms) frame (K6).
 use crate::edge::{Input, words::Said};
 use crate::queue::Queue;
+use crate::runtime::Scope;
 use crate::tools::search::walk::{self, Bounds};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
+use tokio::sync::mpsc;
 use writfold_harness::intake::Class;
 use writfold_harness_view::paths::{self, Found};
 use writfold_harness_view::rank::{Matcher, SLICE_SIZE, Store};
@@ -38,27 +40,30 @@ enum Ask {
     Walked(walk::Walked),
 }
 
-/// The owner's end of the names thread.
-pub struct Names(mpsc::Sender<Ask>);
+/// The owner's end of the names worker.
+pub struct Names {
+    ask: mpsc::UnboundedSender<Ask>,
+    _scope: Scope,
+}
 
 impl Names {
     pub fn rows(&self, letters: String, opened: bool) {
-        drop(self.0.send(Ask::Rows { letters, opened }));
+        drop(self.ask.send(Ask::Rows { letters, opened }));
     }
 
     pub fn look_up(&self, name: String) {
-        drop(self.0.send(Ask::LookUp(name)));
+        drop(self.ask.send(Ask::LookUp(name)));
     }
 
     pub fn changed(&self) {
-        drop(self.0.send(Ask::Changed));
+        drop(self.ask.send(Ask::Changed));
     }
 }
 
 struct Held {
     tree: PathBuf,
     to: Queue<Input>,
-    back: mpsc::Sender<Ask>,
+    back: mpsc::UnboundedSender<Ask>,
     files: Arc<BTreeSet<String>>,
     store: Store,
     matcher: Matcher,
@@ -73,7 +78,12 @@ struct Held {
 }
 
 impl Held {
-    fn new(tree: PathBuf, to: Queue<Input>, back: mpsc::Sender<Ask>, frame_gap: Duration) -> Self {
+    fn new(
+        tree: PathBuf,
+        to: Queue<Input>,
+        back: mpsc::UnboundedSender<Ask>,
+        frame_gap: Duration,
+    ) -> Self {
         Self {
             tree,
             to,
@@ -98,7 +108,7 @@ impl Held {
         }
         self.walking = true;
         let (tree, back) = (self.tree.clone(), self.back.clone());
-        writfold_runtime::threads::spawn(move || {
+        crate::runtime::spawn_blocking(move || {
             let stop = AtomicBool::new(false);
             let walked = walk::files(&tree, &tree, None, &Bounds::standard(&stop));
             drop(back.send(Ask::Walked(walked)));
@@ -238,10 +248,10 @@ impl Held {
     }
 }
 
-/// Event loop of the names thread: matches in slices of `slice_len` checking
+/// Event loop of the names task: matches in slices of `slice_len` checking
 /// `asked` for newer letters between slices (K5), and flushes deferred rows
 /// when the frame interval elapses (K6).
-fn drive(held: &mut Held, asked: &mpsc::Receiver<Ask>, slice_len: usize) {
+async fn drive(held: &mut Held, asked: &mut mpsc::UnboundedReceiver<Ask>, slice_len: usize) {
     loop {
         if held.matching {
             if !drain_queued(held, asked) {
@@ -257,36 +267,37 @@ fn drive(held: &mut Held, asked: &mpsc::Receiver<Ask>, slice_len: usize) {
                 held.flush_due(Instant::now());
                 continue;
             }
-            match asked.recv_timeout(wait) {
-                Ok(ask) => held.take(ask, Instant::now()),
-                Err(mpsc::RecvTimeoutError::Timeout) => held.flush_due(Instant::now()),
-                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            match tokio::time::timeout(wait, asked.recv()).await {
+                Ok(Some(ask)) => held.take(ask, Instant::now()),
+                Err(_) => held.flush_due(Instant::now()),
+                Ok(None) => break,
             }
         } else {
-            match asked.recv() {
-                Ok(ask) => held.take(ask, Instant::now()),
-                Err(_) => break,
+            match asked.recv().await {
+                Some(ask) => held.take(ask, Instant::now()),
+                None => break,
             }
         }
     }
 }
 
-fn drain_queued(held: &mut Held, asked: &mpsc::Receiver<Ask>) -> bool {
+fn drain_queued(held: &mut Held, asked: &mut mpsc::UnboundedReceiver<Ask>) -> bool {
     loop {
         match asked.try_recv() {
             Ok(ask) => held.take(ask, Instant::now()),
-            Err(mpsc::TryRecvError::Empty) => return true,
-            Err(mpsc::TryRecvError::Disconnected) => return false,
+            Err(mpsc::error::TryRecvError::Empty) => return true,
+            Err(mpsc::error::TryRecvError::Disconnected) => return false,
         }
     }
 }
 
-/// Start the thread. Nothing is walked until a list opens.
+/// Start the scoped names task. Nothing is walked until a list opens.
 pub fn start(tree: PathBuf, to: Queue<Input>) -> Names {
-    let (ask, asked) = mpsc::channel();
+    let (ask, mut asked) = mpsc::unbounded_channel();
     let mut held = Held::new(tree, to, ask.clone(), FRAME_INTERVAL);
-    writfold_runtime::threads::spawn(move || drive(&mut held, &asked, SLICE_SIZE));
-    Names(ask)
+    let scope = Scope::new();
+    scope.spawn(async move { drive(&mut held, &mut asked, SLICE_SIZE).await });
+    Names { ask, _scope: scope }
 }
 
 #[cfg(test)]

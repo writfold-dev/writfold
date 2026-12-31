@@ -121,7 +121,7 @@ impl Present {
             }
             Move::Do(Task::Open(url)) => {
                 // The program may take a while.
-                writfold_runtime::threads::spawn(move || {
+                crate::runtime::spawn_blocking(move || {
                     let _ = browser::open(&url);
                 });
                 Step::Continue

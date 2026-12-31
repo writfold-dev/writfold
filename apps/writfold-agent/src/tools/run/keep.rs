@@ -99,7 +99,7 @@ fn locked(stream: &Mutex<Stream>) -> MutexGuard<'_, Stream> {
 pub fn drain(mut from: impl std::io::Read + Send + 'static, rows: SyncSender<Vec<u8>>) -> Reading {
     let stream = Arc::new(Mutex::new(Stream::default()));
     let filled = Arc::clone(&stream);
-    writfold_runtime::threads::spawn(move || {
+    crate::runtime::spawn_blocking(move || {
         let mut chunk = [0_u8; 8192];
         loop {
             let read = match from.read(&mut chunk) {

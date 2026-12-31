@@ -22,7 +22,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
-    mpsc::RecvTimeoutError,
 };
 use std::time::Duration;
 use tauten::cap::{HttpEndpoint, RedirectPolicy};
@@ -251,25 +250,35 @@ impl Web {
             timeout: self.timeout,
             now: self.clock.unwrap_or_else(writfold_kb::time::now),
         };
-        let (done, page) = std::sync::mpsc::channel();
-        writfold_runtime::threads::spawn(move || {
-            done.send(fetch.page()).ok();
+        let (done, page) = tokio::sync::oneshot::channel();
+        crate::runtime::spawn_blocking(move || {
+            let _ = done.send(fetch.page());
         });
-        loop {
-            if stop.load(Ordering::SeqCst) {
-                return Err("stopped by the operator before it finished".into());
-            }
-            match page.recv_timeout(LOOK) {
-                Ok(Err(_)) if refused.load(Ordering::SeqCst) => {
-                    return Err("its host resolved to a private address after it was judged; next: call web again".into());
+        let Some(outcome) = crate::runtime::block_on(async move {
+            let mut page = page;
+            let mut tick = tokio::time::interval(LOOK);
+            loop {
+                if stop.load(Ordering::SeqCst) {
+                    return Err("stopped by the operator before it finished".into());
                 }
-                Ok(page) => return page,
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => {
-                    return Err("the fetch ended without an answer".into());
+                match crate::runtime::race(&mut page, tick.tick()).await {
+                    crate::runtime::Either::First(res) => {
+                        return match res {
+                            Ok(Err(_)) if refused.load(Ordering::SeqCst) => Err(
+                                "its host resolved to a private address after it was judged; next: call web again"
+                                    .into(),
+                            ),
+                            Ok(page) => page,
+                            Err(_) => Err("the fetch ended without an answer".into()),
+                        };
+                    }
+                    crate::runtime::Either::Second(_) => {}
                 }
             }
-        }
+        }) else {
+            return Err("the async runtime could not start".into());
+        };
+        outcome
     }
 
     fn at(&self, origin: &str) -> At {

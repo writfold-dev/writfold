@@ -4,13 +4,15 @@
 //! the way over SSH. It is given on standard input, never an argument, which
 //! other users could read, and it is not logged or journaled.
 use std::{
-    io::{self, BufRead, BufReader, Write},
+    io,
     path::{Path, PathBuf},
-    process::{Child, Command, ExitStatus, Stdio},
-    sync::mpsc,
-    thread,
-    time::{Duration, Instant},
+    process::Stdio,
+    time::Duration,
 };
+#[cfg(not(loom))]
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+#[cfg(not(loom))]
+use tokio::process::Command;
 
 /// The most bytes a terminal is asked to take through OSC 52.
 const OSC_LIMIT: usize = 74_994;
@@ -171,79 +173,84 @@ enum Refused {
     Said(String),
 }
 
-/// The program's own first line of error, read as it comes: a program that
-/// stays on to serve the clipboard keeps its standard error open.
-fn first_line(child: &mut Child) -> mpsc::Receiver<String> {
-    let (to, from) = mpsc::channel();
-    if let Some(errors) = child.stderr.take() {
-        writfold_runtime::threads::spawn(move || {
-            let mut line = Vec::new();
-            let read = BufReader::new(errors).read_until(b'\n', &mut line);
-            if read.is_ok() {
-                // The copy may be over: then no one waits for the line.
-                to.send(String::from_utf8_lossy(&line).trim().to_owned())
-                    .ok();
-            }
-        });
-    }
-    from
-}
-
-/// The status of `child`, ended for it after `patience`.
-fn ended(child: &mut Child, patience: Duration) -> io::Result<Option<ExitStatus>> {
-    let end = Instant::now() + patience;
-    loop {
-        if let Some(status) = child.try_wait()? {
-            return Ok(Some(status));
-        }
-        if Instant::now() >= end {
-            child.kill()?;
-            child.wait()?;
-            return Ok(None);
-        }
-        thread::sleep(Duration::from_millis(5));
-    }
-}
-
-/// Give `text` to `program`.
+/// Give `text` to `program` asynchronously via Tokio's process & pipe I/O (#1895).
 fn give(program: &Program, text: &str, patience: Duration) -> Result<(), Refused> {
     let name = program.name;
     let said = |words: String| Refused::Said(format!("{name}: {words}"));
-    let child = Command::new(&program.run)
+    crate::runtime::block_on(give_async(program, text, patience))
+        .unwrap_or_else(|| Err(said("async runtime unavailable".to_owned())))
+}
+
+#[cfg(all(test, loom))]
+async fn give_async(_program: &Program, _text: &str, _patience: Duration) -> Result<(), Refused> {
+    Err(Refused::Absent)
+}
+
+#[cfg(not(loom))]
+async fn give_async(program: &Program, text: &str, patience: Duration) -> Result<(), Refused> {
+    let name = program.name;
+    let said = |words: String| Refused::Said(format!("{name}: {words}"));
+    let mut child = match Command::new(&program.run)
         .args(&program.args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
-        .spawn();
-    let mut child = match child {
+        .kill_on_drop(true)
+        .spawn()
+    {
         Ok(child) => child,
         Err(why) if why.kind() == io::ErrorKind::NotFound => return Err(Refused::Absent),
         Err(why) => return Err(said(why.to_string())),
     };
-    let errors = first_line(&mut child);
-    // On a thread: a program that reads nothing must not hold the copy.
-    let bytes = program.reads.bytes(text);
-    let wrote = child.stdin.take().map(|mut to| {
-        let (done, told) = mpsc::channel();
-        writfold_runtime::threads::spawn(move || {
-            done.send(to.write_all(&bytes).is_ok()).ok();
+    let (err_tx, err_rx) = tokio::sync::oneshot::channel();
+    let scope = crate::runtime::Scope::new();
+    if let Some(errors) = child.stderr.take() {
+        scope.spawn(async move {
+            let mut line = Vec::new();
+            if BufReader::new(errors)
+                .read_until(b'\n', &mut line)
+                .await
+                .is_ok()
+            {
+                let _ = err_tx.send(String::from_utf8_lossy(&line).trim().to_owned());
+            }
         });
-        told
-    });
-    let status = ended(&mut child, patience).map_err(|why| said(why.to_string()))?;
-    let Some(status) = status else {
-        let waited = patience.as_secs();
-        return Err(said(format!("did not end in {waited} s")));
+    }
+    let bytes = program.reads.bytes(text);
+    let (wrote_tx, wrote_rx) = tokio::sync::oneshot::channel();
+    if let Some(mut to) = child.stdin.take() {
+        scope.spawn(async move {
+            let ok = to.write_all(&bytes).await.is_ok() && to.shutdown().await.is_ok();
+            let _ = wrote_tx.send(ok);
+        });
+    }
+    let status = match tokio::time::timeout(patience, child.wait()).await {
+        Ok(Ok(status)) => status,
+        Ok(Err(why)) => return Err(said(why.to_string())),
+        Err(_) => {
+            let _ = child.kill().await;
+            let _ = child.wait().await;
+            let waited = patience.as_secs();
+            return Err(said(format!("did not end in {waited} s")));
+        }
     };
     if !status.success() {
-        let line = errors.recv_timeout(LAST_WORD).unwrap_or_default();
+        let line = tokio::time::timeout(LAST_WORD, err_rx)
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_default();
         return Err(match line.strip_prefix(name) {
             Some(rest) => said(rest.trim_start_matches(':').trim().to_owned()),
             None if line.is_empty() => said(status.to_string()),
             None => said(line),
         });
     }
-    let taken = wrote.is_some_and(|told| told.recv_timeout(LAST_WORD) == Ok(true));
+    let taken = tokio::time::timeout(LAST_WORD, wrote_rx)
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or(false);
     taken
         .then_some(())
         .ok_or_else(|| said("did not read the text".to_owned()))

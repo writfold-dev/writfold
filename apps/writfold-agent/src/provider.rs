@@ -436,11 +436,16 @@ impl Model for OpenAi {
         }
         let mut tap = live::Tap::new(self.live.clone(), agent);
         let flag = self.cancels.flag(agent);
+        let wake = self.cancels.notify(agent);
         let (endpoint, tape) = (self.endpoint.clone(), self.tape.clone());
         Flight::Away(Box::new(move || {
             let got = transport::check_cancel(&flag)
                 .map_err(transport::Lost::from)
-                .and_then(|()| tape.post(&endpoint, &body, &flag, &mut |bytes| tap.bytes(bytes)));
+                .and_then(|()| {
+                    tape.post_notified(&endpoint, &body, &flag, Some(&wake), &mut |bytes| {
+                        tap.bytes(bytes);
+                    })
+                });
             Landed::Wire(Box::new(got))
         }))
     }
@@ -479,11 +484,11 @@ impl Model for OpenAi {
     }
 
     fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
-        // It outlives the step that sent it: it is counted until it ends,
-        // and a stop ends it. Named so it does not inherit the session
-        // thread's name on Linux (#1829).
-        if !writfold_runtime::threads::spawn_named("provider", job) {
-            // A thread that cannot start leaves the job dropped; the caller
+        // Runs on Tokio's managed blocking pool, tracked in the runtime
+        // supervisor JoinSet (zero ad-hoc OS thread spawns and zero Linux
+        // comm thread-name inheritance, #1829, #1895).
+        if !crate::runtime::spawn_blocking(job) {
+            // A runtime that cannot start leaves the job dropped; the caller
             // sees no arrival and can stop cleanly.
         }
     }

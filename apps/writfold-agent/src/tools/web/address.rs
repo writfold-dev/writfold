@@ -9,7 +9,7 @@
 //! that resolves to a private address only when it is connected to is not
 //! reached.
 use std::io;
-use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -20,19 +20,25 @@ use writfold_harness::web::{is_literal_local, is_local, is_local_address};
 /// How long the system's resolver is waited for.
 const MOST: Duration = Duration::from_secs(5);
 
-/// The machine's resolver.
+/// The machine's resolver, bounded by `MOST` on the Tokio runtime (#1895).
+#[cfg(not(loom))]
 pub fn system() -> Resolve {
     Arc::new(|netloc: &str| {
-        let (done, found) = std::sync::mpsc::channel();
         let netloc = netloc.to_owned();
-        writfold_runtime::threads::spawn(move || {
-            done.send(netloc.to_socket_addrs().map(Iterator::collect))
-                .ok();
-        });
-        found
-            .recv_timeout(MOST)
-            .unwrap_or_else(|_| Err(io::Error::from(io::ErrorKind::TimedOut)))
+        crate::runtime::block_on(async move {
+            match tokio::time::timeout(MOST, tokio::net::lookup_host(netloc)).await {
+                Ok(Ok(iter)) => Ok(iter.collect()),
+                Ok(Err(err)) => Err(err),
+                Err(_) => Err(io::Error::from(io::ErrorKind::TimedOut)),
+            }
+        })
+        .unwrap_or_else(|| Err(io::Error::from(io::ErrorKind::TimedOut)))
     })
+}
+
+#[cfg(all(test, loom))]
+pub fn system() -> Resolve {
+    Arc::new(|_netloc: &str| Err(io::Error::from(io::ErrorKind::TimedOut)))
 }
 
 /// `host:port` of an origin, as the client asks for it: the client reads a
