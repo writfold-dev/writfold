@@ -11,11 +11,16 @@ use serde_json::{Value as Json, json};
 use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
 #[cfg(test)]
+use std::sync::RwLock;
+#[cfg(test)]
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Test hook proving replay never attempts to spawn a compose worker.
 #[cfg(test)]
 pub static WORKER_DISABLED: AtomicBool = AtomicBool::new(false);
+/// Serializes `WORKER_DISABLED` toggling against concurrent compose tests.
+#[cfg(test)]
+pub static WORKER_TEST_LOCK: RwLock<()> = RwLock::new(());
 
 /// Apply kernel resource limits inside the worker process before running any
 /// Starlark code (safe `rustix::process::setrlimit`, zero `unsafe`).
@@ -201,8 +206,11 @@ impl WorkerProcess {
     /// and send it the script and bounds.
     pub fn spawn(script: &str, bounds: Bounds) -> Result<Self, String> {
         #[cfg(test)]
-        if WORKER_DISABLED.load(Ordering::SeqCst) {
-            return Err("compose worker spawning is disabled".into());
+        {
+            let _test_guard = WORKER_TEST_LOCK.read().ok();
+            if WORKER_DISABLED.load(Ordering::SeqCst) {
+                return Err("compose worker spawning is disabled".into());
+            }
         }
         let exe = worker_exe()?;
         let args = vec![super::WORKER_FLAG.to_owned()];

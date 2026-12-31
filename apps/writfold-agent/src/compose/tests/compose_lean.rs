@@ -3,7 +3,7 @@
 //! `record_runs`, `compose_runs`, `compose_changes_nothing`,
 //! `compose_adds_no_authority`, zero credit (`Seen` / `saw:file.read:`),
 //! `◆ Compose(N looks)` rendering, and zero-guest replay.
-use crate::compose::worker::WORKER_DISABLED;
+use crate::compose::worker::{WORKER_DISABLED, WORKER_TEST_LOCK};
 use crate::core_policy::CorePolicy;
 use crate::journal::FileJournal;
 use crate::session::{Where, tool_set};
@@ -121,9 +121,13 @@ fn assert_scene_and_zero_guest_replay(views: &[View], events: Vec<Event>) -> Tes
         "{:?}",
         rendered[0].text
     );
-    WORKER_DISABLED.store(true, Ordering::SeqCst);
-    let (replayed_engine, replayed_cmds) = writfold_harness::replay::replay(events);
-    WORKER_DISABLED.store(false, Ordering::SeqCst);
+    let (replayed_engine, replayed_cmds) = {
+        let _worker_guard = WORKER_TEST_LOCK.write().ok();
+        WORKER_DISABLED.store(true, Ordering::SeqCst);
+        let out = writfold_harness::replay::replay(events);
+        WORKER_DISABLED.store(false, Ordering::SeqCst);
+        out
+    };
     assert!(replayed_engine.applied() > 0);
     let mut replay_scene = Scene::default();
     for cmd in replayed_cmds {
