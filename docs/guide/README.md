@@ -32,6 +32,7 @@ These pages hold the full skeletons the website only sketches: file layouts, com
 | [skills](skills.md) | The bundled `writfold:kb` and `writfold:evaluate` skills, and skills that splice a plan template | built |
 | [hooks](hooks.md) | What each Claude Code hook reads, writes and prints | built |
 | [harness](harness.md) | The harness preview: Core's policy at every site, the `read` and `kb` tools, the trailer, refusals | development preview on `main` |
+| [four acts](four-acts.md) | Every published tool of Writfold, Claude Code, opencode, pi, and Codex held against the four acts, missing rows, and which host driver class each law holds of | dated 2026-12-31 |
 | [adopting](adopting.md) | Moving an existing workflow onto Writfold: guards in audit first, several sessions at once, a short path for small changes, gates for some repositories, converting a registry of checks, sources only an agent's tools reach, a lookup hook | recipes over built features (v0.6.0-dev.6) |
 | [migrating-hooks](migrating-hooks.md) | Moving a flow of hand-written hook scripts onto guard rules: what each kind becomes, what has no replacement, and the order to move in (self-test, one rule in audit, then the rest) | recipe over built features, run by the docs gate |
 | [flow-health](flow-health.md) | The flow's own health as a mechanical gate (lint, check, self-test, guard log) owed before a push, with what each finding asks for and what the gate cannot see | recipe over built features, run by the docs gate |

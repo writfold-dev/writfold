@@ -8,7 +8,7 @@ use crate::{
     engine::Engine,
     event::{Command, Event, View},
     port::{Asked, Journal, Model, Policy, Tools},
-    tool::{Allowed, Call, Outcome, failed},
+    tool::{Call, Outcome, failed},
 };
 use std::collections::VecDeque;
 
@@ -18,6 +18,7 @@ mod flights;
 mod journaled;
 mod pump;
 mod replies;
+mod running;
 /// What the host is told of a view before the operator sees it. Every way a
 /// view reaches them passes here.
 fn hosted(view: &View, engine: &Engine, tools: &dyn Tools) {
@@ -101,6 +102,8 @@ pub struct Driver {
     /// Closed outcome class recorded when each call finished, passed to the
     /// journal just before `ToolReturned` (#1514).
     classes: std::collections::BTreeMap<crate::id::CallId, crate::tool::ResultClass>,
+    /// Tool calls currently running concurrently across agents (#919).
+    running: running::Running,
 }
 
 fn missing(call: &Call) -> Outcome {
@@ -167,6 +170,7 @@ impl Driver {
             && self.held.is_empty()
             && self.flights.none_waits()
             && !self.flights.busy()
+            && self.running.is_empty()
             && self.digest.is_none()
     }
 
@@ -373,15 +377,19 @@ impl Driver {
                 self.runs.push_back(permit.call().clone());
             }
             Command::Cancel { call } if self.waits(&call) => {}
-            Command::Cancel { call } => {
-                if let Some(tool) = ports.tools.find(&call.tool) {
-                    tool.cancel(&call);
-                }
-            }
+            Command::Cancel { call } => self.cancel_call(&call, ports),
             Command::StopTask { id } => ports.tools.stop_task(id),
             Command::MailFate { id, fate, reason } => {
                 journaled::record_mail_fate(&id, fate, reason.as_deref(), ports, shown);
             }
+        }
+    }
+
+    /// Cancel a running tool call (#919).
+    fn cancel_call(&mut self, call: &Call, ports: &Ports<'_>) {
+        let _ = self.running.mark_cancelled(call.id);
+        if let Some(tool) = ports.tools.find(&call.tool) {
+            tool.cancel(call);
         }
     }
 
@@ -398,60 +406,6 @@ impl Driver {
             });
         }
         waited
-    }
-
-    fn run(
-        &mut self,
-        (call, allowed): (&Call, &Allowed),
-        engine: &mut Engine,
-        ports: &mut Ports<'_>,
-        (mut aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
-    ) {
-        // No call runs before its intent is durable (#470,
-        // `spec/HarnessJournal.tla`, mutant DispatchFirst).
-        if let Some(journal) = ports.journal.as_deref_mut()
-            && let Err(why) = journal.intent(call, allowed)
-        {
-            let text = format!("not run: its intent could not be journaled: {why}");
-            self.push(Event::ToolReturned {
-                call: call.id,
-                outcome: failed(text),
-            });
-            return;
-        }
-        let tools = ports.tools;
-        tools.record_call(
-            call.agent,
-            call.id,
-            crate::engine::local_call_of(engine, call.id),
-        );
-        let (mut outcome, class) = if call.tool == "compose" {
-            match tools.start_compose(call, allowed) {
-                Some(script) => {
-                    let edge = (aside.as_deref_mut(), shown);
-                    compose::run_compose(self, call, script, engine, ports, edge)
-                }
-                None => (missing(call), crate::tool::ResultClass::OtherError),
-            }
-        } else {
-            match tools.find(&call.tool) {
-                // A tool whose declared kind is not the call's kind does not run.
-                Some(tool) if tool.kind() == call.kind => {
-                    let edge = (aside.as_deref_mut(), shown);
-                    self.ran((tool, call, allowed), engine, ports, edge)
-                }
-                Some(_) | None => (missing(call), crate::tool::ResultClass::OtherError),
-            }
-        };
-        if let Some(note) = self.notes.remove(&call.agent) {
-            outcome.text = format!("note: {note}\n{}", outcome.text);
-        }
-        self.classes.insert(call.id, class);
-        self.stamp(aside);
-        self.push(Event::ToolReturned {
-            call: call.id,
-            outcome,
-        });
     }
 }
 

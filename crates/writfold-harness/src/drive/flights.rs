@@ -29,8 +29,14 @@ pub(super) type Wake = Arc<dyn Fn() + Send + Sync>;
 /// What a thread of the driver's sends back.
 pub(super) enum Came {
     Landed(Handle<Out>, Landed),
-    /// A row of the running call.
+    /// A row of a running call.
     Row(Event),
+    /// A background tool call finished (#919).
+    ToolDone {
+        call: crate::id::CallId,
+        outcome: crate::tool::Outcome,
+        class: crate::tool::ResultClass,
+    },
     /// The running work has ended.
     Over,
 }
@@ -94,6 +100,14 @@ pub(super) struct Flights {
     from: mpsc::Receiver<Came>,
     /// Taken off the channel by a wait, not yet looked at.
     taken: VecDeque<Came>,
+    /// Streaming output rows received from background tool workers (#919).
+    tool_rows: VecDeque<Event>,
+    /// Completed background tool calls received in return order (#919).
+    tool_done: VecDeque<(
+        crate::id::CallId,
+        crate::tool::Outcome,
+        crate::tool::ResultClass,
+    )>,
 }
 
 impl Default for Flights {
@@ -109,6 +123,8 @@ impl Default for Flights {
             to,
             from,
             taken: VecDeque::new(),
+            tool_rows: VecDeque::new(),
+            tool_done: VecDeque::new(),
         }
     }
 }
@@ -139,8 +155,25 @@ impl Flights {
         }
     }
 
-    /// Take what has come: arrivals are kept, rows go to `rows`. Whether
-    /// the running work said it is over.
+    pub(super) fn tool_post(&self, wake: Option<Wake>) -> crate::port::ToolPost {
+        let row_post = self.post(wake.clone());
+        let done_post = self.post(wake);
+        crate::port::ToolPost::new(
+            Arc::new(move |call, chunk| {
+                row_post.send(Came::Row(Event::ToolOutput { call, chunk }));
+            }),
+            Arc::new(move |call, outcome, class| {
+                done_post.send(Came::ToolDone {
+                    call,
+                    outcome,
+                    class,
+                });
+            }),
+        )
+    }
+
+    /// Take what has come: arrivals are kept, rows go to `rows`, tool
+    /// completions are queued in return order. Whether scoped work said it is over.
     pub(super) fn drain(&mut self, rows: &mut Vec<Event>) -> bool {
         let mut over = false;
         self.taken.extend(self.from.try_iter());
@@ -148,10 +181,36 @@ impl Flights {
             match came {
                 Came::Landed(ticket, landed) => self.arrived.push_back((ticket, landed)),
                 Came::Row(event) => rows.push(event),
+                Came::ToolDone {
+                    call,
+                    outcome,
+                    class,
+                } => self.tool_done.push_back((call, outcome, class)),
                 Came::Over => over = true,
             }
         }
         over
+    }
+
+    /// Drain channel into internal buffers without discarding tool rows (#919).
+    pub(super) fn drain_tools(&mut self) {
+        let mut rows = Vec::new();
+        let _ = self.drain(&mut rows);
+        self.tool_rows.extend(rows);
+    }
+
+    pub(super) fn take_tool_rows(&mut self) -> Vec<Event> {
+        self.tool_rows.drain(..).collect()
+    }
+
+    pub(super) fn take_tool_done(
+        &mut self,
+    ) -> Option<(
+        crate::id::CallId,
+        crate::tool::Outcome,
+        crate::tool::ResultClass,
+    )> {
+        self.tool_done.pop_front()
     }
 
     /// Wait for one more thing, with no edge to wait on.
@@ -166,7 +225,10 @@ impl Flights {
     }
 
     pub(super) fn has_arrivals(&self) -> bool {
-        !self.arrived.is_empty() || !self.deferred.is_empty()
+        !self.arrived.is_empty()
+            || !self.deferred.is_empty()
+            || !self.tool_rows.is_empty()
+            || !self.tool_done.is_empty()
     }
 
     pub(super) fn none_waits(&self) -> bool {

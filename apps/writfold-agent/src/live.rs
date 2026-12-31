@@ -202,6 +202,7 @@ fn work(
         }
     };
     let (mut policy, set, mut driver, mut engine, mut file, first) = opened;
+    let set = crate::tools::SharedTools::new(set);
     made::attach_task_sink(&set, task_tx);
     let mut held = goal::Held::new(policy.goal.clone(), file.log());
     let mut waiting = Waiting::opened(held.opening(first), &seen);

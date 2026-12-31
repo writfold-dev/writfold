@@ -16,6 +16,36 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use writfold_core::rulescope::kind::Kind;
 
+/// Host driver class reported by `writfold kb guard selftest` (#1749).
+///
+/// Core under external hooks (`HookMonitor`) decides each event *as reported*;
+/// the host's tools are opaque to Core, so tool-effect laws (`sound`,
+/// `nothing_beyond`, compare-and-swap, the frame) hold only for a driver that
+/// links `writfold-core`'s kernels and owns the performers (`KernelLinked`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DriverClass {
+    HookMonitor,
+    KernelLinked,
+}
+
+impl DriverClass {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::HookMonitor => "hook-monitor",
+            Self::KernelLinked => "kernel-linked",
+        }
+    }
+
+    pub const fn summary(self) -> &'static str {
+        match self {
+            Self::HookMonitor => {
+                "decides reported events; tool IO is opaque to Core (not a kernel-linked driver)"
+            }
+            Self::KernelLinked => "links Core's kernels and owns each performer's frame",
+        }
+    }
+}
+
 /// What was asked.
 #[derive(Clone, Debug, Default)]
 pub struct Args {
@@ -261,7 +291,13 @@ fn sites(config: &Value, args: &Args, file: &Path) -> (Vec<Line>, Option<String>
     (out, matcher, posture)
 }
 
-fn render(lines: &[Line], file: &Path, posture: Option<&str>, json: bool) -> String {
+fn render(
+    driver: DriverClass,
+    lines: &[Line],
+    file: &Path,
+    posture: Option<&str>,
+    json: bool,
+) -> String {
     let bad = lines.iter().filter(|l| l.finding()).count();
     let next =
         "fix the registration or reinstall the plugin, then run writfold kb guard selftest again";
@@ -272,7 +308,9 @@ fn render(lines: &[Line], file: &Path, posture: Option<&str>, json: bool) -> Str
                 |l| json!({"what": l.what, "name": l.name, "status": l.status, "detail": l.detail}),
             )
             .collect();
-        let value = json!({"writfold_selftest": 1, "hooks": file.display().to_string(),
+        let value = json!({"writfold_selftest": 1,
+            "driver": {"class": driver.name(), "summary": driver.summary()},
+            "hooks": file.display().to_string(),
             "posture": posture, "findings": bad, "lines": rows,
             "next": (bad > 0).then_some(next)});
         return format!("{value}\n");
@@ -303,7 +341,15 @@ pub fn run(args: &Args) -> Selftest {
         },
         Err(why) => return usage(&format!("cannot read {}: {why}", file.display())),
     };
-    let (mut lines, matcher, posture) = sites(&config, args, &file);
+    let driver = DriverClass::HookMonitor;
+    let mut lines = vec![Line {
+        what: "driver",
+        name: driver.name().to_owned(),
+        status: "ok",
+        detail: driver.summary().to_owned(),
+    }];
+    let (site_lines, matcher, posture) = sites(&config, args, &file);
+    lines.extend(site_lines);
     lines.extend(rules(args, matcher.as_deref()));
     let exit = if lines.iter().any(Line::finding) {
         2
@@ -311,7 +357,7 @@ pub fn run(args: &Args) -> Selftest {
         0
     };
     Selftest {
-        stdout: render(&lines, &file, posture.as_deref(), args.json),
+        stdout: render(driver, &lines, &file, posture.as_deref(), args.json),
         stderr: String::new(),
         exit,
     }

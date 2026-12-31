@@ -352,9 +352,43 @@ pub struct Grown {
     pub operator: Option<String>,
 }
 
+/// Callback sink a background tool worker uses to stream output rows and
+/// report completion back to [`crate::drive::Driver`] (#919).
+#[derive(Clone)]
+pub struct ToolPost {
+    row: std::sync::Arc<dyn Fn(CallId, String) + Send + Sync>,
+    done: std::sync::Arc<dyn Fn(CallId, Outcome, crate::tool::ResultClass) + Send + Sync>,
+}
+
+impl ToolPost {
+    pub fn new(
+        row: std::sync::Arc<dyn Fn(CallId, String) + Send + Sync>,
+        done: std::sync::Arc<dyn Fn(CallId, Outcome, crate::tool::ResultClass) + Send + Sync>,
+    ) -> Self {
+        Self { row, done }
+    }
+
+    pub fn row(&self, call: CallId, chunk: String) {
+        (self.row)(call, chunk);
+    }
+
+    pub fn done(&self, call: CallId, outcome: Outcome, class: crate::tool::ResultClass) {
+        (self.done)(call, outcome, class);
+    }
+}
+
 /// The tools a session has. A name outside it cannot be dispatched.
 pub trait Tools: Sync {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
+
+    /// Start `call` on a host-owned background worker (#919), reporting
+    /// streaming output and completion through `post`. Returning `true` lets
+    /// the driver return immediately and dispatch independent calls of other
+    /// agents concurrently. Returning `false` (default) falls back to scoped
+    /// threads inside [`crate::drive::Driver`].
+    fn start_call(&self, _call: Call, _allowed: Allowed, _post: ToolPost) -> bool {
+        false
+    }
 
     /// The host's classifier of targets (#1350).
     fn places(&self) -> &dyn crate::wants::Places {

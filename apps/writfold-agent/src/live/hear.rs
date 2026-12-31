@@ -25,9 +25,13 @@ fn during(event: &Event, later: &VecDeque<Msg>) -> bool {
         | Event::Children(_)
         | Event::Prompt { .. }
         | Event::Attach(_)
-        | Event::TakeBack
-        | Event::OperatorMail { .. } => later.is_empty(),
-        Event::OperatorAnswer { .. } | Event::OperatorChose { .. } | Event::Task(_) => true,
+        | Event::TakeBack => later.is_empty(),
+        // Mail to a running child must never wait behind unrelated deferred
+        // events or the recipient may finish before it is queued (#919).
+        Event::OperatorMail { .. }
+        | Event::OperatorAnswer { .. }
+        | Event::OperatorChose { .. }
+        | Event::Task(_) => true,
         Event::WayOut { .. } => false,
         // They rewrite or end the conversation the turn is in.
         Event::Compact { .. }
@@ -303,6 +307,8 @@ pub(super) fn main_ended(views: &[View]) -> Option<Ended> {
 
 #[cfg(test)]
 mod answers;
+#[cfg(test)]
+mod mail_tests;
 
 #[cfg(test)]
 mod tests {

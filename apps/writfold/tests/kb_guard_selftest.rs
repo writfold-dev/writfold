@@ -116,10 +116,23 @@ fn a_whole_registration_exits_0_and_a_missing_site_or_command_is_found() -> Resu
     let widened = std::fs::read_to_string(&hooks)?.replace("^(Bash)$", "^(Bash|mcp__.*)$");
     std::fs::write(&hooks, widened)?;
     let out = selftest(&kb, &hooks, &[])?;
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    let whole_text = text(&out);
+    assert_eq!(out.status.code(), Some(0), "{whole_text}");
+    assert!(
+        whole_text.contains("driver hook-monitor")
+            && whole_text.contains("decides reported events; tool IO is opaque to Core"),
+        "{whole_text}"
+    );
     let json = selftest(&kb, &hooks, &["--json"])?;
     let value: serde_json::Value = serde_json::from_slice(&json.stdout)?;
     assert_eq!(value["findings"], 0, "{value}");
+    assert_eq!(value["driver"]["class"], "hook-monitor", "{value}");
+    assert!(
+        value["driver"]["summary"]
+            .as_str()
+            .is_some_and(|s| s.contains("decides reported events")),
+        "{value}"
+    );
     // A site not registered.
     let other = Dir::new("selftest-missing")?;
     let (kb2, hooks2) = world(&other, Some("Stop"))?;

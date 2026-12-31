@@ -28,7 +28,7 @@ pub(super) fn one_prompt(
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
-    let set = tool_set(at, &mut policy);
+    let set = tools::SharedTools::new(tool_set(at, &mut policy));
     let mut driver = Driver::default();
     let (mut engine, first, mut file) = journaled(
         &mut policy,
@@ -104,7 +104,7 @@ fn finish_prompt(
         &mut journal::FileJournal,
         &mut SittingInbox,
     ),
-    (model, policy, set): (&mut dyn Model, &mut CorePolicy, &tools::CoreTools),
+    (model, policy, set): (&mut dyn Model, &mut CorePolicy, &tools::SharedTools),
     (scene, theme, ended, rest): (
         &Scene,
         &Theme,
@@ -167,7 +167,7 @@ pub(super) fn drive_loop(
     engine: &mut Engine,
     model: &mut dyn Model,
     policy: &mut CorePolicy,
-    set: &tools::CoreTools,
+    set: &tools::SharedTools,
     file: &mut journal::FileJournal,
     inbox: &mut SittingInbox,
     scene: &mut Scene,
