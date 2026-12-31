@@ -163,7 +163,7 @@ impl Scope {
     }
 
     /// Signal cancellation, abort any remaining async tasks, and wait for
-    /// all tasks in this scope to finish when called off a Tokio worker thread.
+    /// all tasks in this scope to finish.
     pub fn close_and_wait(&self) {
         self.cancel();
         let mut taken = {
@@ -171,11 +171,7 @@ impl Scope {
             std::mem::take(&mut *set)
         };
         taken.abort_all();
-        if Handle::try_current().is_err() {
-            let _ = block_on(async move { while taken.join_next().await.is_some() {} });
-        } else {
-            reap_locked(&mut taken);
-        }
+        wait_set(taken);
     }
 
     /// Move out the underlying [`JoinSet`] so an async caller can `.await`
@@ -188,14 +184,26 @@ impl Scope {
     /// Wait for all currently spawned tasks in this scope to finish without
     /// signalling cancellation (used when tasks terminate via channel close).
     pub fn join_all(&self) {
-        let mut taken = {
+        let taken = {
             let mut set = self.tasks.lock().unwrap_or_else(PoisonError::into_inner);
             std::mem::take(&mut *set)
         };
-        if Handle::try_current().is_err() {
+        wait_set(taken);
+    }
+}
+
+fn wait_set(mut taken: JoinSet<()>) {
+    if taken.is_empty() {
+        return;
+    }
+    match Handle::try_current() {
+        Err(_) => {
             let _ = block_on(async move { while taken.join_next().await.is_some() {} });
-        } else {
-            reap_locked(&mut taken);
+        }
+        Ok(current) => {
+            tokio::task::block_in_place(|| {
+                current.block_on(async move { while taken.join_next().await.is_some() {} });
+            });
         }
     }
 }
@@ -289,6 +297,24 @@ mod tests {
             tokio::time::sleep(Duration::from_secs(60)).await;
         }));
         drop(scope);
+    }
+
+    #[test]
+    fn scope_join_all_waits_inside_spawn_blocking() {
+        let done = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&done);
+        let waited = block_on(blocking(move || {
+            let scope = Scope::new();
+            let inner = Arc::clone(&flag);
+            assert!(scope.spawn_blocking(move || {
+                std::thread::sleep(Duration::from_millis(25));
+                inner.store(true, Ordering::SeqCst);
+            }));
+            scope.join_all();
+            flag.load(Ordering::SeqCst)
+        }));
+        assert_eq!(waited, Some(Some(true)));
+        assert!(done.load(Ordering::SeqCst));
     }
 
     #[test]

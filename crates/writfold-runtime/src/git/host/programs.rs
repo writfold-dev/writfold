@@ -87,9 +87,10 @@ pub(crate) fn wants_safe_path(fields: &[String]) -> bool {
 
 /// Whether `path` is a file of the tree at `top` that a session can write.
 fn writable(top: &Path, path: &Path) -> bool {
-    std::fs::canonicalize(path).is_ok_and(|real| {
-        real.starts_with(top) && !real.components().any(|part| part.as_os_str() == ".git")
-    })
+    !top.as_os_str().is_empty()
+        && std::fs::canonicalize(path).is_ok_and(|real| {
+            real.starts_with(top) && !real.components().any(|part| part.as_os_str() == ".git")
+        })
 }
 
 /// Refuse a configuration that is read from a file of the work tree.
@@ -218,6 +219,13 @@ mod tests {
                 "filter.lfs.clean"
             ]
         );
+    }
+
+    #[test]
+    fn empty_top_is_never_writable() {
+        use std::path::Path;
+        assert!(!super::writable(Path::new(""), Path::new("/etc/gitconfig")));
+        assert!(!super::writable(Path::new(""), Path::new("/")));
     }
 
     /// The same, from a repository Git itself lists.

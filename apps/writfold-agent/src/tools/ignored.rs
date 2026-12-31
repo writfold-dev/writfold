@@ -52,8 +52,8 @@ fn answer(
     // Both ends on Tokio blocking tasks: neither pipe may fill while the other waits.
     let to = child.stdin.take()?;
     let mut from = child.stdout.take()?;
-    let (wrote_tx, wrote_rx) = tokio::sync::oneshot::channel();
-    let (read_tx, read_rx) = tokio::sync::oneshot::channel();
+    let (wrote_tx, wrote_rx) = std::sync::mpsc::sync_channel(1);
+    let (read_tx, read_rx) = std::sync::mpsc::sync_channel(1);
     let scope = crate::runtime::Scope::new();
     scope.spawn_blocking(move || {
         let mut to = to;
@@ -73,9 +73,9 @@ fn answer(
             }
         }
     };
+    let said = read_rx.recv().ok().and_then(Result::ok);
+    let written = wrote_rx.recv().ok().unwrap_or(false);
     scope.join_all();
-    let said = read_rx.blocking_recv().ok().and_then(Result::ok);
-    let written = wrote_rx.blocking_recv().ok().unwrap_or(false);
     let good = status?.code().is_some_and(|code| good.contains(&code));
     (written && good).then_some(said?)
 }

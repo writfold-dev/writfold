@@ -140,10 +140,11 @@ impl Forward {
         let program = self.program();
         let mut git = program.at(&at, self.bound);
         let top = git.run(&["rev-parse", "--show-toplevel"])?;
-        if !top.ok {
+        let top_line = top.line();
+        if !top.ok || top_line.is_empty() {
             return Err("the folder is not in a Git repository".to_owned());
         }
-        let top = PathBuf::from(top.line());
+        let top = PathBuf::from(top_line);
         let entries = git.silence()?;
         configured(&git, &top, &entries)?;
         let on = git.run(&["symbolic-ref", "-q", "--short", "HEAD"])?;

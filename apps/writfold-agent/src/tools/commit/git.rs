@@ -372,8 +372,8 @@ fn pushes(claimed: &Claimed) -> Result<(), String> {
 fn drained(
     scope: &crate::runtime::Scope,
     from: Option<impl std::io::Read + Send + 'static>,
-) -> tokio::sync::oneshot::Receiver<Vec<u8>> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
+) -> std::sync::mpsc::Receiver<Vec<u8>> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
     scope.spawn_blocking(move || {
         let mut all = Vec::new();
         if let Some(mut from) = from {
@@ -427,13 +427,14 @@ fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said
     let scope = crate::runtime::Scope::new();
     let out = drained(&scope, child.stdout.take());
     let err = drained(&scope, child.stderr.take());
-    let join_both = |out: tokio::sync::oneshot::Receiver<Vec<u8>>,
-                     err: tokio::sync::oneshot::Receiver<Vec<u8>>| {
+    let join_both = |out: std::sync::mpsc::Receiver<Vec<u8>>,
+                     err: std::sync::mpsc::Receiver<Vec<u8>>| {
+        let both = (
+            out.recv().unwrap_or_default(),
+            err.recv().unwrap_or_default(),
+        );
         scope.join_all();
-        (
-            out.blocking_recv().unwrap_or_default(),
-            err.blocking_recv().unwrap_or_default(),
-        )
+        both
     };
     let waited: Result<(), String> = (|| {
         if let Some(mut stdin) = child.stdin.take() {

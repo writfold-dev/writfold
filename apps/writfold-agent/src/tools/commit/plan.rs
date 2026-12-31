@@ -64,10 +64,11 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> Result<Plann
     let tree = std::fs::canonicalize(git.at)
         .map_err(|why| format!("the work tree cannot be read: {why}"))?;
     let top = git.run(&["rev-parse", "--show-toplevel"])?;
-    if !top.ok {
+    let top_line = top.line();
+    if !top.ok || top_line.is_empty() {
         return Err("the work tree is not in a Git repository".to_owned());
     }
-    let top = PathBuf::from(top.line());
+    let top = PathBuf::from(top_line);
     let entries = git.silence()?;
     configured(git, &top, &entries)?;
     let kb = std::fs::canonicalize(kb).unwrap_or_else(|_| kb.to_path_buf());
