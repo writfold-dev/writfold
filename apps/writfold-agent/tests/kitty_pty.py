@@ -104,7 +104,7 @@ def spawn_agent(root, kb, session_id):
         os.environ['OPENAI_BASE_URL'] = BASE
         os.environ['WRITFOLD_SCREEN'] = 'inline'
         os.execv(AGENT, [AGENT, '--kb', kb, '--session', session_id, '--model', 'openai'])
-    winsize = struct.pack('HHHH', 30, 110, 0, 0)
+    winsize = struct.pack('HHHH', 45, 110, 0, 0)
     fcntl.ioctl(fd, termios.TIOCSWINSZ, winsize)
     return pid, fd
 
@@ -124,11 +124,11 @@ def run_case(root, kb, kitty_supported):
         else:
             check(f'{label}: did not enable kitty mode', KITTY_ON not in out, out)
         os.write(fd, b'/help\r')
-        hint = b'shift+enter' if kitty_supported else b'alt+enter'
+        hint = b'S-ENTER' if kitty_supported else b'A-ENTER'
         help_out = read_until(fd, hint, 10)
         check(f'{label}: /help shows {hint.decode()}', hint in help_out, help_out)
         if not kitty_supported:
-            check(f'{label}: /help does not name shift+enter', b'shift+enter' not in help_out, help_out)
+            check(f'{label}: /help does not name S-ENTER', b'S-ENTER' not in help_out, help_out)
         # Close the /help pager before typing at the prompt.
         os.write(fd, b'q')
         closed = read_until(fd, b'ESC', 5)
