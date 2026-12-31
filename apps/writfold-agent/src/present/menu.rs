@@ -31,6 +31,7 @@ impl Present {
         self.refused = None;
         (self.fields.news.unseen, self.fields.news.folded) = Default::default();
         self.fields.news.removed = None;
+        self.fields.news.secret = None;
         // The empty draft after Enter must not wipe what Enter said.
         if !text.is_empty() {
             self.note = None;
@@ -247,11 +248,11 @@ impl Present {
                 self.fill(declared::SKILLS.to_owned(), true);
                 Step::Continue
             }
-            Ok(slash::Command::Agents) => {
+            Ok(slash::Command::Agents(None)) => {
                 self.fill(declared::AGENTS.to_owned(), true);
                 Step::Continue
             }
-            Ok(slash::Command::Agent(id)) => {
+            Ok(slash::Command::Agents(Some(id))) => {
                 let id = writfold_harness_view::decide::escape(&id);
                 self.note = Some(format!("the model spawns {id}: ask for it in a prompt"));
                 Step::Continue
@@ -275,18 +276,20 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         let step = self.menu_key(key, scene);
-        self.answered_here(step, screen, size)
+        self.answered_here(step, screen, scene, size)
     }
 
-    /// `/help` and `/usage` are answered here. Every other step is the
+    /// `/help`, `/find` and `/usage` are answered here. Every other step is the
     /// loop's.
     pub(super) fn answered_here<W: Write>(
         &mut self,
         step: Step,
         screen: &mut Inline<W>,
+        scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
         let step = self.viewed(step, screen)?;
+        let step = open_find(self, step, screen, scene, size)?;
         self.helped(step, screen, size)
     }
 
@@ -360,6 +363,11 @@ impl Present {
         if let Some(refused) = &self.refused {
             return super::refused::rows(refused, room);
         }
+        // When the cursor rests on a folded paste, open its preview card where
+        // the lists open (#1465).
+        if self.surface.paste_at() == Some(false) {
+            return self.surface.paste_card(room, height);
+        }
         // A note takes the list's place, except at the models, where what
         // Ctrl+S said stands under the list it is about.
         if let Some(note) = self.note.as_ref().filter(|_| !listing) {
@@ -395,3 +403,29 @@ impl Present {
 
 #[cfg(test)]
 mod tests;
+
+/// `/find TEXT`: open the transcript pager with search active (#1802).
+fn open_find<W: Write>(
+    present: &mut Present,
+    step: Step,
+    screen: &mut Inline<W>,
+    scene: &Scene,
+    size: Size,
+) -> io::Result<Step> {
+    let Step::Slash(slash::Command::Find(query)) = step else {
+        return Ok(step);
+    };
+    let searching = query.is_empty();
+    present.reading = None;
+    present.showing = Showing::Transcript;
+    let room = present.room(size);
+    let (rows, anchors, metas) = super::request::pager_rows_with_meta(present, scene, room, None);
+    let mut pager = Pager::default();
+    pager.set_anchors(anchors);
+    let page = size.height.saturating_sub(1).max(1);
+    pager.start_find(query, Some(scene), None, &rows, &metas, page);
+    present.pager = Some(pager);
+    crate::edge::open_pager_mode(&mut present.reader, searching);
+    present.out_overlay(screen, true)?;
+    Ok(Step::Continue)
+}

@@ -98,6 +98,7 @@ fn a_calls_rows_and_the_operators_words_are_seen_while_it_runs() {
     let prompt = |text: &str| Event::Prompt {
         agent: AgentId::MAIN,
         text: text.into(),
+        blocks: Vec::new(),
     };
     driver.push(prompt("go"));
     // The operator types once the first row is on the screen.
@@ -113,7 +114,7 @@ fn a_calls_rows_and_the_operators_words_are_seen_while_it_runs() {
             for view in &views {
                 match view {
                     View::CallOutput { .. } => printed.set(true),
-                    View::Waiting { texts } if texts.len() == 1 => {
+                    View::Waiting { texts, .. } if texts.len() == 1 => {
                         go.send(()).ok();
                     }
                     _ => {}
@@ -230,6 +231,7 @@ fn a_mode_changed_while_a_call_runs_reaches_the_host_then() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let (printed, typed) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
     let mut finished = None;

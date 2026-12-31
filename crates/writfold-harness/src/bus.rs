@@ -33,6 +33,8 @@ pub struct Envelope {
     /// What the operator's message brings with it (#1043). It goes where
     /// this one message goes, and is dropped with it.
     pub brings: Option<Box<crate::event::Attach>>,
+    /// Folded-on-arrival pasted blocks inside `text` (#1466).
+    pub blocks: Vec<crate::event::PasteBlock>,
 }
 
 /// Why mail was not queued. A refusal is told to the sender.
@@ -201,6 +203,7 @@ mod tests {
     fn mail(seq: u64, to: u32) -> Envelope {
         Envelope {
             brings: None,
+            blocks: Vec::new(),
             seq,
             from: Sender::Agent(AgentId(0)),
             id: None,

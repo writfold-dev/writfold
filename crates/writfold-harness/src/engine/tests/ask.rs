@@ -341,6 +341,7 @@ fn a_replayed_journal_with_an_open_request_shows_nothing_new_after_close() {
     let events = vec![Event::Prompt {
         agent: MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     }];
     let (mut fresh, _) = replay::replay(events);
     let out: Vec<Command> = replay::close(&fresh)

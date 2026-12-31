@@ -94,7 +94,12 @@ pub fn help_only(held: Held) -> Vec<Hint> {
             hint(&[Pressed::Close], "q, ^O", "back"),
             hint(&[Pressed::Scroll], "j k", "scroll"),
             hint(&[Pressed::JumpPrompt], "[ ], A-↑↓", "prev / next prompt"),
+            hint(&[Pressed::Search], "/", "search"),
+            hint(&[], "n N", "next / prev match"),
         ];
+    }
+    if held == (Held::Paste { open: false }) {
+        return vec![hint(&[Pressed::Output], "^O", "whole paste")];
     }
     let Held::Prompt { rows, .. } = held else {
         return Vec::new();

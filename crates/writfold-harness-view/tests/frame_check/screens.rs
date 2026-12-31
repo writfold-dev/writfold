@@ -270,8 +270,8 @@ fn walk_chrome(failures: &mut Vec<String>) -> usize {
     });
     let turn = Turn::began(&scene, 0, 0);
     let queued = vec![
-        "check the diff\tand continue".to_owned(),
-        "second item".to_owned(),
+        ("check the diff\tand continue".to_owned(), Vec::new()),
+        ("second item".to_owned(), Vec::new()),
     ];
     let md_sample = "# Heading\n\n| Name | Status |\n|---|---|\n| alpha | ok |\n| beta界 | done |\n\n```rust\nlet x = 1;\n```\n";
     let mut count = 0;

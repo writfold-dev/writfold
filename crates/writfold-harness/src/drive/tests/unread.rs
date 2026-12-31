@@ -42,6 +42,7 @@ fn a_call_that_did_not_read_is_refused_alone() {
         driver.push(Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".to_owned(),
+            blocks: Vec::new(),
         });
         let mut ports = Ports {
             model: &mut model,

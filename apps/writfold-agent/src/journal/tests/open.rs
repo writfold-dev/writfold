@@ -110,3 +110,36 @@ fn where_it_stood_is_kept_and_compared() -> TestResult {
     );
     Ok(())
 }
+
+/// #1466: `Event::Prompt` persists its `blocks` array when non-empty and omits
+/// `"blocks"` when empty for backward compatibility.
+#[test]
+fn a_prompt_with_paste_blocks_round_trips_through_journal() -> TestResult {
+    use writfold_harness::event::PasteBlock;
+    let body = "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7";
+    let text = format!("inspect:\n{body}\nthanks");
+    let from = "inspect:\n".len();
+    let prompt = Event::Prompt {
+        agent: AgentId::MAIN,
+        text,
+        blocks: vec![PasteBlock {
+            from,
+            to: from + body.len(),
+            number: 1,
+            edited: true,
+        }],
+    };
+    let line = codec::applied(&prompt).to_string();
+    assert!(line.contains("\"blocks\""), "{line}");
+    assert_eq!(decode::line(&line)?, decode::Line::Applied(prompt));
+
+    let plain = Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "no pastes".into(),
+        blocks: Vec::new(),
+    };
+    let plain_line = codec::applied(&plain).to_string();
+    assert!(!plain_line.contains("\"blocks\""), "{plain_line}");
+    assert_eq!(decode::line(&plain_line)?, decode::Line::Applied(plain));
+    Ok(())
+}

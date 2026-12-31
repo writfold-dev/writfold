@@ -27,6 +27,7 @@ fn began() -> [View; 2] {
             agent: MAIN,
             text: "look".into(),
             places: Vec::new(),
+            blocks: Vec::new(),
         },
     ]
 }

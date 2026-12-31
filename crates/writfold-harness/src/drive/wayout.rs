@@ -95,6 +95,7 @@ mod tests {
         driver.push(Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".to_owned(),
+            blocks: Vec::new(),
         });
         let mut ports = Ports {
             model: &mut model,

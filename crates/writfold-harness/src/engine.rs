@@ -193,8 +193,8 @@ pub(crate) struct Agent {
     /// What the provider reported for the agent's last response: the size
     /// of its context, which a compaction brings down (#457).
     pub context: Option<u64>,
-    /// The prompt submitted and not yet passed by its site.
-    pub prompt: Option<String>,
+    /// The prompt submitted and not yet passed by its site, with its paste blocks.
+    pub prompt: Option<(String, Vec<crate::event::PasteBlock>)>,
     /// Every prompt submitted to this agent, in order, and whether its
     /// site passed it: what a rewind (#454) counts in.
     pub prompts: Vec<(String, bool)>,
@@ -405,7 +405,11 @@ impl Engine {
                 self.delay_sites(now_ms, &unasked);
                 self.tick(now_ms, &mut out);
             }
-            Event::Prompt { agent, text } => self.prompted(agent, text, &mut out),
+            Event::Prompt {
+                agent: a,
+                text: t,
+                blocks: b,
+            } => self.prompted(a, t, b, &mut out),
             Event::Attach(attach) => self.told_attach(*attach),
             Event::Verdict {
                 agent,
@@ -477,10 +481,9 @@ impl Engine {
     /// owns live background child turns (#1839): tell it what it owns so it
     /// can wait, stop, or hand over.
     fn done(&mut self, agent: AgentId, out: &mut Vec<Command>) {
-        if !self.agents.get(&agent).is_some_and(|s| s.batch.size == 0) {
-            return;
-        }
-        if lifecycle::nudge_if_live_children(self, agent, out) {
+        if !self.agents.get(&agent).is_some_and(|s| s.batch.size == 0)
+            || lifecycle::nudge_if_live_children(self, agent, out)
+        {
             return;
         }
         let wait = self.fresh();
@@ -562,7 +565,12 @@ impl Engine {
             consult,
             call,
             outcome,
-            said: said::of(site, &state.last_text, state.prompt.as_ref(), held_said),
+            said: said::of(
+                site,
+                &state.last_text,
+                state.prompt.as_ref().map(|(text, _)| text),
+                held_said,
+            ),
             deadline_ms,
         });
     }

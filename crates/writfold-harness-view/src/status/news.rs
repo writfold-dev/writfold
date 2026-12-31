@@ -48,6 +48,10 @@ pub struct News {
     pub folded: Option<Size>,
     /// A folded paste was just deleted: its number.
     pub removed: Option<usize>,
+    /// A paste matched a secret pattern: `(optional paste number, 1-based line)` (#1468).
+    pub secret: Option<(Option<usize>, usize)>,
+    /// Cursor position `(line, total_lines)` inside an unfolded paste (#1465).
+    pub paste_line: Option<(usize, usize)>,
     /// The main agent's turn owes a step.
     pub owes: bool,
     /// Calls with an intent and no outcome.
@@ -188,6 +192,25 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
         ]]
     });
     let unseen = news.unseen.any().then(|| hidden(news.unseen));
+    let secret = news.secret.map(|(number, line)| {
+        let who = match number {
+            Some(n) => format!("paste {n}"),
+            None => "paste".to_owned(),
+        };
+        vec![
+            vec![(
+                Tone::Warn,
+                format!("{who} may hold a secret (line {line}) · it is sent as it is"),
+            )],
+            vec![(Tone::Warn, format!("{who} may hold a secret (line {line})"))],
+            vec![(Tone::Warn, format!("! {who} secret (line {line})"))],
+            vec![(Tone::Warn, format!("! secret (line {line})"))],
+            vec![(Tone::Warn, "! may hold a secret".to_owned())],
+        ]
+    });
+    let paste_line = news
+        .paste_line
+        .map(|(line, total)| one(Tone::Dim, format!("line {line} of {total}")));
     let folded = news.folded.map(|size| {
         let counted = match size.lines {
             0 | 1 => super::plural(size.characters, "character", "characters"),
@@ -225,9 +248,11 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
     };
     let forms = exit
         .or_else(|| news.copy.as_ref().and_then(copied))
+        .or(secret)
         .or(unseen)
         .or(removed)
         .or(folded)
+        .or(paste_line)
         .or(paths)
         .or_else(|| owed(news.owes, news.uncertain))
         .or_else(shares)

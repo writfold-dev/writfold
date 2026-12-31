@@ -64,6 +64,7 @@ fn background_two_children_read_mail_wait_each_once_quicker_first() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "work".into(),
+            blocks: Vec::new(),
         }],
     );
     let seen = results_for(&model, AgentId::MAIN);
@@ -111,6 +112,7 @@ fn four_foreground_spawns_and_wait_on_resting_answers_nothing() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "four".into(),
+            blocks: Vec::new(),
         }],
     );
     assert!(
@@ -155,6 +157,7 @@ fn turn_end_blocked_while_child_live_and_out_of_requests_closes_children() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "tight".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -169,6 +172,7 @@ fn turn_end_blocked_while_child_live_and_out_of_requests_closes_children() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "next turn".into(),
+        blocks: Vec::new(),
     });
     shown.extend(driver.settle(&mut engine, &mut ports, 10_000));
     assert!(driver.idle());
@@ -222,6 +226,7 @@ fn own_tree_child_rests_continued_then_adopted_closes_and_refuses_mail() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "own tree".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -266,6 +271,7 @@ fn eight_unclosed_cap_refuses_ninth_with_stop_hint() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "cap".into(),
+            blocks: Vec::new(),
         }],
     );
     assert!(

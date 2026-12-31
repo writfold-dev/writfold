@@ -314,14 +314,14 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         | Command::ShowPlan
         | Command::Compact(_)
         | Command::Diff
+        | Command::Find(_)
         | Command::Mode(_)
         | Command::Kb(_)
         | Command::Work(_)
         | Command::Goal(_)
         | Command::Skills
         | Command::Load(_)
-        | Command::Agents
-        | Command::Agent(_)
+        | Command::Agents(_)
         | Command::Help
         | Command::Quit
         | Command::Sessions

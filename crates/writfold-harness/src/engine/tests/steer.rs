@@ -12,6 +12,7 @@ fn prompt(text: &str) -> Event {
     Event::Prompt {
         agent: AgentId::MAIN,
         text: text.to_owned(),
+        blocks: Vec::new(),
     }
 }
 
@@ -56,7 +57,7 @@ fn requests(commands: &[Command]) -> Vec<Vec<String>> {
             Command::Request { released, .. } => Some(
                 (released.iter())
                     .map(|one| match one {
-                        Released::Prompt { text } => format!("prompt {text}"),
+                        Released::Prompt { text, .. } => format!("prompt {text}"),
                         Released::Result { .. } => "result".to_owned(),
                         Released::Note { text, .. } => format!("note {text}"),
                         other => format!("{other:?}"),
@@ -71,7 +72,7 @@ fn requests(commands: &[Command]) -> Vec<Vec<String>> {
 fn given_back(commands: &[Command]) -> Vec<&str> {
     (commands.iter())
         .filter_map(|command| match command {
-            Command::Show(View::GivenBack { text }) => Some(text.as_str()),
+            Command::Show(View::GivenBack { text, .. }) => Some(text.as_str()),
             _ => None,
         })
         .collect()

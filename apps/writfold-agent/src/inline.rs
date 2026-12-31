@@ -281,23 +281,35 @@ impl<W: Write> Inline<W> {
         self.sink.flush()
     }
 
-    /// Write one full-screen frame backed by zero-clone open-row lookup (#1800).
-    pub fn paint_full<'a>(
+    /// Write one full-screen frame backed by zero-clone open-row lookup (#1800)
+    /// with per-row [`RowMeta`] for resize place survival (#1798) and paste copy
+    /// expansion (#1467). Returns `true` if a selection was dropped on block replacement.
+    pub fn paint_full_with_meta<'a>(
         &mut self,
         frame: Frame,
+        commit_meta: Vec<writfold_harness_view::place::RowMeta>,
         open_len: usize,
         open_at: &'a dyn Fn(usize) -> Option<&'a Line>,
-    ) -> io::Result<()> {
+        open_meta: &'a dyn Fn(usize) -> Option<&'a writfold_harness_view::place::RowMeta>,
+    ) -> io::Result<bool> {
         if let Some(full) = self.full.as_mut() {
-            let out = full.paint_indexed(frame, open_len, open_at, &self.theme, self.moves);
+            let (out, dropped) = full.paint_indexed_with_meta(
+                frame,
+                commit_meta,
+                open_len,
+                open_at,
+                open_meta,
+                &self.theme,
+                self.moves,
+            );
             self.last_bytes = out.len();
-            return if out.is_empty() {
-                Ok(())
-            } else {
-                self.raw(&out)
-            };
+            if !out.is_empty() {
+                self.raw(&out)?;
+            }
+            return Ok(dropped);
         }
-        self.paint(frame)
+        self.paint(frame)?;
+        Ok(false)
     }
 
     /// Write one frame: committed rows first, then the changed live rows.

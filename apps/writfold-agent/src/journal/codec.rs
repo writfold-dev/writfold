@@ -143,6 +143,21 @@ fn operator_mail_json(
     json!({"operator_mail": obj})
 }
 
+fn prompt_json(
+    agent: writfold_harness::id::AgentId,
+    text: &str,
+    blocks: &[writfold_harness::event::PasteBlock],
+) -> Value {
+    if blocks.is_empty() {
+        return json!({"prompt": {"agent": agent.0, "text": text}});
+    }
+    let encoded: Vec<Value> = blocks
+        .iter()
+        .map(|b| json!({"from": b.from, "to": b.to, "number": b.number, "edited": b.edited}))
+        .collect();
+    json!({"prompt": {"agent": agent.0, "text": text, "blocks": encoded}})
+}
+
 /// The line for an applied event.
 pub fn applied(event: &Event) -> Value {
     let body = match event {
@@ -150,7 +165,11 @@ pub fn applied(event: &Event) -> Value {
         Event::TickBeside { now_ms, unasked } => json!({"tick_beside": {
             "now_ms": now_ms, "unasked": unasked.iter().map(|wait| wait.0).collect::<Vec<_>>()
         }}),
-        Event::Prompt { agent, text } => json!({"prompt": {"agent": agent.0, "text": text}}),
+        Event::Prompt {
+            agent,
+            text,
+            blocks,
+        } => prompt_json(*agent, text, blocks),
         Event::Attach(attach) => json!({"attach": {"text": attach.text,
             "reads": calls_json(&attach.reads), "unlooked": attach.unlooked, "places": attach.places}}),
         Event::Verdict {

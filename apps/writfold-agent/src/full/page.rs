@@ -1,5 +1,5 @@
 //! Full-screen painted page (`Page`, #873, #1800).
-use super::{Full, Move, Shown};
+use super::{Full, Move, SavedPlace, Shown};
 use crate::{
     cursor::{HIDE_CURSOR, SHOW_CURSOR},
     inline::{self, BEGIN, CLEAR_ROW, END},
@@ -9,7 +9,12 @@ use crate::{
 };
 use std::sync::Arc;
 use writfold_harness_view::cells::{Measure, Room};
-use writfold_harness_view::{line::Line, live::Frame, sticky};
+use writfold_harness_view::{
+    line::Line,
+    live::Frame,
+    place::{Place, RowMeta},
+    sticky,
+};
 
 /// Visible full-screen frame handed to the writer thread: rows, `(sticky, page)`,
 /// and optional screen cursor.
@@ -90,15 +95,44 @@ impl Page {
         self.last_sticky = 0;
     }
 
+    /// Capture scroll anchor and selection before a width change (#1798).
+    pub fn capture_for_resize<'b>(
+        &self,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
+    ) -> SavedPlace {
+        self.text
+            .capture_for_resize(self.measure, open_at, open_meta)
+    }
+
+    /// Current top scroll [`Place`] (or `None` if following the end, #1798).
+    pub fn top_place<'b>(
+        &self,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
+    ) -> Option<Place> {
+        self.text.top_place(open_meta)
+    }
+
+    /// Like [`Page::forget`], keeping `saved` so the next frame restores the
+    /// operator's scroll place and selection at the new width (#1798).
+    pub fn forget_keeping_place(&mut self, saved: SavedPlace) {
+        self.text.clear_keeping_place(saved);
+        self.painted.clear();
+        self.had_frame = false;
+        self.last_cursor = None;
+        self.last_sticky = 0;
+    }
+
     pub fn scroll(&mut self, by: Move) {
         self.text.moved(by);
     }
 
-    pub fn picked_with<'b>(
+    pub fn picked_with_meta<'b>(
         &self,
         open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
     ) -> Option<String> {
-        self.text.text_with(self.measure, open_at)
+        self.text.text_with_meta(self.measure, open_at, open_meta)
     }
 
     /// Which row of the frame's live rows a screen row is.
@@ -120,42 +154,70 @@ impl Page {
         self.render_view(frame.cursor, &|_| None, theme, moves)
     }
 
-    /// Paint one full-screen frame reading only visible open rows via
-    /// `open_at` (#1800), avoiding cloning the entire open block on every frame.
-    pub fn paint_indexed<'b>(
+    /// Paint one full-screen frame reading only visible open rows via `open_at` (#1800)
+    /// with per-row [`RowMeta`] for resize place/selection survival (#1798) and paste-word
+    /// copy expansion (#1467). Returns `(bytes, selection_dropped)`.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "pipes commit metadata and zero-clone open row/meta callbacks into full-screen paint"
+    )]
+    pub fn paint_indexed_with_meta<'b>(
         &mut self,
         frame: Frame,
+        commit_meta: Vec<RowMeta>,
         open_len: usize,
         open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
         theme: &Theme,
         moves: bool,
-    ) -> String {
+    ) -> (String, bool) {
         self.open = 0;
         self.fixed = frame.fixed;
-        self.text
-            .set_indexed(frame.commit, open_len, frame.live, self.height);
-        self.render_view(frame.cursor, open_at, theme, moves)
+        self.text.set_indexed_with_meta(
+            frame.commit,
+            commit_meta,
+            open_len,
+            frame.live,
+            self.height,
+        );
+        let dropped = self
+            .text
+            .resolve_saved_place(self.measure, open_at, open_meta);
+        let bytes = self.render_view_with_meta(frame.cursor, open_at, open_meta, theme, moves);
+        (bytes, dropped)
     }
 
-    /// Build the visible full-screen view and screen cursor for an indexed
-    /// frame without painting it yet (used by the owner thread when handing
-    /// the view to the dedicated writer thread, #1794, #1800).
-    pub fn view_for<'b>(
+    /// Build the visible full-screen view and screen cursor for an indexed frame
+    /// with per-row [`RowMeta`] (#1794, #1798, #1800, #1467).
+    pub fn view_for_with_meta<'b>(
         &mut self,
         frame: Frame,
+        commit_meta: Vec<RowMeta>,
         open_len: usize,
         open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
-    ) -> FullView {
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
+    ) -> (FullView, bool) {
         self.open = 0;
         self.fixed = frame.fixed;
-        self.text
-            .set_indexed(frame.commit, open_len, frame.live, self.height);
-        let view = self.text.view_with(self.measure, open_at);
+        self.text.set_indexed_with_meta(
+            frame.commit,
+            commit_meta,
+            open_len,
+            frame.live,
+            self.height,
+        );
+        let dropped = self
+            .text
+            .resolve_saved_place(self.measure, open_at, open_meta);
+        let view = self.text.view_with_meta(self.measure, open_at, open_meta);
         let cursor = frame.cursor.and_then(|(row, column)| {
             let row = row.checked_sub(self.open)?;
             Some((self.text.chrome_top().saturating_add(row), column))
         });
-        (view, (self.text.sticky_rows(), self.text.page()), cursor)
+        (
+            (view, (self.text.sticky_rows(), self.text.page()), cursor),
+            dropped,
+        )
     }
 
     fn render_view<'b>(
@@ -165,7 +227,18 @@ impl Page {
         theme: &Theme,
         moves: bool,
     ) -> String {
-        let view = self.text.view_with(self.measure, open_at);
+        self.render_view_with_meta(cursor, open_at, &|_| None, theme, moves)
+    }
+
+    fn render_view_with_meta<'b>(
+        &mut self,
+        cursor: Option<(usize, usize)>,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
+        theme: &Theme,
+        moves: bool,
+    ) -> String {
+        let view = self.text.view_with_meta(self.measure, open_at, open_meta);
         let region = (self.text.sticky_rows(), self.text.page());
         let cursor = cursor.and_then(|(row, column)| {
             let row = row.checked_sub(self.open)?;

@@ -129,6 +129,7 @@ fn two_mails_before_result_told_both_returned_no_turn_starts() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".into(),
+            blocks: Vec::new(),
         }],
     );
     assert_eq!(
@@ -164,6 +165,7 @@ fn pump_and_steer_while_waiting(
             driver.push(Event::Prompt {
                 agent: AgentId::MAIN,
                 text: steer_text.into(),
+                blocks: Vec::new(),
             });
             break;
         }
@@ -216,6 +218,7 @@ fn operator_prompt_while_background_child_works_conserves_fuel_and_keeps_child_r
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "start".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -287,6 +290,7 @@ fn non_owner_cannot_stop_or_wait_for_another_agents_child() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "isolate".into(),
+            blocks: Vec::new(),
         }],
     );
     let b_seen = results_for(&model, AgentId(2));
@@ -329,6 +333,7 @@ fn child_asks_question_parent_continues_conversation_preserved() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "ask helper".into(),
+            blocks: Vec::new(),
         }],
     );
     assert!(

@@ -80,6 +80,7 @@ fn run_turn(
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: prompt.into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model,

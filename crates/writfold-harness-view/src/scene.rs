@@ -34,7 +34,7 @@ mod tasks;
 mod types;
 pub use asks::AskRow;
 pub use tasks::TaskRow;
-pub use types::{BlockKind, Fact, Phase, Refusal};
+pub use types::{BlockKind, Fact, Phase, PromptPaste, Refusal};
 
 /// One piece of the transcript.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -68,15 +68,15 @@ pub struct Block {
     /// How many output lines the body holds, kept as they stream so a
     /// layout never has to count them.
     pub lines: usize,
-    /// While a call runs: when it was first seen, in the edge's
-    /// milliseconds, and the whole seconds since.
-    pub since: Option<u64>,
-    pub ran_s: u64,
+    /// While a call runs: `(first_seen_ms, whole_seconds_elapsed)`.
+    pub ran: Option<(u64, u64)>,
     /// Text painted from the wire (`View::Delta`) that the engine's own
     /// `View::Text` has not yet replaced.
     pub live: bool,
     /// The colours of the code it holds.
     pub colour: colour::Colouring,
+    /// Original prompt text and pasted blocks when this prompt holds long pastes (#1467).
+    pub paste: Option<PromptPaste>,
 }
 
 /// One agent's status row.
@@ -149,15 +149,15 @@ pub struct Scene {
     pub mode: Option<writfold_harness::event::ModeShown>,
     /// The mode Shift+Tab last asked for, and the presses not yet answered.
     switching: std::cell::Cell<Option<(writfold_harness::event::Mode, u32)>>,
-    /// The prompts submitted to the main agent, in order: what a rewind
-    /// offers (#454).
-    pub prompts: Vec<String>,
-    /// What the operator typed that waits for the next request (#872).
-    pub waiting: Vec<String>,
+    /// The prompts submitted to the main agent, in order, with their paste
+    /// blocks: what a rewind offers (#454, #1466).
+    pub prompts: Vec<(String, Vec<writfold_harness::event::PasteBlock>)>,
+    /// What the operator typed that waits for the next request (#872, #1466).
+    pub waiting: Vec<(String, Vec<writfold_harness::event::PasteBlock>)>,
     /// The start is taking a while (#927).
     pub starting: bool,
     /// Words that were not sent, until the loop puts them in the editor.
-    pub given_back: Option<String>,
+    pub given_back: Option<(String, Vec<writfold_harness::event::PasteBlock>)>,
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
@@ -221,10 +221,10 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         open,
         rev: 0,
         lines: 0,
-        since: None,
-        ran_s: 0,
+        ran: None,
         live: false,
         colour: Default::default(),
+        paste: None,
     }
 }
 
@@ -399,10 +399,13 @@ impl Scene {
     }
 
     /// A message goes back to the editor, after one that already does.
-    fn gave_back(&mut self, text: &str) {
+    fn gave_back(&mut self, text: &str, blocks: &[writfold_harness::event::PasteBlock]) {
         self.given_back = Some(match self.given_back.take() {
-            Some(before) => format!("{before}\n\n{text}"),
-            None => text.to_owned(),
+            Some((before, before_blocks)) => writfold_harness::event::join_prompts(&[
+                (before, before_blocks),
+                (text.to_owned(), blocks.to_vec()),
+            ]),
+            None => (text.to_owned(), blocks.to_vec()),
         });
     }
 
@@ -451,13 +454,11 @@ impl Scene {
                 agent,
                 text,
                 places,
-            } => self.prompted(*agent, text, places),
+                blocks,
+            } => self.prompted(*agent, text, places, blocks),
             View::Text { agent, text } => self.text(*agent, &reply(text)),
-            View::Waiting { texts } => {
-                let prompt = |text: &String| crate::inert::shown(text, "    ", &[]).text;
-                self.waiting = texts.iter().map(prompt).collect();
-            }
-            View::GivenBack { text } => self.gave_back(text),
+            View::Waiting { texts, blocks } => self.waiting = waiting_entries(texts, blocks),
+            View::GivenBack { text, blocks } => self.gave_back(text, blocks),
             View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
             View::CallStarted { .. } | View::CallOutput { .. } | View::CallFinished { .. } => {
                 calls::apply_call_view(self, view);
@@ -479,6 +480,24 @@ impl Scene {
             View::Task(ev) => self.task_view(ev),
         }
     }
+}
+
+fn waiting_entries(
+    texts: &[String],
+    blocks: &[Vec<writfold_harness::event::PasteBlock>],
+) -> Vec<(String, Vec<writfold_harness::event::PasteBlock>)> {
+    texts
+        .iter()
+        .enumerate()
+        .map(|(i, text)| {
+            let b = blocks.get(i).cloned().unwrap_or_default();
+            if b.is_empty() {
+                (crate::inert::shown(text, "    ", &[]).text, b)
+            } else {
+                (text.clone(), b)
+            }
+        })
+        .collect()
 }
 
 pub mod colour;

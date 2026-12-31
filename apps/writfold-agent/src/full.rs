@@ -10,10 +10,13 @@ use std::ops::Range;
 use std::sync::Arc;
 use writfold_harness_view::cells::{Draw, Measure, Room};
 use writfold_harness_view::line::{Line, Tone};
+use writfold_harness_view::place::RowMeta;
 use writfold_harness_view::sticky;
 
 mod page;
+mod place;
 pub use page::Page;
+pub use place::SavedPlace;
 
 /// Rows the wheel moves.
 pub const WHEEL: usize = 3;
@@ -42,6 +45,8 @@ pub struct Shown {
 pub struct Full {
     /// The closed blocks' rows, then the open ones'.
     kept: Vec<Line>,
+    /// Per-row source metadata parallel to `kept` (#1467, #1798).
+    kept_meta: Vec<RowMeta>,
     open: Vec<Line>,
     /// Row count of externally cached open blocks when not cloned into `open` (#1800).
     open_len: usize,
@@ -52,6 +57,8 @@ pub struct Full {
     /// there were then. `None` follows the end.
     held: Option<(usize, usize)>,
     selection: Option<Selection>,
+    /// Pending scroll/selection places across a width resize (#1798).
+    saved: Option<SavedPlace>,
     /// Prompt anchors and compaction cut for the sticky prompt bar (#1908).
     anchors: Arc<sticky::Anchors>,
     /// Layout room (width/draw) used when rendering the sticky bar (#1908).
@@ -63,10 +70,12 @@ impl Full {
     /// operator was is a row of the old layout, so the end is shown.
     pub fn clear(&mut self) {
         self.kept.clear();
+        self.kept_meta.clear();
         self.open.clear();
         self.open_len = 0;
         self.held = None;
         self.selection = None;
+        self.saved = None;
         self.anchors = Arc::default();
     }
 
@@ -127,15 +136,22 @@ impl Full {
         self.height = height;
     }
 
-    /// The next frame's rows without cloning open blocks (#1800).
-    pub fn set_indexed(
+    /// [`Full::set_indexed`] together with per-row [`RowMeta`] for committed rows (#1798).
+    pub fn set_indexed_with_meta(
         &mut self,
         commit: Vec<Line>,
+        commit_meta: Vec<RowMeta>,
         open_len: usize,
         chrome: Vec<Line>,
         height: usize,
     ) {
+        let len = commit.len();
         self.kept.extend(commit);
+        if commit_meta.len() == len {
+            self.kept_meta.extend(commit_meta);
+        } else {
+            self.kept_meta.resize(self.kept.len(), RowMeta::default());
+        }
         self.open.clear();
         self.open_len = open_len;
         self.chrome = chrome;
@@ -223,10 +239,22 @@ impl Full {
     }
 
     /// Every row of the screen, backed by zero-clone indexed lookup for open blocks (#1800).
+    #[cfg(test)]
     pub fn view_with<'b>(
         &self,
         measure: Measure,
         open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+    ) -> Vec<Shown> {
+        self.view_with_meta(measure, open_at, &|_| None)
+    }
+
+    /// [`Full::view_with`] also supplying open-block [`RowMeta`] for paste-word
+    /// double-click highlighting (#1467).
+    pub fn view_with_meta<'b>(
+        &self,
+        measure: Measure,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
     ) -> Vec<Shown> {
         let (page, top) = (self.page(), self.top());
         let blank = page.saturating_sub(self.total());
@@ -257,7 +285,7 @@ impl Full {
         for index in body_start..body_end {
             rows.push(Shown {
                 line: self.row(index, open_at).cloned(),
-                picked: self.picked(index, measure, open_at),
+                picked: self.picked(index, measure, open_at, open_meta),
             });
         }
         if let (Some(line), Some(last)) = (self.below(), rows.last_mut()) {
@@ -332,24 +360,34 @@ impl Full {
         index: usize,
         measure: Measure,
         open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
     ) -> Option<Range<usize>> {
-        self.selection?
-            .cells(index, self.row(index, open_at)?, measure)
+        self.selection?.cells_with_meta(
+            index,
+            self.row(index, open_at)?,
+            self.meta(index, open_meta),
+            measure,
+        )
     }
 
     /// The selected text. `None` when nothing is selected.
     pub fn text(&self, measure: Measure) -> Option<String> {
-        self.text_with(measure, &|_| None)
+        self.text_with_meta(measure, &|_| None, &|_| None)
     }
 
-    /// [`Full::text`] backed by zero-clone indexed lookup for open blocks (#1800).
-    pub fn text_with<'b>(
+    /// Selected text, supplying open-block [`RowMeta`] so selected
+    /// paste words expand back to their exact bytes (#1467).
+    pub fn text_with_meta<'b>(
         &self,
         measure: Measure,
         open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+        open_meta: &'b dyn Fn(usize) -> Option<&'b RowMeta>,
     ) -> Option<String> {
-        self.selection?
-            .text(|index| self.row(index, open_at), measure)
+        self.selection?.text_with_meta(
+            |index| self.row(index, open_at),
+            |index| self.meta(index, open_meta),
+            measure,
+        )
     }
 }
 

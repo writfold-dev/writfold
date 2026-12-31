@@ -155,6 +155,7 @@ impl Session {
         session.driver.push(Event::Prompt {
             agent: AgentId::MAIN,
             text: demo::PROMPT.to_owned(),
+            blocks: Vec::new(),
         });
         session
     }

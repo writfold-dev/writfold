@@ -4,7 +4,7 @@
 //! besides the queue: a wake when a question comes or a frame gives the
 //! keyboard, the Enter guard's end so the reader knows when it may rest with
 //! no timer, and the park while the terminal is lent to an editor.
-use crossterm::event::{Event, poll, read};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, poll, read};
 use signal_hook::consts::{SIGCONT, SIGWINCH};
 use std::{
     io,
@@ -48,6 +48,9 @@ pub enum RawEvent {
 pub(super) struct Looked {
     empty: Instant,
     last_turn: Option<Instant>,
+    /// True immediately after an `Event::Paste` while buffered events are
+    /// still waiting with zero delay (#1468).
+    after_paste: bool,
 }
 
 impl Default for Looked {
@@ -55,6 +58,7 @@ impl Default for Looked {
         Looked {
             empty: Instant::now(),
             last_turn: None,
+            after_paste: false,
         }
     }
 }
@@ -238,28 +242,8 @@ impl ReaderWake {
     /// Read the next stamped terminal event, standstill, or return notice.
     pub(super) fn next_event(&self, looked: &mut Looked) -> io::Result<RawEvent> {
         loop {
-            if self.waits() == Some(true) {
-                while self.waits() == Some(true) {
-                    std::thread::sleep(Duration::from_millis(10));
-                }
-                let at = Instant::now();
-                if !poll(LOOK)? {
-                    looked.nothing(at);
-                }
-                looked.last_turn = None;
-                return Ok(RawEvent::Returned {
-                    now_ms: self.ms(at),
-                });
-            }
-            if self.continued.swap(false, Ordering::SeqCst) {
-                let at = Instant::now();
-                if !poll(LOOK)? {
-                    looked.nothing(at);
-                }
-                looked.last_turn = None;
-                return Ok(RawEvent::Returned {
-                    now_ms: self.ms(at),
-                });
+            if let Some(returned) = self.check_returned(looked)? {
+                return Ok(returned);
             }
             let at = Instant::now();
             if looked
@@ -271,7 +255,8 @@ impl ReaderWake {
                     now_ms: self.ms(at),
                 });
             }
-            if !poll(LOOK)? {
+            let burst_after_paste = poll_after_paste(looked)?;
+            if !burst_after_paste && !poll(LOOK)? {
                 looked.nothing(at);
                 let turn = self.rests(at);
                 looked.last_turn = turn.map(|_| at);
@@ -283,7 +268,11 @@ impl ReaderWake {
             }
             let event = read();
             self.wakes_nobody();
-            let event = event.inspect_err(|_| looked.last_turn = None)?;
+            let event = rewrite_paste_enter(
+                event.inspect_err(|_| looked.last_turn = None)?,
+                looked,
+                burst_after_paste,
+            );
             if !self.woken(&event) {
                 let read_at = Instant::now();
                 let came = looked.from(read_at);
@@ -295,6 +284,53 @@ impl ReaderWake {
             }
         }
     }
+
+    fn check_returned(&self, looked: &mut Looked) -> io::Result<Option<RawEvent>> {
+        if self.waits() == Some(true) {
+            while self.waits() == Some(true) {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        } else if !self.continued.swap(false, Ordering::SeqCst) {
+            return Ok(None);
+        }
+        let at = Instant::now();
+        if !poll(LOOK)? {
+            looked.nothing(at);
+        }
+        looked.last_turn = None;
+        Ok(Some(RawEvent::Returned {
+            now_ms: self.ms(at),
+        }))
+    }
+}
+
+fn poll_after_paste(looked: &mut Looked) -> io::Result<bool> {
+    if !looked.after_paste {
+        return Ok(false);
+    }
+    if poll(Duration::ZERO)? {
+        Ok(true)
+    } else {
+        looked.after_paste = false;
+        Ok(false)
+    }
+}
+
+/// An `Enter` already buffered immediately after `Event::Paste` inserts a
+/// newline and never submits the prompt (#1468).
+fn rewrite_paste_enter(event: Event, looked: &mut Looked, burst_after_paste: bool) -> Event {
+    if matches!(event, Event::Paste(_)) {
+        looked.after_paste = true;
+        return event;
+    }
+    if burst_after_paste
+        && let Event::Key(key) = event
+        && key.code == KeyCode::Enter
+        && key.modifiers.is_empty()
+    {
+        return Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT));
+    }
+    event
 }
 
 #[cfg(test)]

@@ -166,22 +166,32 @@ impl Present {
         Ok(screen.last_bytes)
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "pipes full-screen frame, commit metadata, and zero-clone open row/meta lookups"
+    )]
     pub(super) fn out_full_frame<'a, W: Write>(
         &self,
         screen: &mut Inline<W>,
         frame_n: u64,
         frame: Frame,
+        commit_meta: Vec<writfold_harness_view::place::RowMeta>,
         open_len: usize,
         open_at: &'a dyn Fn(usize) -> Option<&'a Line>,
-    ) -> io::Result<usize> {
+        open_meta: &'a dyn Fn(usize) -> Option<&'a writfold_harness_view::place::RowMeta>,
+    ) -> io::Result<(usize, bool)> {
         if let Some(writer) = &self.writer {
+            let mut dropped = false;
             if let Some(full) = screen.full.as_mut() {
-                let (view, region, cursor) = full.view_for(frame, open_len, open_at);
+                let ((view, region, cursor), was_dropped) =
+                    full.view_for_with_meta(frame, commit_meta, open_len, open_at, open_meta);
+                dropped = was_dropped;
                 writer.full_frame(frame_n, view, region, cursor);
             }
-            return Ok(0);
+            return Ok((0, dropped));
         }
-        screen.paint_full(frame, open_len, open_at)?;
-        Ok(screen.last_bytes)
+        let dropped =
+            screen.paint_full_with_meta(frame, commit_meta, open_len, open_at, open_meta)?;
+        Ok((screen.last_bytes, dropped))
     }
 }

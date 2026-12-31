@@ -113,6 +113,7 @@ fn brings(text: &str, paths: &[&str]) -> Vec<Event> {
         Event::Prompt {
             agent: AgentId::MAIN,
             text: text.to_owned(),
+            blocks: Vec::new(),
         },
     ]
 }
@@ -124,7 +125,7 @@ fn requests(commands: &[Command]) -> Vec<Vec<String>> {
             Command::Request { released, .. } => Some(
                 (released.iter())
                     .map(|one| match one {
-                        Released::Prompt { text } => format!("prompt {text}"),
+                        Released::Prompt { text, .. } => format!("prompt {text}"),
                         Released::Attached { path, outcome, .. } => {
                             format!("attached {path}: {}", outcome.text)
                         }
@@ -195,6 +196,7 @@ fn a_refused_prompt_and_an_interrupt_leave_no_read_for_later() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "next".into(),
+            blocks: Vec::new(),
         }],
         "",
     );
@@ -217,6 +219,7 @@ fn an_interrupted_prompt_leaves_nothing_for_the_same_words() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "same".into(),
+            blocks: Vec::new(),
         }],
         "",
     );
@@ -286,6 +289,7 @@ fn steered(waiting: Vec<Vec<Event>>, refused: Option<usize>) -> Vec<String> {
     let go = Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     };
     run(&mut engine, vec![go], "");
     for event in waiting.into_iter().flatten() {
@@ -353,6 +357,7 @@ fn the_same_words_queued_twice_each_bring_their_own_files() {
         vec![Event::Prompt {
             agent: AgentId::MAIN,
             text: "same".into(),
+            blocks: Vec::new(),
         }]
     };
     let with = |path| brings("same", &[path]);

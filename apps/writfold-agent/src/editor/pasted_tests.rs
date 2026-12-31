@@ -114,3 +114,25 @@ fn what_is_brought_back_is_never_dropped() {
     draft.bring_back("short");
     assert_eq!(draft.over(), None);
 }
+
+#[test]
+fn leading_utf8_bom_is_stripped_on_paste_and_submit() {
+    let mut draft = Draft::default();
+    assert_eq!(draft.insert("\u{FEFF}/work /tmp/a"), Ok(Unseen::default()));
+    assert_eq!(draft.text(), "/work /tmp/a");
+    assert_eq!(draft.sent(), ("/work /tmp/a", 0));
+
+    let mut draft = Draft::default();
+    assert!(draft.paste("\u{FEFF}\u{FEFF}/find hello").is_ok());
+    assert_eq!(draft.text(), "/find hello");
+    assert_eq!(
+        writfold_harness_view::slash::parse(draft.sent().0),
+        Ok(writfold_harness_view::slash::Command::Find("hello".into()))
+    );
+
+    // Embedded BOM inside text is preserved and still counted as invisible.
+    let mut draft = Draft::default();
+    let unseen = draft.insert("a\u{FEFF}b").unwrap_or_default();
+    assert_eq!(draft.text(), "a\u{FEFF}b");
+    assert_eq!(unseen.invisible, 1);
+}

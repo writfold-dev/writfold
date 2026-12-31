@@ -82,7 +82,10 @@ fn refused_400_leaves_resends_once_and_two_failures_bar_third_read() -> Result<(
     let s1 = adapter.next(
         AgentId::MAIN,
         &[
-            Released::Prompt { text: "see".into() },
+            Released::Prompt {
+                text: "see".into(),
+                blocks: Vec::new(),
+            },
             Released::Attached {
                 path: meta.path.clone(),
                 call: CallId(1),
@@ -156,7 +159,10 @@ fn unjudged_401_403_429_stay_and_cut_stream_leaves_without_resend() -> Result<()
     let first = adapter.next(
         AgentId::MAIN,
         &[
-            Released::Prompt { text: "see".into() },
+            Released::Prompt {
+                text: "see".into(),
+                blocks: Vec::new(),
+            },
             Released::Attached {
                 path: meta.path.clone(),
                 call: CallId(1),
@@ -219,7 +225,10 @@ fn tape_scrubs_pictures_to_digest_and_replay_verifies_store() -> Result<(), Stri
     let s = adapter.next(
         AgentId::MAIN,
         &[
-            Released::Prompt { text: "see".into() },
+            Released::Prompt {
+                text: "see".into(),
+                blocks: Vec::new(),
+            },
             Released::Attached {
                 path: meta.path.clone(),
                 call: CallId(1),
@@ -249,7 +258,10 @@ fn tape_scrubs_pictures_to_digest_and_replay_verifies_store() -> Result<(), Stri
     let r1 = replay.next(
         AgentId::MAIN,
         &[
-            Released::Prompt { text: "see".into() },
+            Released::Prompt {
+                text: "see".into(),
+                blocks: Vec::new(),
+            },
             Released::Attached {
                 path: meta.path.clone(),
                 call: CallId(1),
@@ -310,6 +322,7 @@ fn missing_store_on_resume_and_eight_one_mib_upload() -> Result<(), String> {
     // Build and send 8 × 1 MiB PNGs in one request over loopback.
     let mut released = vec![Released::Prompt {
         text: "eight".into(),
+        blocks: Vec::new(),
     }];
     for i in 1u8..=8 {
         pics.clear_fresh(AgentId::MAIN);
@@ -347,6 +360,7 @@ fn property_summary_weight_and_no_journal_bytes() -> Result<(), String> {
         &[
             Released::Prompt {
                 text: "look".into(),
+                blocks: Vec::new(),
             },
             Released::Attached {
                 path: meta.path.clone(),
@@ -366,6 +380,7 @@ fn property_summary_weight_and_no_journal_bytes() -> Result<(), String> {
         AgentId::MAIN,
         &[Released::Prompt {
             text: "look".into(),
+            blocks: Vec::new(),
         }],
     );
     let plain_left = empty

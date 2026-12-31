@@ -329,12 +329,15 @@ impl Reader {
         let places = (acts.places().into_iter())
             .map(|(a, b)| (a.saturating_sub(cut), b.saturating_sub(cut)))
             .collect();
-        let some = !paths.is_empty() || !unlooked.is_empty() || !skills.is_empty();
+        let blocks = crate::editor::draft_blocks(&self.draft);
+        let some =
+            !paths.is_empty() || !unlooked.is_empty() || !skills.is_empty() || !blocks.is_empty();
         some.then_some(emit(Said::Brought {
             paths,
             unlooked,
             places,
             skills,
+            blocks,
         }))
     }
 }

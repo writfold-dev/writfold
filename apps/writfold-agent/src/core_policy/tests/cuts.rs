@@ -69,6 +69,7 @@ fn the_start_packet_is_put_back_after_a_real_cut_and_not_before() -> TestResult 
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "first".into(),
+        blocks: Vec::new(),
     });
     step(&mut driver, &mut model);
     assert_eq!(notes(&model), ["session-start"], "the packet came once");
@@ -77,6 +78,7 @@ fn the_start_packet_is_put_back_after_a_real_cut_and_not_before() -> TestResult 
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "second".into(),
+        blocks: Vec::new(),
     });
     step(&mut driver, &mut model);
     assert_eq!(

@@ -31,6 +31,13 @@ impl WithholdJournal for WithholdSink {
     }
 }
 
+fn prompt(text: &str) -> Released {
+    Released::Prompt {
+        text: text.into(),
+        blocks: Vec::new(),
+    }
+}
+
 fn status_reply(status: u16, body: &str) -> loopback::Reply {
     loopback::Reply {
         status,
@@ -70,12 +77,7 @@ fn assert_refused_withholds_all_three(code: u16) -> Result<(), String> {
     let sink = Arc::new(WithholdSink::default());
     let mut adapter = adapter_at(base)?;
     attach_journal(&mut adapter, sink.clone());
-    let s0 = adapter.next(
-        AgentId::MAIN,
-        &[Released::Prompt {
-            text: "KEEP_PROMPT_1598".into(),
-        }],
-    );
+    let s0 = adapter.next(AgentId::MAIN, &[prompt("KEEP_PROMPT_1598")]);
     assert!(s0.iter().any(|s| matches!(s, ModelStep::Call { .. })));
     let (r_body, a_body, n_body) = (
         "BAD_RESULT_TEXT_1598",
@@ -155,7 +157,7 @@ fn second_refusal_on_retry_ends_without_second_retry() -> Result<(), String> {
     let s1 = adapter.next(
         AgentId::MAIN,
         &[
-            Released::Prompt { text: "go".into() },
+            prompt("go"),
             Released::Note {
                 source: "steer".into(),
                 text: "extra context".into(),
@@ -201,7 +203,7 @@ fn non_refusal_faults_401_403_415_429_500_cut_connect_stop_withhold_nothing() ->
     attach_journal(&mut adapter, sink.clone());
 
     let payload = [
-        Released::Prompt { text: "go".into() },
+        prompt("go"),
         Released::Note {
             source: "steer".into(),
             text: "KEEP_UNWITHHELD_1598".into(),
@@ -272,9 +274,7 @@ fn previously_accepted_items_calls_and_prompts_are_never_withheld() -> Result<()
     let _ = adapter.next(
         AgentId::MAIN,
         &[
-            Released::Prompt {
-                text: "PROMPT_ONE".into(),
-            },
+            prompt("PROMPT_ONE"),
             Released::Attached {
                 path: "accepted.txt".into(),
                 call: CallId(10),
@@ -342,9 +342,7 @@ fn resume_after_withholding_sends_exact_same_bytes_as_live_retry() -> Result<(),
     attach_journal(&mut live, Arc::new(file.log()));
 
     let released = vec![
-        Released::Prompt {
-            text: "check file".into(),
-        },
+        prompt("check file"),
         Released::Attached {
             path: "odd.txt".into(),
             call: CallId(1),
@@ -360,6 +358,7 @@ fn resume_after_withholding_sends_exact_same_bytes_as_live_retry() -> Result<(),
     file.applied(&Event::Prompt {
         agent: AgentId::MAIN,
         text: "check file".into(),
+        blocks: Vec::new(),
     })?;
     file.given(AgentId::MAIN, &released)?;
 
@@ -407,7 +406,7 @@ fn wiring_classify_status_take_and_retry_govern_text_withholding() -> Result<(),
     let _ = adapter.next(
         AgentId::MAIN,
         &[
-            Released::Prompt { text: "p1".into() },
+            prompt("p1"),
             Released::Note {
                 source: "steer".into(),
                 text: "ACCEPTED_NOTE_WIRING".into(),

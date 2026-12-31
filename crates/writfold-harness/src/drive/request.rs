@@ -71,6 +71,7 @@ fn run(model: &mut Wire, policy: &mut Watch) -> Vec<View> {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model,
@@ -154,6 +155,7 @@ fn a_refused_report_stops_a_siblings_queued_request() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

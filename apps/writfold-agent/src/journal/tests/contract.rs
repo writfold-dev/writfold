@@ -184,6 +184,7 @@ fn sample_events() -> Vec<Event> {
         Event::Prompt {
             agent: AgentId::MAIN,
             text: "check".into(),
+            blocks: Vec::new(),
         },
         Event::Verdict {
             agent: AgentId::MAIN,

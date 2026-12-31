@@ -27,7 +27,13 @@ const DOUBLED: &str =
 /// What a `ctrl+g` says that gave the box nothing.
 const LATE: &str = "the box came as you pressed ctrl+g; press it again to answer";
 
-type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>, Vec<String>);
+type Brought = (
+    Vec<String>,
+    Vec<String>,
+    Vec<(usize, usize)>,
+    Vec<String>,
+    Vec<writfold_harness::event::PasteBlock>,
+);
 
 /// The list, its names and what the next prompt brings.
 #[derive(Default)]
@@ -40,16 +46,19 @@ pub struct Listed {
     pub skills: Option<Listing>,
 }
 
-/// What goes before a prompt that names files or skills.
+/// What goes before a prompt that names files, skills, or pasted blocks.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Bringing {
     pub skills: Vec<String>,
     pub attach: Option<Event>,
+    pub blocks: Vec<writfold_harness::event::PasteBlock>,
 }
 
 struct Sent {
-    attach: Attach,
+    text: String,
+    attach: Option<Attach>,
     skills: Vec<String>,
+    blocks: Vec<writfold_harness::event::PasteBlock>,
 }
 
 fn call(path: String) -> Named {
@@ -119,7 +128,8 @@ impl Present {
                 unlooked,
                 places,
                 skills,
-            } => self.files.brought = Some((paths, unlooked, places, skills)),
+                blocks,
+            } => self.files.brought = Some((paths, unlooked, places, skills, blocks)),
             Said::Acts(places) => self.surface.set_acts(places),
             Said::Skills(list) => self.files.skills = list,
             Said::Marks(places) => self.surface.set_paths(places),
@@ -130,6 +140,7 @@ impl Present {
                 self.fields.news.folded = Some(FoldSize { lines, characters });
             }
             Said::Removed(number) => self.fields.news.removed = Some(number),
+            Said::Secret { number, line } => self.fields.news.secret = Some((number, line)),
             Said::Over(bytes) => self.refused = Some(super::refused::over(bytes)),
             Said::Off(why) => self.note = Some(why),
             Said::Still => {
@@ -253,15 +264,21 @@ impl Present {
     /// The prompt `text` was submitted: bind what it brings to this submission.
     pub(super) fn brings(&mut self, text: &str) {
         let brought = self.files.brought.take();
-        self.files.next = brought.map(|(paths, unlooked, places, skills)| Sent {
-            attach: Attach {
+        self.files.next = brought.map(|(paths, unlooked, places, skills, blocks)| {
+            let has_attach = !paths.is_empty() || !unlooked.is_empty() || !places.is_empty();
+            let attach = has_attach.then(|| Attach {
                 text: text.to_owned(),
                 named: paths.into_iter().map(call).collect(),
                 reads: Vec::new(),
                 unlooked,
                 places,
-            },
-            skills,
+            });
+            Sent {
+                text: text.to_owned(),
+                attach,
+                skills,
+                blocks,
+            }
         });
     }
 
@@ -278,10 +295,11 @@ impl Present {
     /// What goes before the prompt `text` that was just submitted.
     pub fn attaching(&mut self, text: &str) -> Bringing {
         let sent = self.files.next.take();
-        sent.filter(|one| one.attach.text == text)
+        sent.filter(|one| one.text == text)
             .map_or_else(Bringing::default, |sent| Bringing {
                 skills: sent.skills,
-                attach: Some(Event::Attach(Box::new(sent.attach))),
+                attach: sent.attach.map(|a| Event::Attach(Box::new(a))),
+                blocks: sent.blocks,
             })
     }
 }

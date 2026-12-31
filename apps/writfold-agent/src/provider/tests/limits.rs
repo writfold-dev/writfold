@@ -142,7 +142,12 @@ fn exchange(head: &str, tape: Tape) -> Result<(Vec<ModelStep>, String), String> 
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
     let mut model = OpenAi::new(endpoint, "test-model".into());
     model.set_tape(tape);
-    let say = |text: &str| [Released::Prompt { text: text.into() }];
+    let say = |text: &str| {
+        [Released::Prompt {
+            text: text.into(),
+            blocks: Vec::new(),
+        }]
+    };
     let steps = model.next(AgentId::MAIN, &say("one"));
     model.next(AgentId::MAIN, &say("two"));
     let seen = seen.lock().map_err(|e| e.to_string())?;
@@ -176,7 +181,10 @@ fn a_statement_reaches_the_steps_and_no_request() -> TestResult {
         "test-model".into(),
     );
     again.set_tape(Tape::replay(&at)?);
-    let one = [Released::Prompt { text: "one".into() }];
+    let one = [Released::Prompt {
+        text: "one".into(),
+        blocks: Vec::new(),
+    }];
     assert_eq!(stated(&again.next(AgentId::MAIN, &one)), want);
     Ok(())
 }
@@ -200,7 +208,10 @@ fn a_refused_request_states_its_windows() -> TestResult {
         Endpoint::new("replay".into(), Secret::new("replay".into())?),
         "test-model".into(),
     );
-    let one = [Released::Prompt { text: "one".into() }];
+    let one = [Released::Prompt {
+        text: "one".into(),
+        blocks: Vec::new(),
+    }];
     let steps = model.next(AgentId::MAIN, &one);
     again.set_tape(Tape::replay(&at)?);
     for steps in [steps, again.next(AgentId::MAIN, &one)] {
@@ -235,6 +246,7 @@ fn a_replayed_journal_states_the_same_windows() -> TestResult {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "one".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

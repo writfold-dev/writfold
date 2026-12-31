@@ -116,10 +116,10 @@ impl Scene {
         self.time_agents(now_ms);
         let running = |block: &&mut Block| block.open && block.kind == BlockKind::Call;
         for block in self.blocks.iter_mut().filter(running) {
-            let since = *block.since.get_or_insert(now_ms);
+            let (since, prev) = *block.ran.get_or_insert((now_ms, 0));
             let ran = now_ms.saturating_sub(since).div_euclid(1_000);
-            if ran != block.ran_s {
-                block.ran_s = ran;
+            if ran != prev {
+                block.ran = Some((since, ran));
                 block.rev = block.rev.wrapping_add(1);
                 moved |= ran >= RUNS_LONG;
             }
@@ -131,8 +131,9 @@ impl Scene {
     pub fn next_second(&self) -> Option<u64> {
         let running = |block: &&Block| block.open && block.kind == BlockKind::Call;
         let due = |block: &Block| {
-            let ran = block.ran_s.saturating_add(1).max(RUNS_LONG);
-            Some(block.since?.saturating_add(ran.saturating_mul(1_000)))
+            let (since, ran_s) = block.ran?;
+            let ran = ran_s.saturating_add(1).max(RUNS_LONG);
+            Some(since.saturating_add(ran.saturating_mul(1_000)))
         };
         let calls = self.blocks.iter().filter(running).filter_map(due);
         calls.chain(self.agents_second()).min()

@@ -28,6 +28,7 @@ fn turn(nth: u64) -> Vec<View> {
             agent: MAIN,
             text: format!("look at part {nth} and say what it does"),
             places: Vec::new(),
+            blocks: Vec::new(),
         },
         text(&format!("I read part {nth} first.\n")),
         View::CallStarted {
@@ -83,6 +84,7 @@ impl Counted {
             agent: MAIN,
             text: "and the last one?".to_owned(),
             places: Vec::new(),
+            blocks: Vec::new(),
         });
         let mut counted = Counted { table, now: 1_000 };
         counted.says("It is the one that ");

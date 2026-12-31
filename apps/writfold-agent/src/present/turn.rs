@@ -64,15 +64,18 @@ impl Present {
     /// Words that were not sent go before whatever is typed now.
     pub fn take_back(&mut self, scene: &mut Scene) {
         self.local.waiting = !scene.waiting.is_empty();
-        let Some(mut text) = scene.given_back.take() else {
+        let Some((mut text, mut blocks)) = scene.given_back.take() else {
             return;
         };
         if !self.surface.draft_empty() {
-            text.push_str("\n\n");
-            text.push_str(self.surface.typed());
+            let typed = self.surface.typed().to_owned();
+            let (joined, joined_blocks) =
+                writfold_harness::event::join_prompts(&[(text, blocks), (typed, Vec::new())]);
+            text = joined;
+            blocks = joined_blocks;
         }
         self.refused = (text.len() > crate::editor::MOST).then(|| super::refused::over(text.len()));
-        self.load_prompt(text);
+        super::input::load_prompt_with_blocks(self, text, blocks);
         self.clock.mark(Cause::Input);
     }
 }

@@ -37,6 +37,7 @@ fn turn(engine: &mut Engine, by: &[Option<&str>]) -> (usize, Option<Ended>, bool
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go on".to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

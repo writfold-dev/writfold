@@ -72,6 +72,7 @@ impl Session {
         self.after(Event::Prompt {
             agent: AgentId::MAIN,
             text: text.into(),
+            blocks: Vec::new(),
         })
     }
 

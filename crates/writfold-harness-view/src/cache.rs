@@ -11,6 +11,7 @@ use crate::{
     layout::{self},
     line::{Line, Tone},
     markdown::{self, Resume, Row},
+    place::{self, RowMeta},
     scene::{Block, BlockKind},
 };
 
@@ -27,6 +28,8 @@ struct Kept {
     rev: u32,
     width: usize,
     lines: Vec<Line>,
+    meta: Vec<RowMeta>,
+    expands: Vec<crate::paste_view::PasteExpand>,
     text: Option<Text>,
     /// Where the colours of each row got to, and which colours they were.
     coloured: (usize, Vec<Cursor>),
@@ -107,11 +110,55 @@ impl LineCache {
     /// The rows of the block at `index`, laid out only when its `rev` or
     /// the width changed since they were last asked for.
     pub fn rows(&mut self, index: usize, block: &Block, room: Room) -> &[Line] {
+        self.ensure(index, block, room, false);
+        self.kept
+            .get(index)
+            .and_then(Option::as_ref)
+            .map_or(&[], |kept| kept.lines.as_slice())
+    }
+
+    /// Ensure `index` is laid out and push its [`RowMeta`] directly into `out`
+    /// without allocating a per-block `Vec<RowMeta>` (zero extra allocs on
+    /// 5,000-block width resizes, #1798).
+    pub fn rows_push_meta(
+        &mut self,
+        index: usize,
+        block: &Block,
+        room: Room,
+        out: &mut Vec<RowMeta>,
+    ) -> &[Line] {
+        self.ensure(index, block, room, false);
+        let Some(kept) = self.kept.get(index).and_then(Option::as_ref) else {
+            return &[];
+        };
+        let starts = kept.text.as_ref().map(|t| t.starts.as_slice());
+        place::push_meta_with_starts(
+            index,
+            block,
+            &kept.lines,
+            &|i| starts.and_then(|s| s.get(i).map(|(o, _)| *o)),
+            starts.is_some(),
+            &kept.expands,
+            out,
+        );
+        kept.lines.as_slice()
+    }
+
+    /// Ensure an open block has both `lines` and `meta` cached for indexed lookup.
+    pub fn rows_cached_meta(&mut self, index: usize, block: &Block, room: Room) -> &[Line] {
+        self.ensure(index, block, room, true);
+        self.kept
+            .get(index)
+            .and_then(Option::as_ref)
+            .map_or(&[], |kept| kept.lines.as_slice())
+    }
+
+    fn ensure(&mut self, index: usize, block: &Block, room: Room, cache_meta: bool) {
         if self.kept.len() <= index {
             self.kept.resize_with(index.saturating_add(1), || None);
         }
         let Some(slot) = self.kept.get_mut(index) else {
-            return &[];
+            return;
         };
         let same_width = slot.as_ref().is_some_and(|kept| kept.width == room.width);
         let fresh = same_width && slot.as_ref().is_some_and(|kept| kept.rev == block.rev);
@@ -126,19 +173,23 @@ impl LineCache {
             let bytes = match (grown, slot.as_mut()) {
                 (Some(bytes), Some(kept)) => {
                     kept.rev = block.rev;
+                    kept.meta.clear();
                     bytes
                 }
                 _ => {
-                    let (lines, laid) = if text {
+                    let (lines, expands, laid) = if text {
                         let (lines, laid) = whole(body, !block.open, room);
-                        (lines, Some(laid))
+                        (lines, Vec::new(), Some(laid))
                     } else {
-                        (layout::lines(block, room), None)
+                        let (lines, expands) = layout::lines_with_expands(block, room);
+                        (lines, expands, None)
                     };
                     *slot = Some(Kept {
                         rev: block.rev,
                         width: room.width,
                         lines,
+                        meta: Vec::new(),
+                        expands,
                         text: laid,
                         coloured: (block.colour.version(), Vec::new()),
                     });
@@ -150,11 +201,7 @@ impl LineCache {
                 }
             };
             self.wrapped_bytes = self.wrapped_bytes.saturating_add(bytes);
-            // Coloured here, so that a frame that changes nothing costs
-            // nothing: colours that arrive change the block's `rev`.
             if let Some(kept) = slot.as_mut() {
-                // New colours mark the rows again from where they begin,
-                // else only new rows are marked.
                 let (seen, after) = &mut kept.coloured;
                 if let Some(at) = block.colour.changed_from(*seen) {
                     let above = kept.text.as_ref().map_or(0, |text| {
@@ -168,12 +215,32 @@ impl LineCache {
                     .apply_new(&mut kept.lines, &mut kept.coloured.1);
             }
         }
-        slot.as_ref().map_or(&[], |kept| kept.lines.as_slice())
+        if cache_meta
+            && let Some(kept) = slot.as_mut()
+            && kept.meta.len() != kept.lines.len()
+        {
+            kept.meta.clear();
+            let starts = kept.text.as_ref().map(|t| t.starts.as_slice());
+            place::push_meta_with_starts(
+                index,
+                block,
+                &kept.lines,
+                &|i| starts.and_then(|s| s.get(i).map(|(o, _)| *o)),
+                starts.is_some(),
+                &kept.expands,
+                &mut kept.meta,
+            );
+        }
     }
 
     /// Look up one already-cached row of `block` without cloning (#1800).
     pub fn cached_row(&self, block: usize, row: usize) -> Option<&Line> {
         self.kept.get(block)?.as_ref()?.lines.get(row)
+    }
+
+    /// Look up one already-cached [`RowMeta`] of `block` without cloning (#1798).
+    pub fn cached_meta(&self, block: usize, row: usize) -> Option<&RowMeta> {
+        self.kept.get(block)?.as_ref()?.meta.get(row)
     }
 
     /// Forget a committed block's rows: they are in the scrollback now.

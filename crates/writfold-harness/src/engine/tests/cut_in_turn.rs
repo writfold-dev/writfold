@@ -186,6 +186,7 @@ pub(super) fn run_turn(
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model,

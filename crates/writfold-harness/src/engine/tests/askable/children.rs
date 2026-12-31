@@ -138,6 +138,7 @@ fn two_children_asking_keep_journal_order_on_replay_and_return_in_call_order() {
         Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".into(),
+            blocks: Vec::new(),
         },
     );
     record_pass_waits(&mut engine, &mut events, c0);
@@ -230,6 +231,7 @@ fn session_approval_covers_askable_child_not_plain_child_and_never_enters_grants
     let init = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     settle(&mut engine, init);
     engine.step(Event::Profiles(vec![

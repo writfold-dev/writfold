@@ -29,9 +29,23 @@ impl Engine {
     }
 
     /// The operator sent `text`: it brings what was told for it.
-    pub(super) fn prompted(&mut self, agent: AgentId, text: String, out: &mut Vec<Command>) {
+    pub(super) fn prompted(
+        &mut self,
+        agent: AgentId,
+        text: String,
+        blocks: Vec<crate::event::PasteBlock>,
+        out: &mut Vec<Command>,
+    ) {
         let brings = self.told.take().filter(|one| one.text == text);
-        self.prompt(agent, Waiting { text, brings }, out);
+        self.prompt(
+            agent,
+            Waiting {
+                text,
+                blocks,
+                brings,
+            },
+            out,
+        );
     }
 
     /// A prompt was released to `agent`: its calls wait for the request.

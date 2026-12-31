@@ -20,6 +20,7 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
         journal.applied(&Event::Prompt {
             agent: AgentId(agent),
             text: text.into(),
+            blocks: Vec::new(),
         })?;
     }
     journal.intent(

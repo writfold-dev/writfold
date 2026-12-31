@@ -75,6 +75,7 @@ fn run() -> Writer {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

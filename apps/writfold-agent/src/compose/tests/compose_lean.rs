@@ -168,6 +168,7 @@ fn compose_lean_laws_and_zero_credit_hold_on_real_adapter() -> TestResult {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "inspect".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -301,6 +302,7 @@ fn run_outside_ask_case(approve: bool) -> TestResult {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "read outside".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

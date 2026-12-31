@@ -196,6 +196,7 @@ fn kept_folders_refused_in_other_tree_absent_sitting_or_unkeepable_place() {
     absent.step(Event::Prompt {
         agent: MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     absent.step(Event::Work(WorkAsk::Kept {
         tree: TREE_A.into(),

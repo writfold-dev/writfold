@@ -41,12 +41,12 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         | Command::Usage
         | Command::ShowPlan
         | Command::Diff
+        | Command::Find(_)
         | Command::Mode(_)
         | Command::Kb(_)
         | Command::Skills
         | Command::Load(_)
-        | Command::Agents
-        | Command::Agent(_)
+        | Command::Agents(_)
         | Command::Help
         | Command::Quit
         | Command::Models
@@ -93,6 +93,7 @@ pub(super) fn act(step: super::Step, live: &super::Live, scene: &super::Scene) {
         Step::Submit(text) => Event::Prompt {
             agent: AgentId::MAIN,
             text,
+            blocks: Vec::new(),
         },
         Step::TakeBack => Event::TakeBack,
         Step::Mail(to, text) => Event::OperatorMail {

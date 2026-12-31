@@ -31,7 +31,10 @@ fn shown(command: &writfold_harness::event::Command) -> Option<&View> {
 }
 
 fn prompt(text: &str) -> Vec<writfold_harness::event::Released> {
-    vec![writfold_harness::event::Released::Prompt { text: text.into() }]
+    vec![writfold_harness::event::Released::Prompt {
+        text: text.into(),
+        blocks: Vec::new(),
+    }]
 }
 
 fn used(input: u64, cached: Option<u64>, output: u64) -> Used {
@@ -272,6 +275,7 @@ fn a_session_runs_end_to_end_and_its_journal_replays_without_asking_again() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "check the limit".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut adapter,

@@ -298,10 +298,10 @@ mod tests {
             open: false,
             rev: 0,
             lines: 0,
-            since: None,
-            ran_s: 0,
+            ran: None,
             live: false,
             colour: Default::default(),
+            paste: None,
         }
     }
 

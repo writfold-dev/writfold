@@ -27,7 +27,10 @@ fn short(base: String, limits: Limits) -> OpenAi {
 }
 
 fn prompt(text: &str) -> Vec<Released> {
-    vec![Released::Prompt { text: text.into() }]
+    vec![Released::Prompt {
+        text: text.into(),
+        blocks: Vec::new(),
+    }]
 }
 
 fn result(call: u64, text: &str) -> Released {
@@ -354,6 +357,7 @@ fn a_stream_cut_short_is_an_uncertain_turn_never_a_settled_one() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut adapter,

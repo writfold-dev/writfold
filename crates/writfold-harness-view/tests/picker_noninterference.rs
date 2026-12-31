@@ -68,6 +68,7 @@ fn run_demo_driver(mut on_views: impl FnMut(&[View]) -> Vec<Event>) -> Vec<Relea
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: demo::PROMPT.to_owned(),
+        blocks: Vec::new(),
     });
     loop {
         let mut ports = Ports {
@@ -158,6 +159,7 @@ fn run_direct_engine(on_views: impl FnMut(&[View]) -> Vec<Event>) -> Vec<Command
     run.apply(Event::Prompt {
         agent: AgentId::MAIN,
         text: "spawn two children".into(),
+        blocks: Vec::new(),
     });
     run.pass_pending();
     run.apply(Event::ModelCalls {

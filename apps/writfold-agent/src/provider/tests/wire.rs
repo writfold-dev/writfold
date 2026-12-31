@@ -212,7 +212,13 @@ fn outcome() -> Outcome {
 fn the_conversation_is_built_only_from_releases_and_replies() {
     let agent = AgentId::MAIN;
     let mut history = History::default();
-    history.release(agent, &[Released::Prompt { text: "go".into() }]);
+    history.release(
+        agent,
+        &[Released::Prompt {
+            text: "go".into(),
+            blocks: Vec::new(),
+        }],
+    );
     history.said(
         agent,
         "ok",
@@ -251,6 +257,7 @@ fn the_conversation_is_built_only_from_releases_and_replies() {
         agent,
         &[Released::Prompt {
             text: "again".into(),
+            blocks: Vec::new(),
         }],
     );
     let items = history.items(agent);
@@ -310,6 +317,7 @@ fn children_of_one_profile_send_one_prefix_up_to_their_own_task() {
             .collect();
         released.push(Released::Prompt {
             text: task.to_owned(),
+            blocks: Vec::new(),
         });
         (agent, released)
     };

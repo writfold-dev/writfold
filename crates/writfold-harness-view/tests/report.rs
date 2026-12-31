@@ -25,6 +25,7 @@ fn scene() -> Scene {
             agent: AgentId::MAIN,
             text: text.into(),
             places: Vec::new(),
+            blocks: Vec::new(),
         });
     }
     scene

@@ -61,6 +61,7 @@ pub fn prompt(text: &str) -> Step {
         agent: MAIN,
         text: text.into(),
         places: Vec::new(),
+        blocks: Vec::new(),
     })
 }
 

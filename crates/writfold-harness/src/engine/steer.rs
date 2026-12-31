@@ -30,6 +30,7 @@ pub(super) fn site_of(envelope: &Envelope) -> Site {
 #[derive(Debug)]
 pub(crate) struct Waiting {
     pub text: String,
+    pub blocks: Vec<crate::event::PasteBlock>,
     pub brings: Option<Box<Attach>>,
 }
 
@@ -47,8 +48,8 @@ impl Engine {
     /// Keep a message for the next request.
     pub(super) fn wait(&mut self, message: Waiting, out: &mut Vec<Command>) {
         if self.waiting.len() >= LIMIT {
-            let text = message.text;
-            out.push(Command::Show(View::GivenBack { text }));
+            let Waiting { text, blocks, .. } = message;
+            out.push(Command::Show(View::GivenBack { text, blocks }));
             return;
         }
         self.waiting.push_back(message);
@@ -58,7 +59,8 @@ impl Engine {
 
     fn show_waiting(&self, out: &mut Vec<Command>) {
         let texts = self.waiting.iter().map(|one| one.text.clone()).collect();
-        out.push(Command::Show(View::Waiting { texts }));
+        let blocks = self.waiting.iter().map(|one| one.blocks.clone()).collect();
+        out.push(Command::Show(View::Waiting { texts, blocks }));
     }
 
     /// What waits, for the request being assembled.
@@ -72,6 +74,7 @@ impl Engine {
                 to: AgentId::MAIN,
                 text: message.text,
                 brings: message.brings,
+                blocks: message.blocks,
             })
             .collect()
     }
@@ -81,10 +84,14 @@ impl Engine {
         if self.waiting.is_empty() {
             return;
         }
-        let texts: Vec<String> = self.waiting.drain(..).map(|one| one.text).collect();
+        let items: Vec<(String, Vec<crate::event::PasteBlock>)> = self
+            .waiting
+            .drain(..)
+            .map(|one| (one.text, one.blocks))
+            .collect();
         self.show_waiting(out);
-        let text = texts.join("\n\n");
-        out.push(Command::Show(View::GivenBack { text }));
+        let (text, blocks) = crate::event::join_prompts(&items);
+        out.push(Command::Show(View::GivenBack { text, blocks }));
     }
 
     /// The turn is over and messages wait: the oldest starts the next one,
@@ -107,7 +114,7 @@ impl Engine {
         released: &mut Vec<Released>,
         out: &mut Vec<Command>,
     ) {
-        let (agent, text) = (envelope.to, envelope.text);
+        let (agent, text, blocks) = (envelope.to, envelope.text, envelope.blocks);
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompts.push((text.clone(), true));
         }
@@ -115,8 +122,12 @@ impl Engine {
             agent,
             text: text.clone(),
             places: super::attach::places(&envelope.brings),
+            blocks: blocks.clone(),
         }));
-        released.push(Released::Prompt { text: text.clone() });
+        released.push(Released::Prompt {
+            text: text.clone(),
+            blocks,
+        });
         for row in notes {
             released.push(Released::Note {
                 source: row.source.clone(),
@@ -138,7 +149,7 @@ impl Engine {
             reason,
             ..Verdict::expired(Site::PromptSubmit)
         });
-        let (agent, text) = (slot.envelope.to, slot.envelope.text);
+        let (agent, text, blocks) = (slot.envelope.to, slot.envelope.text, slot.envelope.blocks);
         self.explain(
             agent,
             Site::PromptSubmit,
@@ -146,6 +157,6 @@ impl Engine {
             verdict,
             out,
         );
-        out.push(Command::Show(View::GivenBack { text }));
+        out.push(Command::Show(View::GivenBack { text, blocks }));
     }
 }

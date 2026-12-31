@@ -161,6 +161,8 @@ impl Present {
                 unseen: self.fields.news.unseen,
                 folded: self.fields.news.folded,
                 removed: self.fields.news.removed,
+                secret: self.fields.news.secret,
+                paste_line: self.fields.news.paste_line,
                 owes: scene.owes(AgentId::MAIN).is_some(),
                 uncertain: scene.uncertain(),
                 opened,

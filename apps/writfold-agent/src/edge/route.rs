@@ -139,8 +139,28 @@ impl Reader {
             Key::Paste(text) if !self.paging => {
                 let put = self.draft.paste(&text);
                 let folded = put.ok().and_then(|put| put.folded);
+                let secret = put.is_ok().then(|| {
+                    let normalized = text
+                        .trim_start_matches('\u{FEFF}')
+                        .replace("\r\n", "\n")
+                        .replace('\r', "\n");
+                    crate::recall::secret_line(&normalized)
+                });
+                let secret_line = secret.flatten();
+                let secret_num = folded
+                    .filter(|_| secret_line.is_some())
+                    .and_then(|_| crate::editor::last_paste_number(&self.draft));
+                if let Some(num) = secret_num {
+                    crate::editor::mark_paste_secret(&mut self.draft, num);
+                }
                 let mut out = pasted(put.map(|put| put.unseen), text.len(), self.draft(local));
                 out.extend(folded.map(|size| Input::File(words::Said::Folded(size))));
+                if let Some(line) = secret_line {
+                    out.push(Input::File(words::Said::Secret {
+                        number: secret_num,
+                        line,
+                    }));
+                }
                 out
             }
             Key::Resize(..) => vec![Input::Resize],
@@ -156,4 +176,37 @@ impl Reader {
             _ => Vec::new(),
         }
     }
+}
+
+/// The mail message as sent, resetting the mail draft (#1804).
+pub fn take_mail_sent(reader: &mut Reader) -> Option<String> {
+    let text = reader.mail.sent().0.to_owned();
+    reader.mail = crate::editor::Draft::default();
+    (!text.trim().is_empty()).then_some(text)
+}
+
+/// Restore a prompt with its paste blocks (folded) into the reader's draft (#1466).
+pub fn put_in_with_blocks(
+    reader: &mut Reader,
+    text: &str,
+    blocks: &[writfold_harness::event::PasteBlock],
+    local: &Local,
+) {
+    if blocks.is_empty() {
+        reader.put_in(text, local);
+    } else {
+        crate::editor::bring_back_with_blocks(&mut reader.draft, text, blocks);
+        reader.menu_closed = false;
+    }
+}
+
+/// Open the pager on the reader side, optionally starting in search-typing mode (#1802).
+pub fn open_pager_mode(reader: &mut Reader, searching: bool) {
+    reader.paging = true;
+    reader.paging_search = searching;
+}
+
+/// The reader's current prompt pastes view (for syncing surface after rewind/take-back, #1466).
+pub fn reader_pastes(reader: &Reader) -> crate::editor::Pastes {
+    reader.draft.pastes()
 }

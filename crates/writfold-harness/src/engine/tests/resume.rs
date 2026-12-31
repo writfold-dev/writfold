@@ -44,6 +44,7 @@ fn session() -> Live {
     let opened = live.feed(Event::Prompt {
         agent: MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     live.pass_all(&opened);
     let asked = live.feed(Event::ModelCalls {
@@ -139,6 +140,7 @@ fn turn(live: &mut Live) -> Vec<String> {
     let asked = live.feed(Event::Prompt {
         agent: MAIN,
         text: "again".into(),
+        blocks: Vec::new(),
     });
     let mut out = Vec::new();
     for (agent, site, consult, call) in waits(&asked) {

@@ -27,14 +27,14 @@ impl Model for Cuttable {
         if let Ok(mut notes) = self.1.lock() {
             notes.extend(released.iter().filter_map(|row| match row {
                 Released::Note { source, .. } if agent == AgentId::MAIN => Some(source.clone()),
-                Released::Prompt { text } if agent == AgentId::MAIN => {
+                Released::Prompt { text, .. } if agent == AgentId::MAIN => {
                     Some(format!("prompt:{text}"))
                 }
                 _ => None,
             }));
             notes.push("request".to_owned());
         }
-        let slow = |row: &Released| matches!(row, Released::Prompt { text } if text == SLOW);
+        let slow = |row: &Released| matches!(row, Released::Prompt { text, .. } if text == SLOW);
         if released.last().is_some_and(slow) {
             std::thread::sleep(Duration::from_millis(600));
         }
@@ -172,6 +172,7 @@ impl Sitting {
         let event = Event::Prompt {
             agent: AgentId::MAIN,
             text: text.into(),
+            blocks: Vec::new(),
         };
         self.send(
             Msg::Event(event),

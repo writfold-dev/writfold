@@ -243,6 +243,7 @@ fn decode_event(
         "prompt" => Event::Prompt {
             agent: agent(v, "agent")?,
             text: text(v, "text")?,
+            blocks: super::decode_host::decode_paste_blocks(v)?,
         },
         "attach" => Event::Attach(Box::new(super::released::attach(v)?)),
         "verdict" => Event::Verdict {

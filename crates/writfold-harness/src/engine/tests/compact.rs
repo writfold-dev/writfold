@@ -109,6 +109,7 @@ fn next_request(engine: &mut Engine) -> Vec<Released> {
     let opened = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let prompt = consult_of(&opened, Site::PromptSubmit);
     assert!(prompt.is_some(), "the prompt was not judged");
@@ -207,6 +208,7 @@ fn a_context_is_not_cut_in_the_middle_of_a_turn() {
     let opened = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     assert!(consult_of(&opened, Site::PromptSubmit).is_some());
     let out = engine.step(Event::Compact { asked: None });

@@ -42,20 +42,38 @@ const MARKERS: [&str; 12] = [
 /// Whether `text` looks like it holds a secret: a credential marker, or a
 /// value of 8 characters or more of an environment variable named like one.
 pub fn secret_like(text: &str) -> bool {
-    let lower = text.to_ascii_lowercase();
-    if MARKERS.iter().any(|m| text.contains(m))
-        || lower.contains("api_key")
-        || lower.contains("apikey=")
-    {
-        return true;
+    secret_line(text).is_some()
+}
+
+/// The 1-based line number of the first line in `text` that looks like a
+/// secret (a credential marker, a private key header, or an env-var value of
+/// at least 8 bytes), or `None` when none does (#1468).
+pub fn secret_line(text: &str) -> Option<usize> {
+    let env_secrets: Vec<String> = std::env::vars()
+        .filter_map(|(name, value)| {
+            let upper = name.to_ascii_uppercase();
+            let named = ["KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL"]
+                .iter()
+                .any(|word| upper.contains(word));
+            (named && value.len() >= 8).then_some(value)
+        })
+        .collect();
+    let matches_line = |line: &str| {
+        let lower = line.to_ascii_lowercase();
+        MARKERS.iter().any(|m| line.contains(m))
+            || lower.contains("api_key")
+            || lower.contains("apikey=")
+            || lower.contains("password=")
+            || lower.contains("token=")
+            || lower.contains("secret=")
+            || env_secrets.iter().any(|v| line.contains(v.as_str()))
+    };
+    for (idx, line) in text.split('\n').enumerate() {
+        if matches_line(line) {
+            return Some(idx.saturating_add(1));
+        }
     }
-    std::env::vars().any(|(name, value)| {
-        let name = name.to_ascii_uppercase();
-        let named = ["KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL"]
-            .iter()
-            .any(|word| name.contains(word));
-        named && value.len() >= 8 && text.contains(&value)
-    })
+    matches_line(text).then_some(1)
 }
 
 /// The prompts, and where the operator is in them.

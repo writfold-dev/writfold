@@ -237,6 +237,7 @@ fn session(release: Option<&'static str>, slow: Vec<Answer>, quick: Vec<Answer>)
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut shown = views(initial);
     shown.extend(driver.settle(&mut engine, &mut ports, 1_000));
@@ -365,6 +366,7 @@ fn deferred(stop: bool, after: bool) -> (Arc<Log>, Vec<Event>) {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let (ring, rung) = std::sync::mpsc::channel();
     let mut heard = |_| {

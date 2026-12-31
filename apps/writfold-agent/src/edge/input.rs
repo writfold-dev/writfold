@@ -26,6 +26,20 @@ pub enum Page {
     PrevPrompt,
     /// Jump to next user prompt (`]` / `Alt+Down`, #1908).
     NextPrompt,
+    /// Start search input on the pager's last row (`/`, #1802).
+    SearchStart,
+    /// Type a character into the pager search query (#1802).
+    SearchChar(char),
+    /// Delete one character from the pager search query (#1802).
+    SearchBackspace,
+    /// Keep current match and exit search typing (`Enter`, #1802).
+    SearchEnter,
+    /// Cancel search typing (`Esc`, #1802).
+    SearchCancel,
+    /// Next match (`n`, #1802).
+    NextMatch,
+    /// Previous match (`N`, #1802).
+    PrevMatch,
 }
 
 /// The keys of the rewind list: Esc pressed twice on an empty prompt opens

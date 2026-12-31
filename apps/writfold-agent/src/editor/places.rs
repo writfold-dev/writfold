@@ -11,6 +11,7 @@ impl Draft {
         let (start, end) = self.blocks.widen((start, end));
         self.text.replace_range(start..end, with);
         let edit = (start, end, with.len());
+        self.blocks.mark_edited(edit);
         self.blocks.moved(edit);
         // An unfolded paste is counted again when the edit reached it; no
         // edit reaches into a folded one, which is large and stays as it was.

@@ -302,6 +302,7 @@ fn compacted_and_rewound_scene() -> Scene {
         agent: AgentId::MAIN,
         text: "First task".into(),
         places: Vec::new(),
+        blocks: Vec::new(),
     });
     scene.apply(&View::Text {
         agent: AgentId::MAIN,
@@ -325,6 +326,7 @@ fn compacted_and_rewound_scene() -> Scene {
         agent: AgentId::MAIN,
         text: "Second task to rewind".into(),
         places: Vec::new(),
+        blocks: Vec::new(),
     });
     scene.apply(&View::Text {
         agent: AgentId::MAIN,
@@ -338,6 +340,7 @@ fn compacted_and_rewound_scene() -> Scene {
         agent: AgentId::MAIN,
         text: "Third active task".into(),
         places: Vec::new(),
+        blocks: Vec::new(),
     });
     scene.apply(&View::Text {
         agent: AgentId::MAIN,

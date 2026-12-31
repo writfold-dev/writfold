@@ -265,3 +265,132 @@ const FRAME_60: &str = "\
   ┆ [g file says it]
 ❯ 
 ╰─ » selecting · 4 lines, 134 characters · let go to copy";
+
+fn resize_scene() -> writfold_harness_view::scene::Scene {
+    use writfold_harness::event::View;
+    use writfold_harness::id::AgentId;
+    use writfold_harness_view::scene::Scene;
+
+    let mut scene = Scene::default();
+    scene.apply(&View::AgentAdded {
+        agent: AgentId::MAIN,
+        parent: None,
+        name: "main".into(),
+    });
+    for i in 0..18 {
+        scene.apply(&View::Prompt {
+            agent: AgentId::MAIN,
+            text: format!(
+                "prompt number {i} with several words so wrapping changes at narrow widths"
+            ),
+            places: Vec::new(),
+            blocks: Vec::new(),
+        });
+        scene.apply(&View::Text {
+            agent: AgentId::MAIN,
+            text: format!(
+                "answer number {i}: alpha beta gamma delta epsilon zeta eta theta iota kappa lambda"
+            ),
+        });
+    }
+    scene
+}
+
+/// #1798: Full-screen scroll anchor and active selection survive terminal width
+/// resizes (`120 -> 60 -> 120` and `80 -> 40 -> 100`), copying byte-identical
+/// text before and after; a view following the end stays following.
+#[test]
+fn scroll_anchor_and_selection_survive_width_resizes() -> Result<(), String> {
+    use writfold_harness_view::live::Composer;
+
+    let scene = resize_scene();
+    let mut composer = Composer::default();
+    let mut page = Page::new(14, wide);
+    let theme = Theme::new(crate::theme::Depth::None, false);
+    let render = |page: &mut Page, composer: &mut Composer, width: usize, keep: bool| {
+        let room = Room {
+            width,
+            measure: wide,
+            draw: Draw::Full,
+        };
+        if keep {
+            let saved =
+                page.capture_for_resize(&|i| composer.open_row(i), &|i| composer.open_meta(i));
+            page.forget_keeping_place(saved);
+            *composer = Composer::default();
+        }
+        let (commit, commit_meta, open_len) = composer.prepare_open_with_meta(&scene, room);
+        let frame = Frame {
+            commit,
+            live: lines(&["❯ "]),
+            fixed: 1,
+            cursor: None,
+        };
+        page.paint_indexed_with_meta(
+            frame,
+            commit_meta,
+            open_len,
+            &|i| composer.open_row(i),
+            &|i| composer.open_meta(i),
+            &theme,
+            false,
+        )
+        .1
+    };
+
+    // Start at 120 cols following the end: resize keeps following the end.
+    assert!(!render(&mut page, &mut composer, 120, false));
+    assert!(page.text.follows());
+    assert!(!render(&mut page, &mut composer, 60, true));
+    assert!(page.text.follows());
+    assert!(!render(&mut page, &mut composer, 120, true));
+    assert!(page.text.follows());
+
+    // Scroll up to an earlier block and select text across rows.
+    page.scroll(Move::Up(12));
+    assert!(!page.text.follows());
+    let top_before = page
+        .top_place(&|i| composer.open_meta(i))
+        .ok_or("top place before resize")?;
+    assert!(page.text.press((2, 4), Unit::Cell));
+    page.text.drag((4, 34));
+    let copy_before = page
+        .picked_with_meta(&|i| composer.open_row(i), &|i| composer.open_meta(i))
+        .ok_or("selection before resize")?;
+    assert!(!copy_before.is_empty());
+
+    // Resize 120 -> 60 -> 120 -> 40 -> 100: top anchor does not jump to end
+    // and selection stays on the exact same bytes.
+    for width in [60, 120, 40, 100] {
+        assert!(
+            !render(&mut page, &mut composer, width, true),
+            "dropped at {width}"
+        );
+        assert!(!page.text.follows(), "jumped to end at {width}");
+        let top_now = page
+            .top_place(&|i| composer.open_meta(i))
+            .ok_or_else(|| format!("top place at {width}"))?;
+        assert_eq!(
+            top_now.block, top_before.block,
+            "anchor block shifted at {width}"
+        );
+        let copy_now = page
+            .picked_with_meta(&|i| composer.open_row(i), &|i| composer.open_meta(i))
+            .ok_or_else(|| format!("selection survived at {width}"))?;
+        assert_eq!(copy_now, copy_before, "selected bytes changed at {width}");
+    }
+    Ok(())
+}
+
+/// #1798: Selecting a double-width glyph (`界`) snaps cell borders to whole
+/// glyphs and copies the full character cleanly.
+#[test]
+fn wide_glyph_selection_snaps_to_whole_character() {
+    let mut full = Full::default();
+    full.set(lines(&["a界b"]), Vec::new(), Vec::new(), 4);
+    // 'a' is cell 0, '界' is cells 1..3, 'b' is cell 3.
+    // Dragging starting inside cell 2 (second half of '界') still selects '界'.
+    assert!(full.press((3, 2), Unit::Cell));
+    full.drag((3, 3));
+    assert_eq!(full.text(wide).as_deref(), Some("界b"));
+}

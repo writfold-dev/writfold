@@ -139,7 +139,7 @@ pub(super) fn fold_first_request(
             Released::Note { text, .. } => {
                 parts.notes_bytes = parts.notes_bytes.saturating_add(text.len());
             }
-            Released::Prompt { text } => parts.task_bytes = text.len(),
+            Released::Prompt { text, .. } => parts.task_bytes = text.len(),
             Released::Mail { text, .. } => {
                 parts.mail_bytes = parts.mail_bytes.saturating_add(text.len());
             }

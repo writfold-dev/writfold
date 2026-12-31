@@ -206,7 +206,7 @@ def answered():
     check('auto: the call is counted as uncertain', '1 uncertain call' in session.text(), session.text()[-600:])
     # The first answer on offer is the one chosen when the box opens: no
     # receipt was found, so reconciling is not on offer.
-    check('auto: the box takes the answer', session.shows('enter sends this answer'), session.text()[-1500:])
+    check('auto: the box takes the answer', session.shows('ENTER sends this answer'), session.text()[-1500:])
     session.until(lambda: False, 1)
     os.write(session.fd, b'\r')
     check('auto: the answer is carried out', session.shows('recorded as failed and closed'),
@@ -243,7 +243,7 @@ def settled():
     session.until(lambda: False, 1)
     session.says('/settle')
     check('settle: the attempt has its box', session.shows('abandon the attempt'), session.text()[-1500:])
-    check('settle: the box takes the answer', session.shows('enter sends this answer'), session.text()[-1500:])
+    check('settle: the box takes the answer', session.shows('ENTER sends this answer'), session.text()[-1500:])
     session.until(lambda: False, 1)
     os.write(session.fd, b'\r')
     check('settle: the answer is carried out', session.shows('recorded as failed and closed'),
@@ -282,7 +282,7 @@ def cleared():
     session.says('/settle')
     check('clear: the box names the call and what clearing means',
           session.shows('uncertain call #') and session.shows('nothing is run'), session.text()[-1500:])
-    check('clear: the box takes the answer', session.shows('enter sends this answer'), session.text()[-1500:])
+    check('clear: the box takes the answer', session.shows('ENTER sends this answer'), session.text()[-1500:])
     session.until(lambda: False, 1)
     os.write(session.fd, b'\r')
     check('clear: the answer is carried out', session.shows('cleared; nothing was run'),

@@ -64,6 +64,50 @@ impl Local {
     }
 }
 
+/// Route a key while the pager (or its `/` search bar) holds focus (#1802).
+pub(super) fn paging_key(
+    paging: &mut bool,
+    paging_search: &mut bool,
+    key: &KeyEvent,
+) -> Option<Page> {
+    if *paging_search {
+        return search_bar_key(paging, paging_search, key);
+    }
+    let moved = page(key);
+    if moved == Some(Page::SearchStart) {
+        *paging_search = true;
+    }
+    *paging = moved != Some(Page::Close);
+    moved
+}
+
+fn search_bar_key(paging: &mut bool, paging_search: &mut bool, key: &KeyEvent) -> Option<Page> {
+    if ctrl(key) == Some('o') {
+        *paging = false;
+        *paging_search = false;
+        return Some(Page::Close);
+    }
+    match key.code {
+        KeyCode::Esc => {
+            *paging_search = false;
+            Some(Page::SearchCancel)
+        }
+        KeyCode::Enter => {
+            *paging_search = false;
+            Some(Page::SearchEnter)
+        }
+        KeyCode::Backspace => Some(Page::SearchBackspace),
+        KeyCode::Char(c)
+            if !key
+                .modifiers
+                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+        {
+            Some(Page::SearchChar(c))
+        }
+        _ => None,
+    }
+}
+
 /// The pager's keys, which an opened agent's screen shares.
 pub(super) fn page(key: &KeyEvent) -> Option<Page> {
     if ctrl(key) == Some('o') {
@@ -82,6 +126,9 @@ pub(super) fn page(key: &KeyEvent) -> Option<Page> {
         KeyCode::PageDown | KeyCode::Char(' ') => Some(Page::Forward),
         KeyCode::Home | KeyCode::Char('g') => Some(Page::Top),
         KeyCode::End | KeyCode::Char('G') => Some(Page::Bottom),
+        KeyCode::Char('/') => Some(Page::SearchStart),
+        KeyCode::Char('n') => Some(Page::NextMatch),
+        KeyCode::Char('N') => Some(Page::PrevMatch),
         _ => None,
     }
 }

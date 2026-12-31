@@ -47,6 +47,7 @@ fn prompt(words: &str) -> Event {
     Event::Prompt {
         agent: AgentId::MAIN,
         text: words.into(),
+        blocks: Vec::new(),
     }
 }
 

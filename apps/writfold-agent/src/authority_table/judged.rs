@@ -83,6 +83,7 @@ pub(super) fn started(
     let prompt = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     settle(&mut engine, prompt, &Verdict::pass());
     // A model of the session's provider and one of another.
@@ -132,7 +133,11 @@ fn attached(engine: &mut Engine, read: Wanted) -> Vec<Command> {
         unlooked: Vec::new(),
         places: Vec::new(),
     })));
-    engine.step(Event::Prompt { agent, text })
+    engine.step(Event::Prompt {
+        agent,
+        text,
+        blocks: Vec::new(),
+    })
 }
 
 fn judged(

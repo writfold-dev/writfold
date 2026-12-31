@@ -156,6 +156,7 @@ impl Held {
                 driver.push(Event::Prompt {
                     agent: AgentId::MAIN,
                     text: format!("{PROMPT}{}", stated.shown()),
+                    blocks: Vec::new(),
                 });
             }
             Happened::More(n) => {
@@ -167,6 +168,7 @@ impl Held {
                     driver.push(Event::Prompt {
                         agent: AgentId::MAIN,
                         text: format!("Continue working toward the goal: {}", stated.shown()),
+                        blocks: Vec::new(),
                     });
                 }
             }

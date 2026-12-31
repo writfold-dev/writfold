@@ -58,6 +58,7 @@ fn child_with_no_own_tree_starts_zero_processes_and_zero_extra_requests() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let _ = driver.settle(&mut engine, &mut ports, 500);
     assert!(driver.idle());
@@ -117,6 +118,7 @@ fn child_beside_slow_sibling_sends_next_request_before_sibling_answers() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let _ = driver.settle(&mut engine, &mut ports, 500);
     assert!(driver.idle());
@@ -195,6 +197,7 @@ fn two_readers_beside_a_command() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let _ = driver.settle(&mut engine, &mut ports, 1_000);
     assert!(driver.idle());
@@ -260,6 +263,7 @@ fn zero_wakeups_while_parent_waits_and_nothing_arrives() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let (ring, rung) = std::sync::mpsc::channel();
     let waits = Arc::new(AtomicUsize::new(0));
@@ -328,6 +332,7 @@ fn response_with_nine_calls_produces_nine_results() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let _ = driver.settle(&mut engine, &mut ports, 1_000);
     assert!(driver.idle());

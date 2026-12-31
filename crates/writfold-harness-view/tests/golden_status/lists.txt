@@ -12,13 +12,13 @@ F|▸ /help           the commands and the keys
  :aaaaaaaa          ddddddddddddddddddddddddddddddddddddddddddddd
  |  /diff           the work tree against HEAD
  :aaaaaaa           dddddddddddddddddddddddddd
+ |  /find           search the transcript in the pager: /find TEXT
+ :aaaaaaa           dddddddddddddddddddddddddddddddddddddddddddddd
  |  /kb             ask the KB: /kb find WORDS, /kb runs --open
  :aaaaa             ddddddddddddddddddddddddddddddddddddddddddd
  |  /compact        cut the context now, with a summary
  :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
- |  /approvals      the approvals given, with their digests
- :aaaaaaaaaaaa      ddddddddddddddddddddddddddddddddddddddd
- |  … 18 more · type to filter
+ |  … 19 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -134,13 +134,13 @@ F|▸ /help           the commands and the keys
  :aaaaaaaa          dddddddddddddddddddddddddddddddddddddddddf
  |  /diff           the work tree against HEAD
  :aaaaaaa           dddddddddddddddddddddddddd
+ |  /find           search the transcript in the pager: /find…
+ :aaaaaaa           dddddddddddddddddddddddddddddddddddddddddf
  |  /kb             ask the KB: /kb find WORDS, /kb runs --op…
  :aaaaa             dddddddddddddddddddddddddddddddddddddddddf
  |  /compact        cut the context now, with a summary
  :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
- |  /approvals      the approvals given, with their digests
- :aaaaaaaaaaaa      ddddddddddddddddddddddddddddddddddddddd
- |  … 18 more · type to filter
+ |  … 19 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -256,13 +256,13 @@ F|> /help           the commands and the keys
  :aaaaaaaa          ddddddddddddddddddddddddddddddddddddddddddddd
  |  /diff           the work tree against HEAD
  :aaaaaaa           dddddddddddddddddddddddddd
+ |  /find           search the transcript in the pager: /find TEXT
+ :aaaaaaa           dddddddddddddddddddddddddddddddddddddddddddddd
  |  /kb             ask the KB: /kb find WORDS, /kb runs --open
  :aaaaa             ddddddddddddddddddddddddddddddddddddddddddd
  |  /compact        cut the context now, with a summary
  :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
- |  /approvals      the approvals given, with their digests
- :aaaaaaaaaaaa      ddddddddddddddddddddddddddddddddddddddd
- |  ~ 18 more - type to filter
+ |  ~ 19 more - type to filter
  :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

@@ -21,6 +21,7 @@ fn a_queued_prompt_keeps_what_it_brings_and_a_twin_takes_nothing() -> std::io::R
             places: Vec::new(),
             paths: vec![path.to_owned()],
             unlooked: Vec::new(),
+            blocks: Vec::new(),
         })
     };
     let same = || Input::Submit("same".into());

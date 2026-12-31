@@ -73,6 +73,7 @@ fn play() -> (
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: demo::PROMPT.to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -226,6 +227,7 @@ fn prompted(engine: &mut Engine) -> Option<Consult> {
     asked(&engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     }))
 }
 

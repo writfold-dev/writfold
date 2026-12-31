@@ -15,6 +15,7 @@ impl Sitting {
             Msg::Event(Event::Prompt {
                 agent: AgentId::MAIN,
                 text: text.into(),
+                blocks: Vec::new(),
             }),
         ] {
             (self.live.to.send(msg)).map_err(|gone| format!("the session is gone: {gone}"))?;
@@ -76,6 +77,7 @@ fn a_skill_named_in_a_running_turn_goes_with_its_prompt() -> TestResult {
     let slow = Msg::Event(Event::Prompt {
         agent: AgentId::MAIN,
         text: SLOW.into(),
+        blocks: Vec::new(),
     });
     (sitting.live.to.send(slow)).map_err(|gone| format!("the session is gone: {gone}"))?;
     let until = Instant::now() + Duration::from_secs(60);

@@ -132,6 +132,7 @@ pub(super) fn turned(text: &str) -> io::Result<Table> {
             agent,
             text: text.into(),
             places: Vec::new(),
+            blocks: Vec::new(),
         },
         View::TurnEnded {
             agent,
@@ -202,6 +203,7 @@ fn a_down_as_the_last_child_ends_leaves_the_keys_to_the_prompt() -> io::Result<(
                 agent: AgentId::MAIN,
                 text: "look again".into(),
                 places: Vec::new(),
+                blocks: Vec::new(),
             });
             table.scene.apply(&View::AgentAdded {
                 agent,

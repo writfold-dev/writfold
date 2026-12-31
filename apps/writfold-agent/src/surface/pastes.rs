@@ -1,10 +1,10 @@
 //! A folded paste as it is drawn (#1464): one word in the prompt's row, never
 //! broken over two, on a fill, and in brackets where the terminal has none.
 use crate::editor::{Folded, Pastes};
-use writfold_harness_view::cells::{Measure, cells};
+use writfold_harness_view::cells::Measure;
+use writfold_harness_view::paste_view::{self, WordSpec};
 
-/// The terminal's columns below which the word drops what it counts in.
-const NARROW: usize = 48;
+pub(crate) mod view;
 
 /// The prompt with its folded pastes as words, and where things went.
 #[derive(Debug, PartialEq)]
@@ -27,29 +27,23 @@ pub(super) struct Room {
 }
 
 /// The word of `folded`: the fullest form that fits one row. What gives way,
-/// in order: what is counted in, the count, the name `paste`.
+/// in order: `edited`, what is counted in, the count, the name `paste`.
 fn word(folded: &Folded, room: Room) -> String {
     let block = folded.block;
-    let (count, unit) = block.counted();
-    let number = block.number;
-    let mark = if block.unseen { "! " } else { "" };
-    let dot = if room.fill { "·" } else { "-" };
-    let whole = format!("{mark}paste {number} {dot} {count} {unit}");
-    let short = format!("{mark}paste {number} {dot} {count}");
-    let named = format!("{mark}paste {number}");
-    let least = format!("{mark}{number}");
-    let (open, close) = match (room.fill, folded.on) {
-        (true, _) => (" ", " "),
-        (false, false) => ("[", "]"),
-        (false, true) => (">", "<"),
-    };
-    let fits = |form: &String| {
-        let cells: usize = cells(form, room.measure);
-        cells.saturating_add(2) <= room.inner
-    };
-    let wide = (room.width >= NARROW).then_some(whole);
-    let form = wide.into_iter().chain([short, named]).find(fits);
-    format!("{open}{}{close}", form.unwrap_or(least))
+    paste_view::word(
+        WordSpec {
+            number: block.number,
+            lines: block.lines,
+            characters: block.characters,
+            edited: block.edited,
+            marked: block.marked(),
+            on: folded.on,
+        },
+        room.width,
+        room.inner,
+        room.fill,
+        room.measure,
+    )
 }
 
 /// Put a word in the place of each folded paste of `draft`. A place asked for

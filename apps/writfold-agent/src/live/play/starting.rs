@@ -62,13 +62,26 @@ impl Starting {
     }
 
     /// The waiting prompts as they are sent, each after what it brings.
-    fn queued(&mut self, waiting: Vec<String>) -> Vec<Msg> {
+    fn queued(
+        &mut self,
+        waiting: Vec<(String, Vec<writfold_harness::event::PasteBlock>)>,
+    ) -> Vec<Msg> {
         let mut brings = std::mem::take(&mut self.brings).into_iter();
         let agent = AgentId::MAIN;
         (waiting.into_iter())
-            .flat_map(|text| {
-                let first = before(brings.next().unwrap_or_default());
-                first.chain([Msg::Event(Event::Prompt { agent, text })])
+            .flat_map(|(text, blocks)| {
+                let b = brings.next().unwrap_or_default();
+                let blocks = if blocks.is_empty() {
+                    b.blocks.clone()
+                } else {
+                    blocks
+                };
+                let first = before(b);
+                first.chain([Msg::Event(Event::Prompt {
+                    agent,
+                    text,
+                    blocks,
+                })])
             })
             .collect()
     }
@@ -82,13 +95,16 @@ impl Starting {
     ) -> Option<Step> {
         match step {
             Step::Submit(text) if !self.over => {
-                self.brings.push(present.attaching(&text));
-                scene.waiting.push(text);
+                let bringing = present.attaching(&text);
+                let blocks = bringing.blocks.clone();
+                self.brings.push(bringing);
+                scene.waiting.push((text, blocks));
             }
             Step::TakeBack if !self.over => {
-                let texts = std::mem::take(&mut scene.waiting);
+                let items = std::mem::take(&mut scene.waiting);
                 self.brings.clear();
-                scene.given_back = (!texts.is_empty()).then(|| texts.join("\n\n"));
+                scene.given_back =
+                    (!items.is_empty()).then(|| writfold_harness::event::join_prompts(&items));
             }
             step => return Some(step),
         }
@@ -130,12 +146,29 @@ pub(super) fn send_on(
     (present, live, scene): (&mut Present, &Live, &Scene),
     now_ms: u64,
 ) {
-    if let Step::Submit(text) = &step {
-        for msg in before(present.attaching(text)) {
+    let blocks = if let Step::Submit(text) = &step {
+        let bringing = present.attaching(text);
+        let blocks = bringing.blocks.clone();
+        for msg in before(bringing) {
             tell(live, msg);
         }
+        blocks
+    } else {
+        Vec::new()
+    };
+    let step = present.sending(step, now_ms);
+    if let Step::Submit(text) = step {
+        super::send(
+            live,
+            Event::Prompt {
+                agent: AgentId::MAIN,
+                text,
+                blocks,
+            },
+        );
+        return;
     }
-    act(present.sending(step, now_ms), live, scene);
+    act(step, live, scene);
 }
 
 #[cfg(test)]

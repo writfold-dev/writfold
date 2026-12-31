@@ -74,6 +74,7 @@ fn in_open(run: &Run, call: &Call) -> Allowed {
     let prompt = engine.step(Event::Prompt {
         agent: call.agent,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     passed(&mut engine, prompt);
     engine.step(Event::AllowOpen { keep: false });

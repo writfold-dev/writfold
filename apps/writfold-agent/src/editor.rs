@@ -70,10 +70,12 @@ impl Draft {
         &self.text
     }
     /// What Enter sends, and where it begins in the draft: blank space
-    /// that keys typed around the words is left off, and nothing a paste
-    /// brought.
+    /// (and any leading UTF-8 BOM, #1911) that keys typed around the words
+    /// is left off, and nothing a paste brought.
     pub fn sent(&self) -> (&str, usize) {
-        let words = self.text.trim_start();
+        let words = self
+            .text
+            .trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
         let first = self.text.len().saturating_sub(words.len());
         let pasted = self.pasted.iter();
         let start = pasted
@@ -149,6 +151,8 @@ impl Draft {
                     lines: 0,
                     characters: 0,
                     unseen: false,
+                    edited: false,
+                    secret: false,
                 };
                 block.count(text);
                 spans::folds(block.lines, block.characters).then_some(block)
@@ -180,6 +184,7 @@ impl Draft {
     pub fn pastes(&self) -> Pastes {
         Pastes {
             leads: self.leads_as_prompt(),
+            paste_line: self.blocks.cursor_line(&self.text, self.cursor),
             ..self.blocks.shown(self.cursor)
         }
     }
@@ -208,9 +213,11 @@ impl Draft {
     }
 
     /// Put text no key typed at the cursor, as it came but with every line
-    /// end one line feed: how many of its characters are not drawn as
-    /// themselves. Nothing is put when it is refused.
+    /// end one line feed and any leading UTF-8 BOM stripped (#1911): how many
+    /// of its characters are not drawn as themselves. Nothing is put when it
+    /// is refused.
     pub fn insert(&mut self, input: &str) -> Result<Unseen, Refused> {
+        let input = input.trim_start_matches('\u{FEFF}');
         if input.contains('\0') {
             return Err(Refused::NotText);
         }
@@ -361,6 +368,36 @@ mod keys;
 mod pasted_tests;
 mod places;
 pub mod spans;
+
+/// Export all paste blocks of `draft` (folded or unfolded) shifted by `draft.sent().1` (#1466).
+pub fn draft_blocks(draft: &Draft) -> Vec<writfold_harness::event::PasteBlock> {
+    let (_, cut) = draft.sent();
+    draft.blocks.export(cut)
+}
+
+/// Mark the paste block `number` in `draft` as holding a potential secret (#1468).
+pub fn mark_paste_secret(draft: &mut Draft, number: usize) {
+    draft.blocks.set_secret(number);
+}
+
+/// The most recently allocated paste number in `draft`.
+pub fn last_paste_number(draft: &Draft) -> Option<usize> {
+    (draft.blocks.given > 0).then_some(draft.blocks.given)
+}
+
+/// Restore a prompt and its paste blocks (folded) into `draft` (#1466).
+pub fn bring_back_with_blocks(
+    draft: &mut Draft,
+    text: &str,
+    blocks: &[writfold_harness::event::PasteBlock],
+) {
+    draft.clear();
+    draft.bring_back(text);
+    draft.blocks.restore(&draft.text, blocks);
+    if !blocks.is_empty() {
+        draft.as_prompt();
+    }
+}
 
 #[cfg(test)]
 mod tests {

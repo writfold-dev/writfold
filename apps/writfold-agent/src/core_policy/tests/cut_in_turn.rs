@@ -196,6 +196,7 @@ fn mid_turn_cut_under_open_goal_puts_back_note_and_keeps_until_reached() -> Test
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "run check".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -236,6 +237,7 @@ fn settle_turn(
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: prompt.into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model,

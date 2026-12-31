@@ -57,6 +57,7 @@ fn views(words: &mut Words) -> Vec<View> {
             agent: main,
             text: words.word(),
             places: vec![(0, 1), (2, 5)],
+            blocks: Vec::new(),
         },
         View::Delta {
             agent: main,
@@ -153,6 +154,7 @@ fn said(words: &mut Words) -> Vec<View> {
         },
         View::Waiting {
             texts: vec![words.word()],
+            blocks: Vec::new(),
         },
     ]
 }
@@ -190,7 +192,7 @@ fn no_drawn_row_holds_what_a_terminal_acts_on() {
                 );
             }
         }
-        for text in &scene.waiting {
+        for (text, _) in &scene.waiting {
             assert!(!acted_on(&text.replace('\n', "")), "{text:?}");
         }
     }

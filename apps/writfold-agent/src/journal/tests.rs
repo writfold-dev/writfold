@@ -163,6 +163,7 @@ fn every_kind() -> Vec<Event> {
         Event::Prompt {
             agent,
             text: "go \"now\"".into(),
+            blocks: Vec::new(),
         },
         Event::Verdict {
             agent,

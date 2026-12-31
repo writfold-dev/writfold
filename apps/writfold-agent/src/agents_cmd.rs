@@ -238,6 +238,7 @@ mod tests {
             Event::Prompt {
                 agent: AgentId::MAIN,
                 text: "start".into(),
+                blocks: Vec::new(),
             },
         )?;
         feed_and_pass(

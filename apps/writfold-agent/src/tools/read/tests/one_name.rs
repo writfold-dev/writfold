@@ -124,6 +124,7 @@ fn odd_names_refused_and_second_slug_gets_suffix_even_after_first_ends() -> Resu
         Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".into(),
+            blocks: Vec::new(),
         },
     )?;
 
@@ -197,6 +198,7 @@ fn setup_tree(
         Event::Prompt {
             agent: AgentId::MAIN,
             text: "start".into(),
+            blocks: Vec::new(),
         },
     )?;
     let (_, kids) = step(

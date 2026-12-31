@@ -34,10 +34,10 @@ impl Present {
                 self.close_rewind();
                 let keep = id.parse::<usize>().ok();
                 let chosen = keep.and_then(|at| Some((at, scene.prompts.get(at)?.clone())));
-                let Some((keep, text)) = chosen else {
+                let Some((keep, (text, blocks))) = chosen else {
                     return Step::Continue;
                 };
-                self.load_prompt(text);
+                super::input::load_prompt_with_blocks(self, text, blocks);
                 Step::Rewind(keep)
             }
             Rewind::Close => {
@@ -67,7 +67,7 @@ impl Present {
 /// The prompts as rows; a row's identity is its place in the conversation.
 fn prompts(scene: &Scene) -> Vec<Row> {
     (scene.prompts.iter().enumerate())
-        .map(|(at, text)| Row {
+        .map(|(at, (text, _))| Row {
             id: at.to_string(),
             label: format!("{:>3}", at + 1),
             middle: super::flat(text),
@@ -89,7 +89,10 @@ mod tests {
 
     fn scene(prompts: &[&str]) -> Scene {
         let mut scene = Scene::default();
-        scene.prompts = prompts.iter().map(|p| (*p).to_owned()).collect();
+        scene.prompts = prompts
+            .iter()
+            .map(|p| ((*p).to_owned(), Vec::new()))
+            .collect();
         scene
     }
 

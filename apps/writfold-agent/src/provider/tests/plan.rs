@@ -30,6 +30,7 @@ fn model(tmp: &Tmp, base: String) -> Result<OpenAi, String> {
 fn prompt() -> Vec<Released> {
     vec![Released::Prompt {
         text: "read it".into(),
+        blocks: Vec::new(),
     }]
 }
 

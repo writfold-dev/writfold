@@ -92,6 +92,7 @@ fn core_policy_owed_step_allowed_once_ends_unsettled_and_clears_when_met() -> Te
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "read src".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -119,6 +120,7 @@ fn core_policy_owed_step_allowed_once_ends_unsettled_and_clears_when_met() -> Te
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "read the guide now".into(),
+        blocks: Vec::new(),
     });
     assert_eq!(
         drive_answering(&mut engine, &mut driver, &mut ports, &mut scene),

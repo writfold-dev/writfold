@@ -36,7 +36,10 @@ fn result(n: u64) -> Released {
 }
 
 fn prompt(text: &str) -> Released {
-    Released::Prompt { text: text.into() }
+    Released::Prompt {
+        text: text.into(),
+        blocks: Vec::new(),
+    }
 }
 
 /// One response of `n` calls, answered, with a note between two results.
@@ -266,6 +269,7 @@ fn a_session_compacted_inside_a_group_sends_whole_groups() {
             let ask = |text: &str| Event::Prompt {
                 agent: AgentId::MAIN,
                 text: text.into(),
+                blocks: Vec::new(),
             };
             for event in [ask("read"), Event::Compact { asked: None }, ask("go on")] {
                 driver.push(event);

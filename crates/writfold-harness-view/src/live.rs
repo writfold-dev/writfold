@@ -3,6 +3,7 @@ use crate::cells::Room;
 use crate::{
     cache::LineCache,
     line::{Line, Tone},
+    place::{Part, RowMeta},
     scene::{BlockKind, Scene},
     sticky::Anchors,
 };
@@ -122,7 +123,19 @@ impl Composer {
     /// Returns `(commit, open_row_count)`; callers read visible rows via
     /// [`Composer::open_row`].
     pub fn prepare_open(&mut self, scene: &Scene, room: Room) -> (Vec<Line>, usize) {
+        let (commit, _, open_len) = self.prepare_open_with_meta(scene, room);
+        (commit, open_len)
+    }
+
+    /// [`Composer::prepare_open`] together with per-row [`RowMeta`] for each
+    /// committed row (#1798).
+    pub fn prepare_open_with_meta(
+        &mut self,
+        scene: &Scene,
+        room: Room,
+    ) -> (Vec<Line>, Vec<RowMeta>, usize) {
         let mut commit = Vec::new();
+        let mut commit_meta = Vec::new();
         let mut settled = true;
         let main = scene
             .blocks
@@ -136,57 +149,65 @@ impl Composer {
         let mut open_has_anchor = false;
         for (index, block) in main {
             settled &= !block.open && !block.colour.pending();
-            let laid = self.cache.rows(index, block, room);
-            let len = laid.len();
             if settled {
-                let start = self.committed_rows;
-                let affects = matches!(
-                    block.kind,
-                    BlockKind::Prompt | BlockKind::Report | BlockKind::Notice
-                );
-                if affects || self.open_anchor_dirty {
-                    let anchors = Arc::make_mut(&mut self.anchors);
-                    if self.open_anchor_dirty {
-                        anchors.prompts.truncate(self.committed_prompts);
-                        anchors.spans.truncate(self.committed_prompts);
-                        anchors.latest_cut = self.committed_cut;
-                        self.open_anchor_dirty = false;
-                    }
-                    anchors.record_block(block, start, len);
-                    self.committed_prompts = anchors.prompts.len();
-                    self.committed_cut = anchors.latest_cut;
-                }
-                self.committed_rows = self.committed_rows.saturating_add(len).saturating_add(1);
+                let laid = self
+                    .cache
+                    .rows_push_meta(index, block, room, &mut commit_meta);
+                let len = laid.len();
                 commit.extend_from_slice(laid);
+                let start = self.committed_rows;
+                self.record_committed_anchor(block, start, len);
+                self.committed_rows = self.committed_rows.saturating_add(len).saturating_add(1);
                 commit.push(Line::new(Tone::Plain, ""));
+                commit_meta.push(separator_meta(index, commit_meta.last()));
                 self.cache.forget(index);
                 newly = newly.saturating_add(1);
             } else {
-                open_has_anchor |= matches!(
-                    block.kind,
-                    BlockKind::Prompt | BlockKind::Report | BlockKind::Notice
-                );
+                let laid = self.cache.rows_cached_meta(index, block, room);
+                let len = laid.len();
+                open_has_anchor |= is_anchor_kind(block.kind);
                 self.open.push((index, len));
                 self.open_len = self.open_len.saturating_add(len);
             }
         }
         self.committed = self.committed.saturating_add(newly);
-        if open_has_anchor || self.open_anchor_dirty {
-            let anchors = Arc::make_mut(&mut self.anchors);
+        self.refresh_open_anchors(scene, open_has_anchor);
+        crate::cells::assert_frame(&commit, room, &crate::cells::Declared::default());
+        (commit, commit_meta, self.open_len)
+    }
+
+    fn record_committed_anchor(&mut self, block: &crate::scene::Block, start: usize, len: usize) {
+        if !is_anchor_kind(block.kind) && !self.open_anchor_dirty {
+            return;
+        }
+        let anchors = Arc::make_mut(&mut self.anchors);
+        if self.open_anchor_dirty {
             anchors.prompts.truncate(self.committed_prompts);
             anchors.spans.truncate(self.committed_prompts);
             anchors.latest_cut = self.committed_cut;
-            let mut row = self.committed_rows;
-            for &(index, len) in &self.open {
-                if let Some(block) = scene.blocks.get(index) {
-                    anchors.record_block(block, row, len);
-                }
-                row = row.saturating_add(len);
-            }
-            self.open_anchor_dirty = open_has_anchor;
+            self.open_anchor_dirty = false;
         }
-        crate::cells::assert_frame(&commit, room, &crate::cells::Declared::default());
-        (commit, self.open_len)
+        anchors.record_block(block, start, len);
+        self.committed_prompts = anchors.prompts.len();
+        self.committed_cut = anchors.latest_cut;
+    }
+
+    fn refresh_open_anchors(&mut self, scene: &Scene, open_has_anchor: bool) {
+        if !open_has_anchor && !self.open_anchor_dirty {
+            return;
+        }
+        let anchors = Arc::make_mut(&mut self.anchors);
+        anchors.prompts.truncate(self.committed_prompts);
+        anchors.spans.truncate(self.committed_prompts);
+        anchors.latest_cut = self.committed_cut;
+        let mut row = self.committed_rows;
+        for &(index, len) in &self.open {
+            if let Some(block) = scene.blocks.get(index) {
+                anchors.record_block(block, row, len);
+            }
+            row = row.saturating_add(len);
+        }
+        self.open_anchor_dirty = open_has_anchor;
     }
 
     /// Shared sticky prompt anchors across committed and open main blocks (#1908).
@@ -205,7 +226,46 @@ impl Composer {
         }
         None
     }
+
+    /// Zero-clone indexed lookup into per-row [`RowMeta`] for open blocks (#1798).
+    pub fn open_meta(&self, mut index: usize) -> Option<&RowMeta> {
+        for &(block, len) in &self.open {
+            if index < len {
+                return self.cache.cached_meta(block, index);
+            }
+            index = index.saturating_sub(len);
+        }
+        None
+    }
 }
 
 #[cfg(test)]
 mod tests;
+
+fn is_anchor_kind(kind: BlockKind) -> bool {
+    matches!(
+        kind,
+        BlockKind::Prompt | BlockKind::Report | BlockKind::Notice
+    )
+}
+
+fn separator_meta(block: usize, last: Option<&RowMeta>) -> RowMeta {
+    match last {
+        Some(m) => RowMeta {
+            block: m.block,
+            part: m.part,
+            start: m.start.saturating_add(m.len),
+            len: 0,
+            atomic: false,
+            expands: Vec::new(),
+        },
+        None => RowMeta {
+            block,
+            part: Part::Head,
+            start: 0,
+            len: 0,
+            atomic: false,
+            expands: Vec::new(),
+        },
+    }
+}

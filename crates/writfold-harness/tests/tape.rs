@@ -21,6 +21,7 @@ fn a_childs_manifest_is_the_fold_of_the_journals_released_lines() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

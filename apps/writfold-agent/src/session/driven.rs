@@ -74,6 +74,7 @@ pub(super) fn one_prompt(
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: prompt,
+        blocks: Vec::new(),
     });
     let (ended, rest) = drive_loop(
         at,

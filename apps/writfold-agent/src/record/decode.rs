@@ -49,6 +49,7 @@ pub(super) fn to_view(rv: &RecView) -> Option<View> {
             agent: AgentId(*agent),
             text: text.clone(),
             places: places.clone(),
+            blocks: Vec::new(),
         },
         RecView::Text { agent, text } => View::Text {
             agent: AgentId(*agent),
@@ -142,6 +143,7 @@ fn to_view_meta(rv: &RecView) -> Option<View> {
         },
         RecView::Waiting { texts } => View::Waiting {
             texts: texts.clone(),
+            blocks: Vec::new(),
         },
         other => return to_view_usage(other),
     })

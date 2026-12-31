@@ -174,6 +174,7 @@ fn child_may_ask(extra: &str, named: &str, tag: &str) -> Result<Vec<&'static str
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

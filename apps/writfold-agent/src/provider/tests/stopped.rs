@@ -104,6 +104,7 @@ fn prompt(text: &str) -> Event {
     Event::Prompt {
         agent: MAIN,
         text: text.into(),
+        blocks: Vec::new(),
     }
 }
 

@@ -251,7 +251,15 @@ impl Engine {
         self.tell_parent(call, child, &given);
         self.start_rows(child, profile.map(|p| p.rows).unwrap_or_default(), out);
         let text = options.task;
-        self.prompt(child, super::steer::Waiting { text, brings: None }, out);
+        self.prompt(
+            child,
+            super::steer::Waiting {
+                text,
+                blocks: Vec::new(),
+                brings: None,
+            },
+            out,
+        );
         if bg {
             let addr = self
                 .agents

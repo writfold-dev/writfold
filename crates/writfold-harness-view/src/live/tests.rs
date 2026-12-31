@@ -27,6 +27,7 @@ fn demo_views() -> Vec<Vec<View>> {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: demo::PROMPT.to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

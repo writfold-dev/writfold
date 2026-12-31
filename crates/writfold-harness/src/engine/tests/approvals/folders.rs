@@ -123,6 +123,7 @@ fn fresh(mut engine: Engine) -> Engine {
     let prompt = engine.step(Event::Prompt {
         agent: MAIN,
         text: "go on".into(),
+        blocks: Vec::new(),
     });
     for (agent, site, consult, call) in waits(&prompt) {
         engine.step(Event::Verdict {

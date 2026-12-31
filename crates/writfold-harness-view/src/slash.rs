@@ -45,10 +45,10 @@ pub enum Command {
     Skills,
     /// Load this one for the main agent.
     Load(String),
-    /// The list of declared agent profiles.
-    Agents,
-    /// A profile picked there: only the model spawns.
-    Agent(String),
+    /// The list of declared agent profiles, or a picked profile (#851).
+    Agents(Option<String>),
+    /// Search the transcript in the pager (#1802).
+    Find(String),
     /// Show the approvals given, each with its digest.
     Approvals,
     /// Revoke one session approval.
@@ -88,7 +88,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 23] = [
+const COMMANDS: [(&str, &str); 24] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     (
@@ -97,6 +97,7 @@ const COMMANDS: [(&str, &str); 23] = [
     ),
     ("/usage", "what the session used, on a screen of its own"),
     ("/diff", "the work tree against HEAD"),
+    ("/find", "search the transcript in the pager: /find TEXT"),
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
     ("/compact", "cut the context now, with a summary"),
     ("/approvals", "the approvals given, with their digests"),
@@ -131,10 +132,15 @@ pub fn names() -> impl Iterator<Item = &'static str> {
     COMMANDS.into_iter().map(|(name, _)| name)
 }
 
+/// Strip leading whitespace and UTF-8 BOM (`\u{FEFF}`, #1911).
+pub(crate) fn trim_bom(text: &str) -> &str {
+    text.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}')
+}
+
 /// Whether `text` begins as a command does: `/` and lowercase letters or
 /// `-`, up to the first space. `/home/u/x.rs fails` does not.
 pub fn commandlike(text: &str) -> bool {
-    let first = text.split_whitespace().next().unwrap_or_default();
+    let first = trim_bom(text).split_whitespace().next().unwrap_or_default();
     first.strip_prefix('/').is_some_and(|word| {
         word.chars()
             .all(|letter| letter.is_ascii_lowercase() || letter == '-')
@@ -184,7 +190,7 @@ fn effort_of(words: &[&str]) -> Option<Command> {
 
 /// Read a submitted line.
 pub fn parse(line: &str) -> Result<Command, Refused> {
-    let line = line.trim();
+    let line = trim_bom(line).trim_end();
     if !commandlike(line) {
         return Err(Refused::NotACommand);
     }
@@ -217,6 +223,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
             effort_of(words).ok_or_else(|| Refused::Unknown(line.to_owned()))
         }
         ["/diff"] => Ok(Command::Diff),
+        ["/find", ..] => Ok(Command::Find(rest(line, "/find"))),
         ["/mode"] => Ok(Command::Mode(None)),
         ["/mode", name] => crate::scene::mode::named(name)
             .map(|mode| Command::Mode(Some(mode)))
@@ -226,8 +233,8 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/compact", ..] => Ok(Command::Compact(rest(line, "/compact"))),
         ["/skills"] => Ok(Command::Skills),
         ["/skills", id] => Ok(Command::Load((*id).to_owned())),
-        ["/agents"] => Ok(Command::Agents),
-        ["/agents", id] => Ok(Command::Agent((*id).to_owned())),
+        ["/agents"] => Ok(Command::Agents(None)),
+        ["/agents", id] => Ok(Command::Agents(Some((*id).to_owned()))),
         ["/resume" | "/sessions"] => Ok(Command::Sessions),
         ["/resume", id] => Ok(Command::Resume((*id).to_owned())),
         ["/reports"] => Ok(Command::Reports),
@@ -284,7 +291,8 @@ impl Menu {
     /// Whether the list shows for this text: one line that begins as a
     /// command does.
     pub fn shows(&self, typed: &str) -> bool {
-        !self.closed && typed.starts_with('/') && !typed.contains('\n') && commandlike(typed)
+        let trimmed = trim_bom(typed);
+        !self.closed && trimmed.starts_with('/') && !trimmed.contains('\n') && commandlike(trimmed)
     }
 
     /// The text changed: the list opens again, from the top.
@@ -394,7 +402,7 @@ fn skill_row(run: &str) -> bool {
 }
 
 fn rest(line: &str, command: &str) -> String {
-    let rest = line.trim_start().strip_prefix(command);
+    let rest = trim_bom(line).strip_prefix(command);
     rest.unwrap_or_default().trim().to_owned()
 }
 

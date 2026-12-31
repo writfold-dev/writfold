@@ -190,7 +190,7 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
             _ => continue,
         };
         match event {
-            Event::Prompt { agent, text } if *agent == AgentId::MAIN => {
+            Event::Prompt { agent, text, .. } if *agent == AgentId::MAIN => {
                 prompts = prompts.saturating_add(1);
                 first.get_or_insert(text);
                 ended = None;

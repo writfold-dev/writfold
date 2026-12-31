@@ -365,7 +365,7 @@ impl Present {
                     Outcome::Submit(line) => self.run_line(line, scene),
                     _ => Step::Continue,
                 };
-                self.answered_here(step, screen, size)
+                self.answered_here(step, screen, scene, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
@@ -379,10 +379,7 @@ impl Present {
             }
             Outcome::Screen(key) if self.plan.is_some() => self.plan_key(key, screen, scene, size),
             Outcome::Screen(key) => self.modes_key(key, screen, scene),
-            Outcome::Page(Page::Open) => {
-                self.pager = Some(self.open_pager(scene, size));
-                self.out_overlay(screen, true).map(|()| Step::Continue)
-            }
+            Outcome::Page(Page::Open) => open_pager_anchored(self, screen, scene, size),
             Outcome::Page(Page::Close) => {
                 self.pager = None;
                 self.showing = Showing::Transcript;
@@ -418,6 +415,7 @@ fn clear_mail_news(present: &mut Present) {
     present.refused = None;
     (present.fields.news.unseen, present.fields.news.folded) = Default::default();
     present.fields.news.removed = None;
+    present.fields.news.secret = None;
 }
 
 /// A prompt on one row of a list, with what a terminal would act on named.
@@ -464,6 +462,26 @@ mod tests {
 }
 #[cfg(test)]
 mod counts_tests;
+
+fn open_pager_anchored<W: Write>(
+    present: &mut Present,
+    screen: &mut Inline<W>,
+    scene: &Scene,
+    size: Size,
+) -> io::Result<Step> {
+    let top_place = screen
+        .full
+        .as_ref()
+        .and_then(|f| f.top_place(&|i| present.composer.open_meta(i)));
+    let mut pager = present.open_pager(scene, size);
+    if present.showing == Showing::Transcript
+        && let Some(place) = top_place
+    {
+        pager = Pager::open_at(place);
+    }
+    present.pager = Some(pager);
+    present.out_overlay(screen, true).map(|()| Step::Continue)
+}
 #[cfg(test)]
 mod facts_tests;
 #[cfg(test)]

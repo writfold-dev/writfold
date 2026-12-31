@@ -1,7 +1,7 @@
 //! Presentation views emitted by the engine (`View`).
 use super::{
-    Answer, Closure, Compacted, Count, Granted, ModeShown, ModelChoice, ModesShown, Sender, Spent,
-    Stated, TaskView, Tree,
+    Answer, Closure, Compacted, Count, Granted, ModeShown, ModelChoice, ModesShown, PasteBlock,
+    Sender, Spent, Stated, TaskView, Tree,
 };
 use crate::{
     id::{AgentId, CallId, RequestId},
@@ -21,10 +21,12 @@ pub enum View {
     /// oldest first: all of it, each time it changes (#872).
     Waiting {
         texts: Vec<String>,
+        blocks: Vec<Vec<PasteBlock>>,
     },
     /// Words that were not sent: they go back to the editor.
     GivenBack {
         text: String,
+        blocks: Vec<PasteBlock>,
     },
     /// Mail was queued for `to`; it waits for that agent's next request.
     MailQueued {
@@ -77,6 +79,8 @@ pub enum View {
         text: String,
         /// Where it names a picked path (#1050).
         places: Vec<(usize, usize)>,
+        /// Folded-on-arrival pasted blocks inside `text` (#1466).
+        blocks: Vec<PasteBlock>,
     },
     Text {
         agent: AgentId,

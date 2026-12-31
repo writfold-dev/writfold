@@ -333,9 +333,15 @@ box, the pager, or a screen (`/usage`). The table is in the RFC's "Keys". The ha
   waits; `↑↓ move` in a list and `↑↓ scroll` in a text. A box names its own keys on its last row; the
   status line then names only `^O whole request`. The rows of every state are drawn in
   [statusline.md](statusline.md#keys).
-- `↑ ↓ j k` move; `Enter` opens or confirms; `Ctrl+O` is the pager; `Ctrl+C` clears the draft and
-  on an empty one, twice, leaves. `Alt+↑↓` (and `[` / `]` in the `Ctrl+O` output pager) jump to the
-  previous or next user prompt, landing unpinned.
+- `↑ ↓ j k` move; `Enter` opens or confirms; `Ctrl+O` is the pager (on a folded paste it opens that
+  paste alone); `Ctrl+C` clears the draft and on an empty one, twice, leaves. `Alt+↑↓` (and `[` /
+  `]` in the `Ctrl+O` output pager) jump to the previous or next user prompt, landing unpinned. In
+  the pager, `/` searches smart-case across wrapped rows (`Enter` keeps the match, `n` / `N` move
+  to the next or previous match, `Esc` cancels typing without moving); `/find TEXT` opens the pager
+  at the first match from the prompt. On a folded paste, `Tab` unfolds it in place and folds it
+  back.
+- Resizing the terminal width re-wraps the transcript while keeping the scrolled top anchor and any
+  active selection on the same block and logical offset (`Place`).
 - Destructive actions take two keys and fix their target first: `x` then `y` stops the agent that
   was focused at `x`, by identity, not by row.
 - Moving, opening and closing never produce an engine event: they change what the operator sees

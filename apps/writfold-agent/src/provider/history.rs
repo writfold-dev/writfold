@@ -63,11 +63,12 @@ impl History {
         let before = one.items.len();
         for row in released {
             match row {
-                Released::Prompt { text } => {
+                Released::Prompt { text, blocks } => {
                     // A turn cut short leaves its call unanswered, which
                     // the provider refuses. The call may have run.
                     one.close(INTERRUPTED);
-                    one.items.push(Item::Prompt(text.clone()));
+                    let framed = writfold_harness::event::format_prompt(text, blocks);
+                    one.items.push(Item::Prompt(framed));
                 }
                 Released::Result { call, outcome } => {
                     let text = format!("{}\n{}", outcome.text.trim_end(), outcome.trailer());

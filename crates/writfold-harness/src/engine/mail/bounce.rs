@@ -43,6 +43,7 @@ pub(crate) fn queue_with(
     };
     let envelope = Envelope {
         brings: None,
+        blocks: Vec::new(),
         seq: engine.applied(),
         from,
         id,
@@ -221,6 +222,7 @@ impl Engine {
                 let at = at.min(self.waiting.len());
                 let message = Waiting {
                     text: slot.envelope.text,
+                    blocks: slot.envelope.blocks,
                     brings: slot.envelope.brings,
                 };
                 self.waiting.insert(at, message);

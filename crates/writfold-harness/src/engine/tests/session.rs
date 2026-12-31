@@ -71,6 +71,7 @@ fn the_session_start_site_is_asked_before_any_prompt_and_injects_before_the_requ
     let opened = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let (prompt, _) = must(
         consult_of(&opened, Site::PromptSubmit),

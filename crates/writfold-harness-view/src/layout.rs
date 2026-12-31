@@ -1,7 +1,8 @@
 //! Laying a block out into rows of a given width.
 use crate::cells::{Look, Room, cells, rows};
 use crate::{
-    line::{Fill, Line, Tone},
+    line::{Fill, Join, Line, Tone},
+    paste_view::{self, PasteExpand},
     result,
     scene::{Block, BlockKind, RUNS_LONG},
     working::lasted,
@@ -78,11 +79,11 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
     let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
         let note = format!("… {hidden} earlier lines");
-        out.push(Line::parts(&[(Tone::Faint, "  │ "), (Tone::Dim, &note)]));
+        out.push(Line::parts(&[(Tone::Faint, "  │ "), (Tone::Dim, &note)]).laid(4, Join::Added));
     }
     let edit = block.head.starts_with("Edit(");
     let spawn = !block.open && !trailer && block.head.starts_with("Spawn(");
-    let ran = block.since.map(|_| block.ran_s.saturating_mul(1_000));
+    let ran = block.ran.map(|(_, s)| s.saturating_mul(1_000));
     for (at, row) in shown.iter().enumerate() {
         let last = at.saturating_add(1) == shown.len();
         if let Some(cost) = (spawn && last).then(|| result::child(row, ran)).flatten() {
@@ -97,12 +98,12 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         rows(out, Look::new(gutter, "    ", Tone::Faint, tone), row, room);
     }
     // Slow and stuck look different when the time moves (#871).
-    if block.open && block.ran_s >= RUNS_LONG {
-        let time = format!(
-            "running \u{b7} {}",
-            lasted(block.ran_s.saturating_mul(1_000))
-        );
-        let row = Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &time)]);
+    if block.open
+        && let Some((_, ran_s)) = block.ran
+        && ran_s >= RUNS_LONG
+    {
+        let time = format!("running \u{b7} {}", lasted(ran_s.saturating_mul(1_000)));
+        let row = Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &time)]).laid(4, Join::Added);
         out.push(crate::cells::fit_line(row, room));
     }
     result::closing(block, room, trailer, out);
@@ -159,6 +160,11 @@ fn form((shown_rows, trailer): (usize, bool)) -> fold::Form {
 /// Lay one block out. The result depends only on the block and the room,
 /// so it can be kept while the block's `rev` and the width hold.
 pub fn lines(block: &Block, room: Room) -> Vec<Line> {
+    laid(block, room, (OUTPUT_ROWS, false)).0
+}
+
+/// [`lines`] together with any prompt paste-word copy expansions (#1467).
+pub fn lines_with_expands(block: &Block, room: Room) -> (Vec<Line>, Vec<PasteExpand>) {
     laid(block, room, (OUTPUT_ROWS, false))
 }
 
@@ -166,26 +172,49 @@ pub fn lines(block: &Block, room: Room) -> Vec<Line> {
 /// live region folds is never lost, only shown here, and each receipt
 /// line is followed by the trailer the model was given.
 pub fn expanded(block: &Block, room: Room) -> Vec<Line> {
+    laid(block, room, (usize::MAX, true)).0
+}
+
+/// [`expanded`] together with any prompt paste-word copy expansions (#1467).
+pub fn expanded_with_expands(block: &Block, room: Room) -> (Vec<Line>, Vec<PasteExpand>) {
     laid(block, room, (usize::MAX, true))
 }
 
 /// All of a call's output and its receipt line, with no trailer: an
 /// opened agent's transcript.
 pub fn receipted(block: &Block, room: Room) -> Vec<Line> {
+    laid(block, room, (usize::MAX, false)).0
+}
+
+/// [`receipted`] together with any prompt paste-word copy expansions (#1467).
+pub fn receipted_with_expands(block: &Block, room: Room) -> (Vec<Line>, Vec<PasteExpand>) {
     laid(block, room, (usize::MAX, false))
 }
 
 /// `shown`: how many output rows of a call, and whether its trailer shows.
-fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
+fn laid(block: &Block, room: Room, shown: (usize, bool)) -> (Vec<Line>, Vec<PasteExpand>) {
     let (shown_rows, trailer) = shown;
     let mut out = Vec::new();
+    let mut expands = Vec::new();
     match block.kind {
         BlockKind::Prompt => {
-            let mut look = Look::new("❯ ", "  ", Tone::Dim, Tone::Strong);
-            look.fill = Fill::Band;
-            rows(&mut out, look, &block.head, room);
-            places::tone_tokens(&mut out, &block.head, &block.places);
-            places::tone(&mut out, &block.head, &block.named, Tone::Warn);
+            if let Some(paste) = &block.paste {
+                let (rows, got) = paste_view::sent_prompt_rows(
+                    &paste.raw,
+                    &block.places,
+                    &paste.blocks,
+                    room,
+                    trailer,
+                );
+                out.extend(rows);
+                expands.extend(got);
+            } else {
+                let mut look = Look::new("❯ ", "  ", Tone::Dim, Tone::Strong);
+                look.fill = Fill::Band;
+                rows(&mut out, look, &block.head, room);
+                places::tone_tokens(&mut out, &block.head, &block.places);
+                places::tone(&mut out, &block.head, &block.named, Tone::Warn);
+            }
         }
         BlockKind::Text => {
             let body = block.body.trim_end();
@@ -238,7 +267,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
         BlockKind::Chosen => head::chosen(&mut out, &block.head, room),
         BlockKind::Report => crate::report::lines(&mut out, block, room),
     }
-    out
+    (out, expands)
 }
 
 mod head;

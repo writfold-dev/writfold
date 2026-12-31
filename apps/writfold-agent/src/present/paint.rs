@@ -33,15 +33,7 @@ impl Present {
             return Ok(Some(bytes));
         }
         let room = self.room(size);
-        let roster = Self::roster(scene);
-        let taken = self.working(scene, now_ms, room).len().saturating_add(
-            agent_rows::rows_with(scene, room, None, size.height)
-                .0
-                .len(),
-        );
-        let rows = self.menu_rows(scene, room, (size.height, taken));
-        let listed = rows.len();
-        self.surface.set_menu(rows);
+        let (roster, listed) = prepare_prompt_menu(self, scene, now_ms, room, size.height);
         self.local.rows = !roster.is_empty();
         self.settle_lists(&roster, screen)?;
         if self.pager.is_some() {
@@ -116,7 +108,7 @@ impl Present {
         let (height, chrome) = heights;
         let (bar, agents) = rows;
         if screen.full.is_some() {
-            let (commit, open_len) = self.composer.prepare_open(scene, room);
+            let (commit, commit_meta, open_len) = self.composer.prepare_open_with_meta(scene, room);
             if let Some(full) = screen.full.as_mut() {
                 full.set_anchors(self.composer.anchors(), room);
             }
@@ -127,9 +119,19 @@ impl Present {
             self.ask.top = 0;
             let full_frame = self.surface.frame(frame, room, bar, agents, to);
             let composer = &self.composer;
-            return self.out_full_frame(screen, frame_n, full_frame, open_len, &|i| {
-                composer.open_row(i)
-            });
+            let (bytes, dropped) = self.out_full_frame(
+                screen,
+                frame_n,
+                full_frame,
+                commit_meta,
+                open_len,
+                &|i| composer.open_row(i),
+                &|i| composer.open_meta(i),
+            )?;
+            if dropped {
+                self.note = Some("selection dropped: the text changed".to_owned());
+            }
+            return Ok(bytes);
         }
         let live_rows = LIVE_ROWS.min(height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, live_rows);
@@ -198,4 +200,24 @@ impl Present {
             None => Self::root(scene),
         }
     }
+}
+
+fn prepare_prompt_menu(
+    present: &mut Present,
+    scene: &Scene,
+    now_ms: u64,
+    room: Room,
+    height: usize,
+) -> (Vec<writfold_harness_view::picker::Item>, usize) {
+    present.surface.set_height(height);
+    present.fields.news.paste_line = present.surface.paste_line();
+    let roster = Present::roster(scene);
+    let taken = present
+        .working(scene, now_ms, room)
+        .len()
+        .saturating_add(agent_rows::rows_with(scene, room, None, height).0.len());
+    let rows = present.menu_rows(scene, room, (height, taken));
+    let listed = rows.len();
+    present.surface.set_menu(rows);
+    (roster, listed)
 }

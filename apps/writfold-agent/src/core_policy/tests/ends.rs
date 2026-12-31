@@ -94,6 +94,7 @@ fn an_interrupted_turn_ends_the_session_with_an_interrupted_draft() -> TestResul
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     driver.push(Event::Interrupt {
         agent: AgentId::MAIN,
@@ -123,6 +124,7 @@ fn an_interrupt_before_any_stop_or_cut_still_leaves_the_draft() -> TestResult {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     driver.push(Event::Interrupt {
         agent: AgentId::MAIN,

@@ -227,7 +227,9 @@ fn row(
     local: &mut LocalNumbers,
 ) {
     match line {
-        Line::Applied(Event::Prompt { agent: who, text }) if *who == agent => {
+        Line::Applied(Event::Prompt {
+            agent: who, text, ..
+        }) if *who == agent => {
             rows(out, "prompt: ", text);
         }
         Line::Applied(Event::ModelCall {

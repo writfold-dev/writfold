@@ -92,6 +92,7 @@ fn session() -> io::Result<Table> {
             agent: MAIN,
             text: "look".into(),
             places: Vec::new(),
+            blocks: Vec::new(),
         },
         View::AgentAdded {
             agent: CHILD,

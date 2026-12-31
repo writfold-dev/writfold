@@ -28,7 +28,10 @@ fn input(model: &OpenAi, agent: AgentId) -> Result<Vec<Value>, String> {
 }
 
 fn prompt(text: String) -> Released {
-    Released::Prompt { text }
+    Released::Prompt {
+        text,
+        blocks: Vec::new(),
+    }
 }
 
 #[test]
@@ -107,6 +110,7 @@ fn decisions(brief: Option<&str>, tape: &[&str]) -> Result<Vec<String>, String> 
         driver.push(Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".into(),
+            blocks: Vec::new(),
         });
         let mut ports = Ports {
             model: &mut model,

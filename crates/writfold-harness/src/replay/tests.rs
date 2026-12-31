@@ -17,6 +17,7 @@ fn journaled(journal: &mut MemoryJournal, fuel: usize) -> (Engine, Vec<View>) {
     driver.push(Event::Prompt {
         agent: crate::id::AgentId::MAIN,
         text: demo::PROMPT.to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -160,6 +161,7 @@ fn batched(journal: &mut MemoryJournal) -> (Engine, Vec<View>) {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "read both".to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

@@ -93,6 +93,7 @@ fn failing_and_mutating_kb_scripts_change_nothing_and_report_line() -> TestResul
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "try write kb".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -157,6 +158,7 @@ fn look_limit_stop_and_oversized_read_refusal_change_nothing() -> TestResult {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "bounds".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

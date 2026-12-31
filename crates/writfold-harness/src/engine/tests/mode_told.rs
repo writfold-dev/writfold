@@ -49,6 +49,7 @@ fn noted(switches: &[Mode]) -> Vec<(u64, String)> {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

@@ -115,7 +115,7 @@ fn skill_rows(declared: &Declared, loaded: &BTreeSet<String>, letters: &str) -> 
 /// sessions, after `/skills ` and `/agents ` what is declared. A row's
 /// identity is the line it runs.
 pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
-    let typed = typed.trim_start();
+    let typed = super::trim_bom(typed);
     let listed = effort::rows(known.models, typed);
     if let Some(found) = listed
         .or_else(|| models::rows(known.models, typed))

@@ -6,6 +6,7 @@ use std::ops::Range;
 use writfold_harness_view::cells::{Measure, cells};
 use writfold_harness_view::{
     line::{Join, Line},
+    place::{self, Place, RowMeta},
     tab,
 };
 
@@ -49,8 +50,36 @@ impl Selection {
         (self.from.min(self.to), self.from.max(self.to))
     }
 
+    /// The unit of this selection (`Cell`, `Word`, `Line`).
+    pub fn unit(&self) -> Unit {
+        self.unit
+    }
+
+    /// The ordered `(start, end)` spots of this selection.
+    pub fn span(&self) -> (Spot, Spot) {
+        self.ends()
+    }
+
+    /// Rebuild a selection from explicit `(from, to, unit)` spots (after resize, #1798).
+    pub fn from_spots(from: Spot, to: Spot, unit: Unit) -> Self {
+        Selection { from, to, unit }
+    }
+
     /// The cells of row `index` that are selected: none of the layout's own.
+    #[cfg(test)]
     pub fn cells(&self, index: usize, line: &Line, measure: Measure) -> Option<Range<usize>> {
+        self.cells_with_meta(index, line, None, measure)
+    }
+
+    /// [`Selection::cells`] aware of paste-word boundaries (double-click selects
+    /// the whole paste word, #1467) and whole-glyph snapping (#1798).
+    pub fn cells_with_meta(
+        &self,
+        index: usize,
+        line: &Line,
+        meta: Option<&RowMeta>,
+        measure: Measure,
+    ) -> Option<Range<usize>> {
         // A press that did not move selects nothing.
         if self.unit == Unit::Cell && self.from == self.to {
             return None;
@@ -72,23 +101,36 @@ impl Selection {
         }
         if self.unit == Unit::Word {
             if index == first.row {
-                from = word(text, first.cell, measure).start;
+                from = word_or_paste(text, first.cell, meta, measure).start;
             }
             if index == last.row {
-                to = word(text, last.cell, measure).end;
+                to = word_or_paste(text, last.cell, meta, measure).end;
             }
         }
         let chrome = text.get(..line.chrome).unwrap_or(text);
         let from = from.max(cells(chrome, measure));
         let to = to.min(width);
+        let (from, to) = snap_glyph_borders(text, from, to, measure);
         (from < to).then_some(from..to)
     }
 
     /// The selected text, `row` giving each row: the layout's line ends are
     /// undone and its chrome left out. `None` when nothing is selected.
+    #[cfg(test)]
     pub fn text<'a>(
         &self,
         row: impl Fn(usize) -> Option<&'a Line>,
+        measure: Measure,
+    ) -> Option<String> {
+        self.text_with_meta(row, |_| None, measure)
+    }
+
+    /// [`Selection::text`] expanding any selected paste words back to their
+    /// exact raw paste bytes (#1467).
+    pub fn text_with_meta<'a>(
+        &self,
+        row: impl Fn(usize) -> Option<&'a Line>,
+        meta: impl Fn(usize) -> Option<&'a RowMeta>,
         measure: Measure,
     ) -> Option<String> {
         let (first, last) = self.ends();
@@ -97,13 +139,23 @@ impl Selection {
             let Some(line) = row(index).filter(|line| line.joins != Join::Added) else {
                 continue;
             };
-            let cells = self.cells(index, line, measure);
+            let row_meta = meta(index);
+            let cells_range = self.cells_with_meta(index, line, row_meta, measure);
             // An end that reaches only a gutter takes no line of its own.
-            let drawn = line.chrome > 0 && cells.is_none();
+            let drawn = line.chrome > 0 && cells_range.is_none();
             if drawn && (index == first.row || index == last.row) {
                 continue;
             }
-            let part = cells.map_or_else(String::new, |cells| slice(&line.text, &cells, measure));
+            let part = match cells_range {
+                None => String::new(),
+                Some(ref range) => {
+                    if let Some(m) = row_meta.filter(|m| !m.expands.is_empty()) {
+                        slice_expanded(&line.text, range, &m.expands, measure)
+                    } else {
+                        slice(&line.text, range, measure)
+                    }
+                }
+            };
             match out.as_mut() {
                 None => out = Some(part),
                 Some(out) => {
@@ -137,6 +189,89 @@ pub fn slice(text: &str, cells: &Range<usize>, measure: Measure) -> String {
             out.push(letter);
         }
         at = at.saturating_add(wide);
+    }
+    out
+}
+
+/// Snap `(from, to)` outward to whole glyph boundaries so wide glyphs (2 cells)
+/// are never half-selected or half-redrawn (#1798).
+fn snap_glyph_borders(text: &str, from: usize, to: usize, measure: Measure) -> (usize, usize) {
+    if from >= to {
+        return (from, to);
+    }
+    let (mut snapped_from, mut snapped_to) = (from, to);
+    let mut at = 0_usize;
+    for ch in text.chars() {
+        let end = at.saturating_add(measure(ch));
+        if at < from && from < end {
+            snapped_from = at;
+        }
+        if at < to && to < end {
+            snapped_to = end;
+        }
+        at = end;
+    }
+    (snapped_from, snapped_to)
+}
+
+/// Like [`word`], but if `cell` falls inside a paste word in `meta.expands`,
+/// selects the entire paste word (#1467).
+fn word_or_paste(
+    text: &str,
+    cell: usize,
+    meta: Option<&RowMeta>,
+    measure: Measure,
+) -> Range<usize> {
+    if let Some(m) = meta {
+        for &(lo, hi, _) in &m.expands {
+            let start = cells(text.get(..lo).unwrap_or_default(), measure);
+            let end = start.saturating_add(cells(text.get(lo..hi).unwrap_or_default(), measure));
+            if start <= cell && cell < end {
+                return start..end;
+            }
+        }
+    }
+    word(text, cell, measure)
+}
+
+/// Slice `text` across `cells_range`, replacing any overlapped paste-word
+/// ranges in `expands` with their exact raw paste bytes (#1467).
+fn slice_expanded(
+    text: &str,
+    cells_range: &Range<usize>,
+    expands: &[(usize, usize, String)],
+    measure: Measure,
+) -> String {
+    let mut out = String::new();
+    let mut at_cell = 0_usize;
+    let mut pos = 0_usize;
+    for &(lo, hi, ref raw) in expands {
+        if lo < pos || hi > text.len() {
+            continue;
+        }
+        let before = text.get(pos..lo).unwrap_or_default();
+        let before_w = cells(before, measure);
+        if at_cell < cells_range.end && at_cell.saturating_add(before_w) > cells_range.start {
+            let sub = cells_range.start.saturating_sub(at_cell)
+                ..cells_range.end.saturating_sub(at_cell).min(before_w);
+            out.push_str(&slice(before, &sub, measure));
+        }
+        at_cell = at_cell.saturating_add(before_w);
+        let word_str = text.get(lo..hi).unwrap_or_default();
+        let word_w = cells(word_str, measure);
+        let word_end = at_cell.saturating_add(word_w);
+        if at_cell < cells_range.end && word_end > cells_range.start {
+            out.push_str(raw);
+        }
+        at_cell = word_end;
+        pos = hi;
+    }
+    let tail = text.get(pos..).unwrap_or_default();
+    let tail_w = cells(tail, measure);
+    if at_cell < cells_range.end && at_cell.saturating_add(tail_w) > cells_range.start {
+        let sub = cells_range.start.saturating_sub(at_cell)
+            ..cells_range.end.saturating_sub(at_cell).min(tail_w);
+        out.push_str(&slice(tail, &sub, measure));
     }
     out
 }
@@ -186,6 +321,8 @@ pub trait Picking {
 #[derive(Debug, Default)]
 pub struct Pane {
     rows: Vec<Line>,
+    /// Per-row source metadata beside `rows` (#1467, #1798).
+    metas: Vec<RowMeta>,
     /// The screen row of the first row shown, and how many are.
     at: usize,
     page: usize,
@@ -197,7 +334,65 @@ pub struct Pane {
 impl Pane {
     /// What was just painted.
     pub fn painted(&mut self, rows: Vec<Line>, (at, page): (usize, usize), top: usize) {
+        self.metas.clear();
         (self.rows, self.at, self.page, self.top) = (rows, at, page, top);
+    }
+
+    /// What was just painted, together with per-row [`RowMeta`] (#1467, #1798).
+    pub fn painted_with_meta(
+        &mut self,
+        rows: Vec<Line>,
+        metas: Vec<RowMeta>,
+        (at, page): (usize, usize),
+        top: usize,
+    ) {
+        (self.rows, self.metas, self.at, self.page, self.top) = (rows, metas, at, page, top);
+    }
+
+    pub fn metas(&self) -> &[RowMeta] {
+        &self.metas
+    }
+
+    /// Capture the current selection as `(from_place, to_place, unit)` before a resize (#1798).
+    pub fn capture_selection(&self, measure: Measure) -> Option<(Place, Place, Unit)> {
+        let sel = self.picked?;
+        let (first, last) = sel.span();
+        let from_line = self.rows.get(first.row)?;
+        let from_meta = self.metas.get(first.row)?;
+        let to_line = self.rows.get(last.row)?;
+        let to_meta = self.metas.get(last.row)?;
+        Some((
+            place::row_to_place(from_line, from_meta, first.cell, measure),
+            place::row_to_place(to_line, to_meta, last.cell, measure),
+            sel.unit(),
+        ))
+    }
+
+    /// Restore a captured selection after re-laying rows at a new width (#1798).
+    pub fn restore_selection(&mut self, (from, to, unit): (Place, Place, Unit), measure: Measure) {
+        let f = place::place_to_spot_indexed(
+            self.rows.len(),
+            &|i| self.rows.get(i),
+            &|i| self.metas.get(i),
+            from,
+            measure,
+        );
+        let t = place::place_to_spot_indexed(
+            self.rows.len(),
+            &|i| self.rows.get(i),
+            &|i| self.metas.get(i),
+            to,
+            measure,
+        );
+        if let (Some((fr, fc)), Some((tr, tc))) = (f, t) {
+            self.picked = Some(Selection::from_spots(
+                Spot { row: fr, cell: fc },
+                Spot { row: tr, cell: tc },
+                unit,
+            ));
+        } else {
+            self.picked = None;
+        }
     }
 
     pub fn rows(&self) -> &[Line] {
@@ -255,11 +450,16 @@ impl Pane {
     /// The selected cells of row `index`.
     pub fn cells(&self, index: usize, measure: Measure) -> Option<Range<usize>> {
         let line = self.rows.get(index)?;
-        self.picked?.cells(index, line, measure)
+        self.picked?
+            .cells_with_meta(index, line, self.metas.get(index), measure)
     }
 
     pub fn text(&self, measure: Measure) -> Option<String> {
-        self.picked?.text(|index| self.rows.get(index), measure)
+        self.picked?.text_with_meta(
+            |index| self.rows.get(index),
+            |index| self.metas.get(index),
+            measure,
+        )
     }
 }
 

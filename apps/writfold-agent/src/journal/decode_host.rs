@@ -157,3 +157,26 @@ pub(super) fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profi
         })
         .collect()
 }
+
+pub(super) fn decode_paste_blocks(
+    v: &Value,
+) -> Result<Vec<writfold_harness::event::PasteBlock>, String> {
+    let Some(arr) = v.get("blocks") else {
+        return Ok(Vec::new());
+    };
+    let arr = arr.as_array().ok_or("prompt blocks is not an array")?;
+    arr.iter()
+        .map(|item| {
+            let from = usize::try_from(number(item, "from")?).map_err(|e| e.to_string())?;
+            let to = usize::try_from(number(item, "to")?).map_err(|e| e.to_string())?;
+            let num = usize::try_from(number(item, "number")?).map_err(|e| e.to_string())?;
+            let edited = item["edited"].as_bool().unwrap_or(false);
+            Ok(writfold_harness::event::PasteBlock {
+                from,
+                to,
+                number: num,
+                edited,
+            })
+        })
+        .collect()
+}

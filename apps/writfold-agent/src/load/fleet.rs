@@ -145,6 +145,7 @@ pub fn run(children: u32, rounds: u32) -> Fleet {
     let first = fleet.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     fleet.settle(first, &mut starts);
     let top = children.min(8);

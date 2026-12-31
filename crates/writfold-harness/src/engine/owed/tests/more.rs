@@ -35,6 +35,7 @@ fn child_owed_step_is_named_in_report_and_propagates_to_parent() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "delegate".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -82,6 +83,7 @@ fn resumed_session_remembers_owed_step_and_clears_when_met() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "turn 1".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -107,6 +109,7 @@ fn resumed_session_remembers_owed_step_and_clears_when_met() {
     driver2.push(Event::Prompt {
         agent: MAIN,
         text: "meet it after resume".into(),
+        blocks: Vec::new(),
     });
     let mut ports2 = Ports {
         model: &mut model2,
@@ -158,6 +161,7 @@ fn several_owed_steps_from_different_rules_are_each_named() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "two rules".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

@@ -122,7 +122,10 @@ fn a_drip_paints_words_before_the_response_ends_and_the_step_is_one_text() {
         }
     }));
     let worker = std::thread::spawn(move || {
-        let released = vec![writfold_harness::event::Released::Prompt { text: "hi".into() }];
+        let released = vec![writfold_harness::event::Released::Prompt {
+            text: "hi".into(),
+            blocks: Vec::new(),
+        }];
         model.next(AgentId::MAIN, &released)
     });
     let early = seen.recv_timeout(std::time::Duration::from_secs(10));

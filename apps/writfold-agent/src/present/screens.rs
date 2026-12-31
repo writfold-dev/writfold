@@ -8,22 +8,30 @@ use writfold_harness_view::{
 };
 
 impl Present {
-    /// A key or the wheel moved the pager.
+    /// A key or the wheel moved the pager (or updated pager search, #1802).
     pub(super) fn paged(&mut self, key: Page, scene: &Scene, size: Size) {
         let room = self.room(size);
         let only = self.opened();
-        let (rows, anchors) = self.pager_rows(scene, room, only);
+        let (rows, anchors, metas) = super::request::pager_rows_with_meta(self, scene, room, only);
         let total = rows.len();
+        let used = if only.is_some() {
+            self.open_chrome.saturating_add(1)
+        } else {
+            1
+        };
+        let page = size.height.saturating_sub(used).max(1);
+        let search_scene =
+            (self.showing == super::Showing::Transcript && only.is_none()).then_some(scene);
+        let only_agent = match only {
+            Some(Item::Agent(a)) => Some(a),
+            _ => None,
+        };
         if let Some(pager) = self.pager.as_mut() {
             pager.set_anchors(anchors);
-            // An opened agent has a breadcrumb above and the chrome below;
-            // the output pager has one status row.
-            let used = if only.is_some() {
-                self.open_chrome.saturating_add(1)
-            } else {
-                1
-            };
-            pager.moved(key, total, size.height.saturating_sub(used).max(1));
+            if pager.handle_search(key, search_scene, only_agent, &rows, &metas, page) {
+                return;
+            }
+            pager.moved(key, total, page);
         }
     }
 
@@ -52,15 +60,15 @@ impl Present {
             self.stale = true;
             return Ok(None);
         }
-        let (rows, anchors) = self.pager_rows(scene, room, only);
+        let (rows, anchors, metas) = super::request::pager_rows_with_meta(self, scene, room, only);
         pager.set_anchors(anchors);
         let shown = match only {
             Some(item) => self.open_screen(&mut pager, scene, item, rows, size, screen),
             None => {
                 self.read_in_pager(&pager, scene, room, (rows.len(), size.height));
                 let copying = self.hand.word();
-                let last = (self.shows(), rows, copying.as_ref());
-                pager.screen(last, (room, size.height), screen.theme())
+                let last = (self.shows(), rows, metas, copying.as_ref());
+                pager.screen_with_meta(last, (room, size.height), screen.theme())
             }
         };
         self.pager = Some(pager);

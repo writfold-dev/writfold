@@ -35,7 +35,10 @@ impl Asked {
 }
 
 fn say(text: &str) -> Vec<Released> {
-    vec![Released::Prompt { text: text.into() }]
+    vec![Released::Prompt {
+        text: text.into(),
+        blocks: Vec::new(),
+    }]
 }
 
 fn kinds(input: &[Value]) -> Vec<&str> {

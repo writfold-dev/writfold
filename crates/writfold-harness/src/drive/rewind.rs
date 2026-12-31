@@ -12,6 +12,7 @@ fn ask(driver: &mut Driver, text: &str) {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: text.to_owned(),
+        blocks: Vec::new(),
     });
 }
 

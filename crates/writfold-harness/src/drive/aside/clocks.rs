@@ -13,6 +13,7 @@ fn a_tick_crossing_into_another_command_keeps_both_sets_of_sites() {
     for command in engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     }) {
         driver.given(command);
     }
@@ -32,6 +33,7 @@ fn a_held_session_site_does_not_hide_another_deadline_from_the_edge() -> Result<
     let prompt = Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     };
     let start = Event::SessionStart;
     for command in engine.step(start.clone()) {

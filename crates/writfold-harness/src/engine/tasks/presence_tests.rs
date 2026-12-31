@@ -127,6 +127,7 @@ fn build_engine(s: Scenario) -> Engine {
         let p = engine.step(Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".into(),
+            blocks: Vec::new(),
         });
         consult_pass(&mut engine, p);
         let intr = engine.step(Event::Interrupt {
@@ -291,6 +292,7 @@ fn goal_hold_reasons_on_stop_spent_claim_and_drop() {
     let p_cmds = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "continue".into(),
+        blocks: Vec::new(),
     });
     consult_pass(&mut engine, p_cmds);
     settle_main(&mut engine);

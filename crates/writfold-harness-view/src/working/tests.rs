@@ -159,6 +159,7 @@ fn a_turn_out_of_requests_is_not_closed_as_work_done() {
         agent: AgentId::MAIN,
         text: "go on".into(),
         places: Vec::new(),
+        blocks: Vec::new(),
     });
     assert!(!turn.closed(&scene, 2_000).contains("out of requests"));
 }

@@ -7,6 +7,7 @@ mod granted;
 mod limits;
 mod model;
 mod modes;
+mod paste;
 mod planned;
 mod tasks;
 mod tree;
@@ -20,6 +21,9 @@ pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
 pub use modes::{Lasts, ModeShown, ModesShown, Now, Row, Says};
+pub use paste::{
+    PasteBlock, count_label, count_lines_chars, format_prompt, join_prompts, shift_blocks,
+};
 pub use planned::{NewTree, PlannedCommit, PlannedForward, PlannedPush};
 pub use tasks::{
     SessionPresence, SessionWord, Stopper, TaskConfig, TaskEvent, TaskHow, TaskView, how_words,
@@ -72,6 +76,8 @@ pub enum Event {
     Prompt {
         agent: AgentId,
         text: String,
+        /// Folded-on-arrival pasted blocks inside `text` (#1466).
+        blocks: Vec<PasteBlock>,
     },
     /// What the prompt that follows brings with it (#1043).
     Attach(Box<Attach>),
@@ -476,7 +482,10 @@ pub enum Released {
     /// The call was open when the turn was stopped, and has no result.
     Interrupted { call: CallId },
     /// What the operator asked, once the prompt site passed it.
-    Prompt { text: String },
+    Prompt {
+        text: String,
+        blocks: Vec<PasteBlock>,
+    },
     /// Mail from another agent or the operator. Data, never an instruction.
     /// `from_address` is set by the host (`main/c0`, `operator`; #1838).
     Mail {

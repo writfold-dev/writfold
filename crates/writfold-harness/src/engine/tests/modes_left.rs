@@ -277,6 +277,7 @@ fn driver_reask_case(approve: bool) {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let (mut asked_box, mut left, mut ran_tool) = (None, false, false);
     for _ in 0..80 {

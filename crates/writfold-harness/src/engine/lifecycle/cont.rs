@@ -287,7 +287,12 @@ fn start_continued_turn(
     }) else {
         return;
     };
-    engine.prompt(child, Waiting { text, brings: None }, out);
+    let msg = Waiting {
+        text,
+        blocks: Vec::new(),
+        brings: None,
+    };
+    engine.prompt(child, msg, out);
     engine.returned(
         call_id,
         report(Status::Ok, format!("started turn {next_turn}")),
@@ -353,6 +358,14 @@ pub(crate) fn operator_continue_resting(
         c.spent = false;
         c.warned = false;
     }
-    engine.prompt(child, Waiting { text, brings: None }, out);
+    engine.prompt(
+        child,
+        Waiting {
+            text,
+            blocks: Vec::new(),
+            brings: None,
+        },
+        out,
+    );
     Ok(())
 }

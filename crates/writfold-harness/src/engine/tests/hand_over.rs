@@ -117,6 +117,7 @@ fn child_hands_grandchild_up_refund_returns_to_new_owner() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "nested".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -215,6 +216,7 @@ fn unified_wake_counter_three_sources_blocks_fourth_and_after_stop_resets_on_pro
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "first prompt".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -243,6 +245,7 @@ fn unified_wake_counter_three_sources_blocks_fourth_and_after_stop_resets_on_pro
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "reset".into(),
+        blocks: Vec::new(),
     });
     shown.extend(driver.settle(&mut engine, &mut ports, 10_000));
     push_program_mail(&mut driver, "ext-3", "wake after reset");
@@ -291,6 +294,7 @@ fn no_wake_after_operator_stop_and_open_goal_waits_for_handed_over_child() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "under goal".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -307,6 +311,7 @@ fn no_wake_after_operator_stop_and_open_goal_waits_for_handed_over_child() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "stop me".into(),
+        blocks: Vec::new(),
     });
     let _ = driver.settle(&mut engine, &mut ports, 10_000);
     driver.push(Event::Interrupt {

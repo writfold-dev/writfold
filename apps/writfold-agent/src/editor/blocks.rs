@@ -3,6 +3,7 @@
 //! stand, never the text, so what moves the cursor and what folds are given
 //! the ranges and not the text. The arithmetic is [`super::spans`].
 use super::spans::{self, Place};
+use writfold_harness::event::PasteBlock;
 use writfold_harness_view::inert;
 
 /// A paste that folded when it came.
@@ -18,9 +19,18 @@ pub struct Block {
     pub characters: usize,
     /// It holds a character that is not drawn as itself.
     pub unseen: bool,
+    /// The operator edited inside it while unfolded (#1465).
+    pub edited: bool,
+    /// It matched a secret pattern when pasted (#1468).
+    pub secret: bool,
 }
 
 impl Block {
+    /// Whether the word carries `! ` (unseen characters or a possible secret).
+    pub fn marked(&self) -> bool {
+        self.unseen || self.secret
+    }
+
     /// What it counts, as its word says it: `8` `lines`, `14,652`
     /// `characters`.
     pub fn counted(&self) -> (String, &'static str) {
@@ -32,11 +42,12 @@ impl Block {
 
     /// The cells of its word where the terminal is wide enough for all of
     /// it: `paste 1 · 8 lines` with a cell on each side, and `! ` before a
-    /// paste with a character that is not drawn.
+    /// paste with a character that is not drawn or a possible secret.
     fn cells(&self) -> usize {
         let (count, unit) = self.counted();
-        let words = format!("paste {} . {count} {unit}", self.number);
-        let mark = if self.unseen { 2 } else { 0 };
+        let edited = if self.edited { " . edited" } else { "" };
+        let words = format!("paste {} . {count} {unit}{edited}", self.number);
+        let mark = if self.marked() { 2 } else { 0 };
         words.chars().count().saturating_add(mark).saturating_add(2)
     }
 
@@ -79,8 +90,12 @@ fn grouped(count: usize) -> String {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Pastes {
     pub folded: Vec<Folded>,
+    /// Unfolded blocks shown in place with a gutter and line numbers (#1465).
+    pub unfolded: Vec<Block>,
     /// The cursor is on a paste (false) or in an unfolded one (true).
     pub at: Option<bool>,
+    /// 1-based `(line, total_lines)` while cursor is inside an unfolded block (#1465).
+    pub paste_line: Option<(usize, usize)>,
     /// What Enter would send begins with a paste.
     pub leads: bool,
 }
@@ -189,6 +204,64 @@ impl Blocks {
         (self.folded()).fold(taken, |taken, block| spans::widen(taken, block.range()))
     }
 
+    /// Mark any unfolded block whose interior `edit` touched as `edited` (#1465).
+    pub fn mark_edited(&mut self, (start, end, _): (usize, usize, usize)) {
+        for block in &mut self.list {
+            if block.folded {
+                continue;
+            }
+            let deleted_inside = start < end && start < block.to && end > block.from;
+            let inserted_inside = start == end && start > block.from && start < block.to;
+            if deleted_inside || inserted_inside {
+                block.edited = true;
+            }
+        }
+    }
+
+    /// Mark the block numbered `number` as potentially holding a secret (#1468).
+    pub fn set_secret(&mut self, number: usize) {
+        if let Some(block) = self.list.iter_mut().find(|b| b.number == number) {
+            block.secret = true;
+        }
+    }
+
+    /// Export all blocks (folded or unfolded) relative to `cut` for prompt submit (#1466).
+    pub fn export(&self, cut: usize) -> Vec<PasteBlock> {
+        self.list
+            .iter()
+            .filter(|b| b.from >= cut && b.from < b.to)
+            .map(|b| PasteBlock {
+                from: b.from.saturating_sub(cut),
+                to: b.to.saturating_sub(cut),
+                number: b.number,
+                edited: b.edited,
+            })
+            .collect()
+    }
+
+    /// Restore persisted paste blocks folded from a rewind or take-back (#1466).
+    pub fn restore(&mut self, text: &str, blocks: &[PasteBlock]) {
+        for &pb in blocks {
+            let Some(slice) = text.get(pb.from..pb.to).filter(|s| !s.is_empty()) else {
+                continue;
+            };
+            let mut block = Block {
+                from: pb.from,
+                to: pb.to,
+                number: pb.number,
+                folded: true,
+                lines: 0,
+                characters: 0,
+                unseen: false,
+                edited: pb.edited,
+                secret: false,
+            };
+            block.count(slice);
+            self.given = self.given.max(pb.number);
+            self.add(block);
+        }
+    }
+
     /// `edit` happened to the text.
     pub fn moved(&mut self, edit: (usize, usize, usize)) {
         self.on = false;
@@ -246,6 +319,7 @@ impl Blocks {
 
     pub fn shown(&self, cursor: usize) -> Pastes {
         let held = self.held(cursor);
+        let unfolded: Vec<Block> = self.list.iter().filter(|b| !b.folded).copied().collect();
         Pastes {
             folded: (self.folded())
                 .map(|&block| Folded {
@@ -253,11 +327,22 @@ impl Blocks {
                     on: held == Some(block),
                 })
                 .collect(),
+            unfolded,
             at: match held {
                 Some(_) => Some(false),
                 None => self.within(cursor).map(|_| true),
             },
+            paste_line: None,
             leads: false,
         }
+    }
+
+    /// Compute 1-based `(line, total_lines)` when `cursor` lies inside an unfolded block.
+    pub fn cursor_line(&self, text: &str, cursor: usize) -> Option<(usize, usize)> {
+        let idx = self.within(cursor)?;
+        let block = self.list.get(idx)?;
+        let before = text.get(block.from..cursor)?;
+        let line = before.matches('\n').count().saturating_add(1);
+        Some((line, block.lines.max(1)))
     }
 }

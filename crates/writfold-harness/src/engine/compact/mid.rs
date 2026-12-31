@@ -251,7 +251,7 @@ pub(crate) fn added_tokens(released: &[Released]) -> u64 {
 
 fn row_chars(row: &Released) -> usize {
     match row {
-        Released::Prompt { text } => text.len(),
+        Released::Prompt { text, .. } => text.len(),
         Released::Result { outcome, .. } => {
             let text_chars = outcome
                 .text

@@ -15,7 +15,10 @@ fn model(base: String, tape: Tape) -> OpenAi {
 }
 
 fn prompt(text: &str) -> Vec<writfold_harness::event::Released> {
-    vec![writfold_harness::event::Released::Prompt { text: text.into() }]
+    vec![writfold_harness::event::Released::Prompt {
+        text: text.into(),
+        blocks: Vec::new(),
+    }]
 }
 
 /// A file name inside a scratch directory that goes with it.

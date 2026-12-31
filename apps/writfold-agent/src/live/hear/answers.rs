@@ -206,6 +206,7 @@ fn prompted() -> Driver {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     driver
 }

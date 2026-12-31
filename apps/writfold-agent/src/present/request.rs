@@ -6,16 +6,36 @@ use writfold_harness_view::cells::{Room, fit_line, joined};
 use writfold_harness_view::{
     decide,
     line::{Line, Tone},
+    paste_view,
+    place::RowMeta,
     result,
     scene::Scene,
     slash,
     sticky::Anchors,
-    transcript::transcript_with_anchors,
+    transcript::transcript_with_meta,
 };
 
 /// A title, then the text: an added or removed line on its fill, anything
-/// else wrapped.
+/// else wrapped. For `"paste"` sheets, draws the paste behind `│` with dim
+/// line numbers and P10 safety (#1465).
 fn text_rows(page: &Sheet, room: Room) -> Vec<Line> {
+    if page.name == "paste" {
+        let number = page
+            .title
+            .strip_prefix("paste ")
+            .and_then(|s| s.split_whitespace().next())
+            .and_then(|n| n.parse::<usize>().ok())
+            .unwrap_or(1);
+        let edited = page.title.contains("edited");
+        let raw = page.rows.join("\n");
+        let pb = writfold_harness::event::PasteBlock {
+            from: 0,
+            to: raw.len(),
+            number,
+            edited,
+        };
+        return paste_view::expanded_paste_rows(pb, &raw, room);
+    }
     let title = Line::new(Tone::Strong, decide::escape(&page.title));
     let mut out = vec![fit_line(title, room)];
     if page.rows.first().is_some_and(|row| !row.is_empty()) {
@@ -44,16 +64,29 @@ impl Showing {
 
 impl Present {
     /// Open the pager: on the request in front, if one waits (read from its
-    /// top), else on the definition a list is on, else on the transcript (at
-    /// its end).
+    /// top), else on a paste under the cursor (#1465), else on the definition
+    /// a list is on, else on the transcript (at its end).
     pub(super) fn open_pager(&mut self, scene: &Scene, size: Size) -> Pager {
         let mut pager = Pager::default();
+        let paste_sheet = self.surface.held_paste().map(|(block, slice)| {
+            let edited = if block.edited { " edited" } else { "" };
+            Sheet {
+                name: "paste",
+                title: format!("paste {}{edited}", block.number),
+                rows: slice
+                    .strip_suffix('\n')
+                    .unwrap_or(slice)
+                    .split('\n')
+                    .map(str::to_owned)
+                    .collect(),
+            }
+        });
         let definition = self.definition(scene).map(|def| Sheet {
             name: "definition",
             title: format!("{} · {}", def.id, def.file),
             rows: def.text.lines().map(str::to_owned).collect(),
         });
-        self.reading = self.review_sheet().or(definition);
+        self.reading = self.review_sheet().or(paste_sheet).or(definition);
         self.showing = match scene.front() {
             Some(_) => Showing::Request,
             None if self.reading.is_some() => Showing::Text,
@@ -127,40 +160,51 @@ impl Present {
         room: Room,
         only: Option<writfold_harness_view::picker::Item>,
     ) -> (Vec<Line>, Anchors) {
-        if self.showing == Showing::Help {
-            let rows =
-                slash::help_with(crate::VERSION, crate::terminal::kitty_active()).into_iter();
-            return (
-                rows.map(|line| fit_line(line, room)).collect(),
-                Anchors::default(),
-            );
+        let (rows, anchors, _) = pager_rows_with_meta(self, scene, room, only);
+        (rows, anchors)
+    }
+}
+
+/// [`Present::pager_rows`] together with per-row [`RowMeta`] (#1798, #1802, #1467).
+pub(super) fn pager_rows_with_meta(
+    present: &Present,
+    scene: &Scene,
+    room: Room,
+    only: Option<writfold_harness_view::picker::Item>,
+) -> (Vec<Line>, Anchors, Vec<RowMeta>) {
+    if present.showing == Showing::Help {
+        let rows = slash::help_with(crate::VERSION, crate::terminal::kitty_active()).into_iter();
+        return (
+            rows.map(|line| fit_line(line, room)).collect(),
+            Anchors::default(),
+            Vec::new(),
+        );
+    }
+    if let Some(page) = (present.reading.as_ref()).filter(|_| present.showing == Showing::Text) {
+        return (text_rows(page, room), Anchors::default(), Vec::new());
+    }
+    if let Some(writfold_harness_view::picker::Item::Task(id)) = only {
+        let lines = present.tasks.full_output(id);
+        let mut out = Vec::new();
+        for row in &lines {
+            let row = decide::escape(row);
+            let wrapped = joined(&row, room.width, room.measure).into_iter();
+            out.extend(wrapped.map(|(joins, row)| Line::new(Tone::Plain, row).laid(0, joins)));
         }
-        if let Some(page) = (self.reading.as_ref()).filter(|_| self.showing == Showing::Text) {
-            return (text_rows(page, room), Anchors::default());
-        }
-        if let Some(writfold_harness_view::picker::Item::Task(id)) = only {
-            let lines = self.tasks.full_output(id);
-            let mut out = Vec::new();
-            for row in &lines {
-                let row = decide::escape(row);
-                let wrapped = joined(&row, room.width, room.measure).into_iter();
-                out.extend(wrapped.map(|(joins, row)| Line::new(Tone::Plain, row).laid(0, joins)));
-            }
-            return (out, Anchors::default());
-        }
-        // The request of the open tab; on Review, the first.
-        let open = (self.ask.boxed.as_ref()).and_then(|boxed| boxed.asked(&scene.asks));
-        let agent = match only {
-            Some(writfold_harness_view::picker::Item::Agent(a)) => Some(a),
-            _ => None,
-        };
-        match (open.or(scene.front())).filter(|_| self.showing == Showing::Request) {
-            Some(ask) => (
-                decide::whole(ask, &scene.name(ask.agent), room),
-                Anchors::default(),
-            ),
-            None => transcript_with_anchors(scene, room, agent),
-        }
+        return (out, Anchors::default(), Vec::new());
+    }
+    let open = (present.ask.boxed.as_ref()).and_then(|boxed| boxed.asked(&scene.asks));
+    let agent = match only {
+        Some(writfold_harness_view::picker::Item::Agent(a)) => Some(a),
+        _ => None,
+    };
+    match (open.or(scene.front())).filter(|_| present.showing == Showing::Request) {
+        Some(ask) => (
+            decide::whole(ask, &scene.name(ask.agent), room),
+            Anchors::default(),
+            Vec::new(),
+        ),
+        None => transcript_with_meta(scene, room, agent),
     }
 }
 

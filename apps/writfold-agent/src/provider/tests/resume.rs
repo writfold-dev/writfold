@@ -89,6 +89,7 @@ fn prompt(text: &str) -> Event {
     Event::Prompt {
         agent: MAIN,
         text: text.into(),
+        blocks: Vec::new(),
     }
 }
 
@@ -140,6 +141,7 @@ fn a_journal_cut_at_any_event_gives_a_conversation_the_provider_takes() -> TestR
         // The operator goes on: whatever was left open is answered.
         let next = [writfold_harness::event::Released::Prompt {
             text: "go on".into(),
+            blocks: Vec::new(),
         }];
         model.history.release(MAIN, &next);
         let body = shape(&model)?;
@@ -176,6 +178,7 @@ fn a_chosen_model_is_in_the_next_request_and_after_a_resume() -> TestResult {
     let ask = || Event::Prompt {
         agent: MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     };
     let (base, seen) = serve([TEXT; 3].iter().map(|body| ok(body)).collect());
     let mut asked = model(base)?;

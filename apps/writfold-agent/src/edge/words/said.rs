@@ -39,6 +39,8 @@ pub enum Said {
         places: Vec<(usize, usize)>,
         /// The skills to load, each once (#1669).
         skills: Vec<String>,
+        /// Folded-on-arrival pasted blocks inside the prompt (#1466).
+        blocks: Vec<writfold_harness::event::PasteBlock>,
     },
     /// A pick found no row in time while the tree is walked.
     Still,
@@ -60,6 +62,8 @@ pub enum Said {
     Folded((usize, usize)),
     /// A key deleted the folded paste of this number.
     Removed(usize),
+    /// A paste matched a secret pattern: `(optional paste number, 1-based line)` (#1468).
+    Secret { number: Option<usize>, line: usize },
     /// Enter on a draft of so many bytes, more than a prompt holds.
     Over(usize),
     /// Where the draft names its picked paths, each time that changes.

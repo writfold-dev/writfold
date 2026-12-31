@@ -175,8 +175,9 @@ impl Present {
             let on_full = self.on_full();
             let picked = if on_full {
                 let composer = &self.composer;
-                full.press((row.into(), column.into()), unit)
-                    .then(|| full.picked_with(&|i| composer.open_row(i)))
+                full.press((row.into(), column.into()), unit).then(|| {
+                    full.picked_with_meta(&|i| composer.open_row(i), &|i| composer.open_meta(i))
+                })
             } else {
                 let target = picking(
                     &mut self.login,
@@ -245,7 +246,9 @@ impl Present {
         }
         let on_full = self.on_full();
         let composer = &self.composer;
-        let read_picked = |full: &Page| full.picked_with(&|i| composer.open_row(i));
+        let read_picked = |full: &Page| {
+            full.picked_with_meta(&|i| composer.open_row(i), &|i| composer.open_meta(i))
+        };
         let mut take = None;
         if on_full {
             match what {
@@ -393,7 +396,10 @@ impl Present {
         let was = std::mem::replace(&mut self.laid, now);
         full.sized(size.height);
         if was.0 != size.width {
-            full.forget();
+            let composer = &self.composer;
+            let saved =
+                full.capture_for_resize(&|i| composer.open_row(i), &|i| composer.open_meta(i));
+            full.forget_keeping_place(saved);
             if let Some(writer) = &self.writer {
                 writer.forget_full();
             }

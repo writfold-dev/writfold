@@ -48,18 +48,19 @@ impl Engine {
         if agent == AgentId::MAIN {
             self.tasks_on_operator_prompt();
         }
-        let text = message.text;
+        let (text, blocks) = (message.text, message.blocks);
         out.push(Command::Show(View::Prompt {
             agent,
             text: text.clone(),
             places: super::attach::places(&message.brings),
+            blocks: blocks.clone(),
         }));
         self.keep_owed_on_prompt(agent, out);
         let due_tasks = self.take_due_task_notes(agent);
         if let Some(state) = self.agents.get_mut(&agent) {
             state.life.stop_nudge_count = 0;
             state.prompts.push((text.clone(), false));
-            state.prompt = Some(text);
+            state.prompt = Some((text, blocks));
             state.prompt_brings = message.brings;
             for note in due_tasks {
                 state.released.push(Released::Note {
@@ -127,8 +128,11 @@ impl Engine {
         // The prompt reaches the model only once its site passed it.
         let opening = matches!(state.turn.phase, Phase::Opening(_));
         let asked = state.prompt.take().filter(|_| opening);
-        if passed && let Some(text) = &asked {
-            state.released.push(Released::Prompt { text: text.clone() });
+        if passed && let Some((text, blocks)) = &asked {
+            state.released.push(Released::Prompt {
+                text: text.clone(),
+                blocks: blocks.clone(),
+            });
             if let Some(last) = state.prompts.last_mut() {
                 last.1 = true;
             }
@@ -243,7 +247,10 @@ impl Engine {
             Vec::new()
         };
         if !steered.is_empty() {
-            out.push(Command::Show(View::Waiting { texts: Vec::new() }));
+            out.push(Command::Show(View::Waiting {
+                texts: Vec::new(),
+                blocks: Vec::new(),
+            }));
         }
         if !steered.is_empty() {
             // The operator's word starts the allowance again, as a prompt does.

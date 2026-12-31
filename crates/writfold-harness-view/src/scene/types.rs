@@ -1,5 +1,13 @@
 //! Transcript block kinds, turn phase, refusal, and report fact types.
-use writfold_harness::site::Parts;
+use writfold_harness::{event::PasteBlock, site::Parts};
+
+/// Raw prompt text and its pasted blocks kept on a `BlockKind::Prompt` block
+/// for compact rendering, pager expansion, and byte-exact copy (#1467).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PromptPaste {
+    pub raw: String,
+    pub blocks: Vec<PasteBlock>,
+}
 
 /// What a block is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

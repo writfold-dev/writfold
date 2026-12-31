@@ -45,13 +45,15 @@ pub const TIPS: [&str; 13] = [
 const WAITING: usize = 3;
 
 /// What the operator typed during the turn, dim, as it will stand in the
-/// transcript, and the key that takes it back (#872).
-pub fn waiting(texts: &[String], room: Room) -> Vec<Line> {
+/// transcript, and the key that takes it back (#872, #1467).
+pub fn waiting(
+    texts: &[(String, Vec<writfold_harness::event::PasteBlock>)],
+    room: Room,
+) -> Vec<Line> {
     let mut rows: Vec<Line> = (texts.iter().take(WAITING))
-        .map(|text| {
-            // One held until the session starts is as it was typed.
-            let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
-            let words = crate::inert::shown(&words, " ", &[]).text;
+        .map(|(text, blocks)| {
+            let shown = crate::paste_view::waiting_text(text, blocks, room);
+            let words = shown.split_whitespace().collect::<Vec<_>>().join(" ");
             Line::new(Tone::Dim, fit(&format!("❯ {words}"), room))
         })
         .collect();

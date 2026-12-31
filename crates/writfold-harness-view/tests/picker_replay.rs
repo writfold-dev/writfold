@@ -26,6 +26,7 @@ fn spawn_sixteen_steps() -> Vec<Step> {
             agent: AgentId::MAIN,
             text: "Audit the 16 modules".into(),
             places: Vec::new(),
+            blocks: Vec::new(),
         }),
     ];
     for n in 1..=16_u32 {

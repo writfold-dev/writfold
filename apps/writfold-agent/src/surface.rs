@@ -76,6 +76,8 @@ pub struct Surface {
     pastes: Pastes,
     /// Whether the terminal can paint a fill under a paste's word.
     fill: bool,
+    /// Last known terminal height (for short-terminal paste windows, #1465).
+    height: usize,
     /// The message of mail being written: it takes the prompt's place, and
     /// the draft to main waits underneath (#1804).
     mail: Option<(String, usize, Pastes)>,
@@ -105,6 +107,45 @@ impl Surface {
 
     pub fn set_fill(&mut self, fill: bool) {
         self.fill = fill;
+    }
+
+    pub fn set_height(&mut self, height: usize) {
+        self.height = height;
+    }
+
+    /// The folded paste block currently under the cursor and its text slice,
+    /// for the preview card and `ctrl+o` (#1465).
+    pub fn held_paste(&self) -> Option<(crate::editor::Block, &str)> {
+        let (draft, pastes) = match &self.mail {
+            Some((text, _, pastes)) => (text.as_str(), pastes),
+            None => (self.draft.as_str(), &self.pastes),
+        };
+        let block = pastes.folded.iter().find(|f| f.on)?.block;
+        let slice = draft.get(block.from..block.to)?;
+        Some((block, slice))
+    }
+
+    /// Preview card rows when the cursor is on a folded paste (#1465).
+    pub fn paste_card(&self, room: Room, height: usize) -> Vec<Line> {
+        let Some((block, slice)) = self.held_paste() else {
+            return Vec::new();
+        };
+        pastes::view::card(block, slice, room, height)
+    }
+
+    /// 1-based `(line, total_lines)` when the cursor is inside an unfolded paste (#1465).
+    pub fn paste_line(&self) -> Option<(usize, usize)> {
+        match &self.mail {
+            Some((_, _, pastes)) => pastes.paste_line,
+            None => self.pastes.paste_line,
+        }
+    }
+
+    /// Replace what is typed together with restored folded paste blocks (#1466).
+    pub fn load_with_pastes(&mut self, text: &str, pastes: Pastes) {
+        self.draft = text.to_owned();
+        self.cursor = text.len();
+        self.pastes = pastes;
     }
 
     /// Whether the draft is a prompt whatever it begins with, a paste or a
@@ -292,6 +333,14 @@ impl Surface {
             Some((text, cursor, pastes)) => (text.as_str(), *cursor, pastes),
             None => (self.draft.as_str(), self.cursor, &self.pastes),
         };
+        if let Some(&open_block) = pasted
+            .unfolded
+            .iter()
+            .find(|b| b.from <= at && at <= b.to)
+            .or_else(|| pasted.unfolded.first())
+        {
+            return self.unfolded_prompt_view((draft, at, open_block, pasted), (room, status, to));
+        }
         // The rows are of the draft as drawn; the cursor, picked `@paths`, and
         // acting `/commands` are tracked separately so paths paint `Tone::Host`
         // and acting commands/skills paint `Tone::Accent` (#1917).
@@ -331,21 +380,7 @@ impl Surface {
         let (above, below) = rules(status, width);
         let mut out = vec![above];
         let top = out.len();
-        let mut laid = Vec::new();
-        for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
-            let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });
-            if index == 0
-                && let Some(name) = to
-            {
-                line.push(Tone::Amber, &format!("To {name}"));
-                line.push(Tone::Faint, " │ ");
-            } else {
-                line.push(Tone::Plain, &" ".repeat(cells(&rest, measure)));
-            }
-            line.chrome = line.text.len();
-            line.push(Tone::Plain, &text);
-            laid.push(line);
-        }
+        let mut laid = lay_prompt_rows(rows, skip, to, &rest, measure);
         // Mail to an agent brings nothing: its words are not toned.
         if self.mail.is_none() {
             places::tone(&mut laid, draft, &paths, Tone::Host);
@@ -370,6 +405,54 @@ impl Surface {
 
 #[cfg(test)]
 mod tests;
+
+impl Surface {
+    fn unfolded_prompt_view(
+        &self,
+        (draft, at, open_block, pasted): (&str, usize, crate::editor::Block, &Pastes),
+        (room, status, to): (Room, &[Line], Option<&str>),
+    ) -> (Vec<Line>, (usize, usize)) {
+        let height = if self.height == 0 { 30 } else { self.height };
+        let (above, below) = rules(status, room.width);
+        let mut out = vec![above];
+        let top = out.len();
+        let (body_rows, caret) = pastes::view::unfolded_prompt(
+            draft, at, open_block, pasted, room, self.fill, height, to,
+        );
+        out.extend(body_rows);
+        out.push(below);
+        out.extend(self.menu.iter().cloned());
+        (out, (top.saturating_add(caret.0), caret.1))
+    }
+}
+
+fn lay_prompt_rows(
+    rows: Vec<String>,
+    skip: usize,
+    to: Option<&str>,
+    rest: &str,
+    measure: writfold_harness_view::cells::Measure,
+) -> Vec<Line> {
+    rows.into_iter()
+        .enumerate()
+        .skip(skip)
+        .take(PROMPT_ROWS)
+        .map(|(index, text)| {
+            let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });
+            if index == 0
+                && let Some(name) = to
+            {
+                line.push(Tone::Amber, &format!("To {name}"));
+                line.push(Tone::Faint, " │ ");
+            } else {
+                line.push(Tone::Plain, &" ".repeat(cells(rest, measure)));
+            }
+            line.chrome = line.text.len();
+            line.push(Tone::Plain, &text);
+            line
+        })
+        .collect()
+}
 
 /// The places two by two: where each piece begins and ends.
 fn pairs(places: &[usize]) -> Vec<(usize, usize)> {

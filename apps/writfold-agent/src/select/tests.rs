@@ -43,10 +43,10 @@ fn block(kind: BlockKind, head: &str, body: &str) -> Block {
         open: false,
         rev: 0,
         lines: body.lines().count(),
-        since: None,
-        ran_s: 0,
+        ran: None,
         live: false,
         colour: Default::default(),
+        paste: None,
     }
 }
 

@@ -178,6 +178,7 @@ fn what_was_given_is_written_once() -> Result<(), String> {
     };
     let prompt = Released::Prompt {
         text: "go".to_owned(),
+        blocks: Vec::new(),
     };
     // Call 1 has its `returned` line; call 2 came from the harness alone.
     journal.given(AgentId(4), &[result(1), result(2), refusal, prompt])?;

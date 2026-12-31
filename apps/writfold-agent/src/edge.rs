@@ -36,6 +36,7 @@ const KEPT: Duration = Duration::from_secs(2);
 pub struct Reader {
     draft: Draft,
     paging: bool,
+    paging_search: bool,
     pick: Picker,
     confirming: bool,
     armed: bool,
@@ -228,9 +229,10 @@ impl Reader {
 
     fn key(&mut self, key: KeyEvent, local: &Local) -> Vec<Input> {
         if self.paging {
-            let moved = pick::page(&key);
-            self.paging = moved != Some(Page::Close);
-            return moved.map(Input::Page).into_iter().collect();
+            return pick::paging_key(&mut self.paging, &mut self.paging_search, &key)
+                .map(Input::Page)
+                .into_iter()
+                .collect();
         }
         if ctrl(&key, 'c') && local.picked {
             return vec![Input::Copy];
@@ -344,12 +346,7 @@ impl Reader {
     }
 }
 
-/// The mail message as sent, resetting the mail draft (#1804).
-pub fn take_mail_sent(reader: &mut Reader) -> Option<String> {
-    let text = reader.mail.sent().0.to_owned();
-    reader.mail = Draft::default();
-    (!text.trim().is_empty()).then_some(text)
-}
+pub use route::{open_pager_mode, put_in_with_blocks, reader_pastes, take_mail_sent};
 
 /// The reader thread (#1796): reads terminal events, stamps each with
 /// `(came_ms, read_ms)`, emits standstill/return notices, and pushes them to

@@ -186,6 +186,7 @@ fn wake_then_prompt_delivers_note_once() {
     let prompt_cmds = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "next step".into(),
+        blocks: Vec::new(),
     });
     assert!(
         !prompt_cmds
@@ -215,6 +216,7 @@ fn prompt_then_wake_delivers_prompt_and_note_once_each() {
     let p_cmds = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "check status".into(),
+        blocks: Vec::new(),
     });
     let end_cmds = end_ok(&mut engine, 1);
     assert!(
@@ -228,7 +230,7 @@ fn prompt_then_wake_delivers_prompt_and_note_once_each() {
         if let Command::Request { released, .. } = cmd {
             for item in released {
                 match item {
-                    Released::Prompt { text } if text == "check status" => prompts += 1,
+                    Released::Prompt { text, .. } if text == "check status" => prompts += 1,
                     Released::Note { source, text }
                         if source == "task" && text.contains("wait for CI") =>
                     {
@@ -249,6 +251,7 @@ fn esc_leaves_main_tasks_running_and_suppresses_wake_and_goal_waits_unlimited() 
     let p = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "work".into(),
+        blocks: Vec::new(),
     });
     pass_open(&mut engine, p);
     engine.step(Event::Interrupt {

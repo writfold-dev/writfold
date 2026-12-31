@@ -81,9 +81,11 @@ fn sent_rows(agent: AgentId, text: &str) -> Vec<Line> {
         agent,
         text: text.into(),
         places: Vec::new(),
+        blocks: Vec::new(),
     });
     scene.apply(&View::Waiting {
         texts: vec![text.into()],
+        blocks: Vec::new(),
     });
     let mut rows = transcript(&scene, room(80), None);
     rows.extend(transcript(&scene, room(30), Some(agent)));
@@ -97,7 +99,7 @@ fn pending_rows(text: &str) -> Vec<Line> {
     sent.told(text, 0);
     sent.tick(1_000);
     let mut rows = sent.rows(room(80));
-    rows.extend(working::waiting(&[text.to_owned()], room(80)));
+    rows.extend(working::waiting(&[(text.to_owned(), Vec::new())], room(80)));
     rows
 }
 

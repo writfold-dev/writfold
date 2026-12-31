@@ -119,6 +119,7 @@ mod tests {
             agent: AgentId::MAIN,
             text: text.into(),
             places: Vec::new(),
+            blocks: Vec::new(),
         }
     }
 
@@ -137,11 +138,13 @@ mod tests {
         sent.told("two", 2_000);
         sent.heard(&View::Waiting {
             texts: vec!["two".into()],
+            blocks: Vec::new(),
         });
         assert!(sent.texts.is_empty());
         sent.told("three", 3_000);
         sent.heard(&View::GivenBack {
             text: "three".into(),
+            blocks: Vec::new(),
         });
         assert!(sent.texts.is_empty());
     }

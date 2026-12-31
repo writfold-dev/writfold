@@ -28,6 +28,7 @@ fn one_call(tool: &str, kind: Kind) -> Vec<View> {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -99,6 +100,7 @@ fn a_call_a_prompt_brings_has_its_tools_effects() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text,
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -129,6 +131,7 @@ fn a_tool_cannot_supply_its_own_record() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -197,6 +200,7 @@ fn a_tool_is_asked_once_what_each_call_does() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".to_owned(),
+        blocks: Vec::new(),
     });
     let tools = Counting::default();
     let mut ports = Ports {
@@ -232,6 +236,7 @@ fn a_calls_start_is_shown_before_it_runs_and_a_stop_keeps_it_from_starting() {
         driver.push(Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".to_owned(),
+            blocks: Vec::new(),
         });
         (engine, model, driver)
     };
@@ -274,6 +279,7 @@ fn idle_beats_are_given_only_when_they_count() {
     let prompt = || Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".to_owned(),
+        blocks: Vec::new(),
     };
     let (mut engine, _) = Engine::new();
     let mut driver = Driver::default();

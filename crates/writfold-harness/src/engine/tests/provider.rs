@@ -16,6 +16,7 @@ fn run(model: &mut ScriptedModel, policy: &mut MockPolicy, prompt: &str) -> (Eng
     driver.push(Event::Prompt {
         agent: MAIN,
         text: prompt.to_owned(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model,
@@ -36,7 +37,8 @@ fn the_model_is_shown_the_prompt_once_its_site_passed_it() {
         Some(&(
             MAIN,
             Released::Prompt {
-                text: "check it".into()
+                text: "check it".into(),
+                blocks: Vec::new()
             }
         ))
     );
@@ -116,6 +118,7 @@ fn the_prompt_site_is_asked_with_the_prompt_text() {
     let asked = engine.step(Event::Prompt {
         agent: MAIN,
         text: "look at harbor-api".into(),
+        blocks: Vec::new(),
     });
     let said = asked.iter().find_map(|command| match command {
         Command::Consult {

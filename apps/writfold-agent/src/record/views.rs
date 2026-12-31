@@ -215,7 +215,7 @@ fn from_view_meta(view: &View) -> RecView {
             agent: agent.0,
             what: what.clone(),
         },
-        View::Waiting { texts } => RecView::Waiting {
+        View::Waiting { texts, .. } => RecView::Waiting {
             texts: texts.clone(),
         },
         _ => RecView::Other,
@@ -242,6 +242,7 @@ impl RecView {
                 agent,
                 text,
                 places,
+                ..
             } => RecView::Prompt {
                 agent: agent.0,
                 text: text.clone(),

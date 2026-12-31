@@ -191,6 +191,7 @@ fn owed_step_allowed_once_ends_unsettled_in_confirm_auto_and_flow() {
         driver.push(Event::Prompt {
             agent: MAIN,
             text: "edit src".into(),
+            blocks: Vec::new(),
         });
         let mut ports = Ports {
             model: &mut model,
@@ -228,6 +229,7 @@ fn owed_step_met_before_turn_end_settles_ordinarily() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "edit then read".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -261,6 +263,7 @@ fn owed_step_met_in_a_later_turn_clears_status_and_settles() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "turn 1".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -278,6 +281,7 @@ fn owed_step_met_in_a_later_turn_clears_status_and_settles() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "turn 2".into(),
+        blocks: Vec::new(),
     });
     let turn2 = drive_answering(&mut engine, &mut driver, &mut ports, Answer::Once);
     assert_eq!(last_end(&turn2, MAIN), Some(Ended::Settled));
@@ -303,6 +307,7 @@ fn refusing_owed_box_passes_nothing_and_ends_settled() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "edit src".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -335,6 +340,7 @@ fn without_operator_owed_step_is_refused_and_never_passed() {
     driver.push(Event::Prompt {
         agent: MAIN,
         text: "headless".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

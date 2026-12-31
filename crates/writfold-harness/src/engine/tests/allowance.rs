@@ -92,6 +92,7 @@ fn turn(requests: Option<u64>, mut model: Caller) -> (Vec<View>, Caller, Engine)
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -223,6 +224,7 @@ fn children_are_warned_once_before_their_request_budget_runs_out() {
         driver.push(Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".into(),
+            blocks: Vec::new(),
         });
         let mut model = ChildCaller {
             asked,

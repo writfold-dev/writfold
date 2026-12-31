@@ -29,6 +29,7 @@ fn talked(history: &mut History, agent: AgentId, rounds: u64) {
         agent,
         &[Released::Prompt {
             text: "never touch src/lib.rs".into(),
+            blocks: Vec::new(),
         }],
     );
     for n in 0..rounds {
@@ -56,6 +57,7 @@ fn a_cut_keeps_the_newest_and_every_operator_prompt_and_pairs_results_with_calls
         agent,
         &[Released::Prompt {
             text: "now the tests".into(),
+            blocks: Vec::new(),
         }],
     );
     talked_more(&mut history, agent);
@@ -137,7 +139,13 @@ fn an_open_call_or_rows_that_do_not_fit_leave_the_conversation_alone() {
 fn a_rewind_drops_the_prompt_and_everything_after_it_and_no_other_agents_rows() {
     let mut history = History::default();
     let ask = |history: &mut History, agent: AgentId, text: &str| {
-        history.release(agent, &[Released::Prompt { text: text.into() }]);
+        history.release(
+            agent,
+            &[Released::Prompt {
+                text: text.into(),
+                blocks: Vec::new(),
+            }],
+        );
         history.said(
             agent,
             "reply",
@@ -169,7 +177,13 @@ fn a_rewind_drops_the_prompt_and_everything_after_it_and_no_other_agents_rows() 
 fn long_talk(history: &mut History, rounds: usize) {
     for n in 0..rounds {
         let text = format!("prompt {n}");
-        history.release(AgentId::MAIN, &[Released::Prompt { text }]);
+        history.release(
+            AgentId::MAIN,
+            &[Released::Prompt {
+                text,
+                blocks: Vec::new(),
+            }],
+        );
         history.said(AgentId::MAIN, &"r".repeat(1_000), Vec::new());
     }
 }

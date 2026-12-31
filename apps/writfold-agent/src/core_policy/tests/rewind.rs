@@ -82,6 +82,7 @@ fn rewind_clears_saw_file_read_credit_via_ledger_cut() -> TestResult {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "first".into(),
+        blocks: Vec::new(),
     });
     settle_driver(
         &mut driver,
@@ -142,6 +143,7 @@ fn rewind_clears_saw_skill_credit_and_satisfied_so_skill_reloads() -> TestResult
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "first".into(),
+        blocks: Vec::new(),
     });
     settle_driver(
         &mut driver,

@@ -98,6 +98,7 @@ fn live(net: bool) -> Live {
     let opened = session.feed(Event::Prompt {
         agent: MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     session.pass_all(&opened);
     let asked = session.feed(Event::ModelCalls {

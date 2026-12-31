@@ -21,6 +21,7 @@ fn a_stop_keeps_unjudged_words_beside_a_siblings_command_on_replay_too() {
     let prompt = |text: &str| Event::Prompt {
         agent: main,
         text: text.into(),
+        blocks: Vec::new(),
     };
     let opened = live.feed(prompt("go"));
     live.pass_all(&opened);

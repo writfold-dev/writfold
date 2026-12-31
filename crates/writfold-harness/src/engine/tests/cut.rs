@@ -42,6 +42,7 @@ pub(super) fn stop_and_go_on(engine: &mut Engine) -> Vec<Released> {
     let asked = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go on".into(),
+        blocks: Vec::new(),
     });
     let (agent, site, wait, call) = waits(&asked)[0];
     let out = engine.step(pass(agent, site, wait, call));
@@ -345,6 +346,7 @@ fn answered_late(verdict: Verdict) -> (Engine, AgentId, Vec<Released>) {
     let asked = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go on".into(),
+        blocks: Vec::new(),
     });
     let (agent, site, wait, call) = waits(&asked)[0];
     let out = engine.step(pass(agent, site, wait, call));

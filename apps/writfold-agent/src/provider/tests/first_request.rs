@@ -38,6 +38,7 @@ fn read_only_child_never_gets_refused_tools_and_starts_under_budget() -> Result<
     let mut model = sample_model()?;
     let main_prompt = [Released::Prompt {
         text: "inspect src/lib.rs".into(),
+        blocks: Vec::new(),
     }];
     model.assemble(AgentId::MAIN, &main_prompt);
     let main_raw = model.body(AgentId::MAIN);
@@ -70,6 +71,7 @@ fn tool_lists_form_three_nested_prefixes() -> Result<(), String> {
     let mut model = sample_model()?;
     let main_prompt = [Released::Prompt {
         text: "inspect src/lib.rs".into(),
+        blocks: Vec::new(),
     }];
     model.assemble(AgentId::MAIN, &main_prompt);
     let main_json: Value =
@@ -144,6 +146,7 @@ fn two_children_of_one_profile_send_byte_identical_prefix_up_to_task() -> Result
                 },
                 Released::Prompt {
                     text: task.to_owned(),
+                    blocks: Vec::new(),
                 },
             ],
         );

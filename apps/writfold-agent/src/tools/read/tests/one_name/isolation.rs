@@ -159,6 +159,7 @@ fn typed_answer_to_child_appears_in_childs_transcript() -> Result<(), String> {
         Event::Prompt {
             agent: AgentId::MAIN,
             text: "go".into(),
+            blocks: Vec::new(),
         },
     )?;
     let (_, kids) = step(

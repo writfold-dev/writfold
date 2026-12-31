@@ -52,6 +52,7 @@ fn hand_over_to_session_parent_ends_child_wakes_once() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "delegate".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -112,6 +113,7 @@ fn handed_over_child_at_session_end_is_stopped_and_told() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,
@@ -164,6 +166,7 @@ fn ordinary_mail_from_outside_never_starts_wake_turn_when_disabled() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut model,

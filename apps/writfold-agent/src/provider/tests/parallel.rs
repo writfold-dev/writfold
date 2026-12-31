@@ -42,6 +42,7 @@ fn two_spawn_calls_in_one_response_start_two_children_at_once_and_both_reports_r
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "look at both".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut adapter,

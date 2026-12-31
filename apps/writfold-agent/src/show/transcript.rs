@@ -171,11 +171,16 @@ impl Transcript {
     ) {
         let at_str = at.map(time::format_utc);
         match event {
-            Event::Prompt { agent, text } => {
+            Event::Prompt {
+                agent,
+                text,
+                blocks,
+            } => {
                 self.scene.apply(&View::Prompt {
                     agent,
                     text: text.clone(),
                     places: Vec::new(),
+                    blocks,
                 });
                 self.entries.push(json!({
                     "kind": "prompt",

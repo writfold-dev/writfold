@@ -150,6 +150,7 @@ fn operator_multiline_mail_appears_with_all_lines_in_child_transcript() {
         Event::Prompt {
             agent: AgentId::MAIN,
             text: "check it".into(),
+            blocks: Vec::new(),
         },
     );
     step_pass(

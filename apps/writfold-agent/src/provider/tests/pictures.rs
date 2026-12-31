@@ -327,7 +327,10 @@ fn journal_sync_failure_blocks_send_and_rewind_preserves_accepted() -> Result<()
     let steps = adapter.next(
         AgentId::MAIN,
         &[
-            Released::Prompt { text: "p".into() },
+            Released::Prompt {
+                text: "p".into(),
+                blocks: Vec::new(),
+            },
             Released::Attached {
                 path: meta.path.clone(),
                 call: CallId(1),

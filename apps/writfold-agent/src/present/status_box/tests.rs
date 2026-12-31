@@ -65,7 +65,7 @@ fn the_line_follows_the_branch_and_the_context() {
         None,
         Some("CTX   74%"),
         Some("CTX !  1%"),
-        Some("CTX !  0% a cut is due"),
+        Some("CTX !0% a cut is due"),
         None,
     ];
     for (view, want) in views.iter().zip(want) {
@@ -121,7 +121,7 @@ fn no_command_is_ever_on_the_line() {
         }
     }
     let [_, _, third] = texts(&present, &scene, 119);
-    assert_eq!(third, "  Stop tester?   esc keep   y stop");
+    assert_eq!(third, "  Stop tester?   ESC keep   y stop");
 }
 
 /// On a key the share follows the newest statement; a window with no share

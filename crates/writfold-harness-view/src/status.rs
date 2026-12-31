@@ -331,6 +331,8 @@ pub enum Pressed {
     Ends,
     /// `[` / `]` or `Alt+↑↓`: jump to previous / next prompt (#1908).
     JumpPrompt,
+    /// `/` in the pager: search the transcript (#1802).
+    Search,
     /// Left, right, Tab and the numbers: another tab of `/usage`.
     Turn,
 }

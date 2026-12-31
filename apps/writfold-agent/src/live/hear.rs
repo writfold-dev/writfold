@@ -430,6 +430,7 @@ mod tests {
         let _ = engine.step(Event::Prompt {
             agent: AgentId::MAIN,
             text: "work".into(),
+            blocks: Vec::new(),
         });
         assert_ne!(engine.phase(AgentId::MAIN), Some(Phase::Idle));
 

@@ -17,6 +17,7 @@ fn reach_mid_turn_weigh(engine: &mut Engine) {
     let open = engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "first".into(),
+        blocks: Vec::new(),
     });
     let pc = consult_of(&open, Site::PromptSubmit).unwrap_or(Consult(0));
     engine.step(answer(pc, Site::PromptSubmit, Verdict::pass()));
@@ -267,6 +268,7 @@ fn a_message_typed_during_a_mid_turn_cut_goes_in_the_request_after_it() {
     engine.step(Event::Prompt {
         agent: AgentId::MAIN,
         text: "also check tests".into(),
+        blocks: Vec::new(),
     });
     let pre = consult_of(&pre_cmds, Site::PreCompact).unwrap_or(Consult(0));
     let dig = engine.step(answer(pre, Site::PreCompact, Verdict::pass()));
@@ -296,7 +298,7 @@ fn a_message_typed_during_a_mid_turn_cut_goes_in_the_request_after_it() {
         sent.iter().any(|c| matches!(
             c,
             Command::Request { released, .. }
-                if released.iter().any(|r| matches!(r, Released::Prompt { text } if text == "also check tests"))
+                if released.iter().any(|r| matches!(r, Released::Prompt { text, .. } if text == "also check tests"))
         )),
         "{sent:?}"
     );

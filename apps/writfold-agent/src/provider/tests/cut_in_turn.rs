@@ -55,6 +55,7 @@ fn oversized_result_and_typed_message_stay_unsent_and_out_of_summary() {
         agent,
         &[Released::Prompt {
             text: "earlier prompt".into(),
+            blocks: Vec::new(),
         }],
     );
     for n in 0..3 {
@@ -86,6 +87,7 @@ fn oversized_result_and_typed_message_stay_unsent_and_out_of_summary() {
             },
             Released::Prompt {
                 text: "typed while working".into(),
+                blocks: Vec::new(),
             },
         ],
     );
@@ -181,6 +183,7 @@ fn loopback_mid_turn_cut_sends_marker_summary_and_replays_identically() {
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "work through it".into(),
+        blocks: Vec::new(),
     });
     let mut ports = Ports {
         model: &mut live,

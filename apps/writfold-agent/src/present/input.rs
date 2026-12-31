@@ -4,6 +4,22 @@
 //! input immediately.
 use super::*;
 
+/// Put `text` and its restored folded paste blocks into both the prompt editor
+/// and the surface synchronously on the owner thread (#1466).
+pub(super) fn load_prompt_with_blocks(
+    present: &mut Present,
+    text: String,
+    blocks: Vec<writfold_harness::event::PasteBlock>,
+) {
+    crate::edge::put_in_with_blocks(&mut present.reader, &text, &blocks, &present.local);
+    let pastes = crate::edge::reader_pastes(&present.reader);
+    present.surface.load_with_pastes(&text, pastes);
+    if !text.is_empty() {
+        let now = present.owner.now();
+        present.owner.sync_prompt(true, present.lists(), Some(now));
+    }
+}
+
 impl Present {
     /// What every input changes, whatever it is.
     pub(super) fn noted(&mut self, input: &Input) {
@@ -32,7 +48,9 @@ impl Present {
             | Input::Mode
             | Input::Screen(edge::ScreenKey::Take)
             | Input::Menu(_) => true,
-            Input::Submit(line) => line.starts_with('/'),
+            Input::Submit(line) => line
+                .trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}')
+                .starts_with('/'),
             _ => false,
         };
         if asks {
