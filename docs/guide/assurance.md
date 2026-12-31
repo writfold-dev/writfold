@@ -2334,12 +2334,12 @@ Every claimed kernel called outside `crates/writfold-core/` without a planted-mi
 | `writfold_core.native.grants.lend` | `crates/writfold-harness/src/engine/agents.rs`, `crates/writfold-harness/src/engine/lifecycle/cont.rs` |
 | `writfold_core.native.instructions.plan` | `apps/writfold-agent/src/instructions.rs` |
 | `writfold_core.native.mail.route` | `crates/writfold-harness/src/engine/mail.rs` |
-| `writfold_core.native.mode.ceiling` | `apps/writfold-agent/src/authority_table/admission.rs`, `apps/writfold-agent/src/session/moded.rs` |
+| `writfold_core.native.mode.ceiling` | `apps/writfold-agent/src/authority_table/admission.rs`, `apps/writfold-agent/src/session/env.rs`, `apps/writfold-agent/src/session/moded.rs` |
 | `writfold_core.native.mode.in_cycle` | `crates/writfold-harness/src/engine/moded.rs` |
 | `writfold_core.native.mode.keeps` | `apps/writfold-agent/src/live/play/modes.rs` |
 | `writfold_core.native.mode.resume` | `crates/writfold-harness/src/engine/moded.rs` |
-| `writfold_core.native.mode.start` | `apps/writfold-agent/src/session/moded.rs`, `crates/writfold-harness/src/engine/moded.rs` |
-| `writfold_core.native.mode.stricter` | `apps/writfold-agent/src/standings/modes.rs`, `crates/writfold-harness/src/engine/moded.rs` |
+| `writfold_core.native.mode.start` | `apps/writfold-agent/src/session/env.rs`, `apps/writfold-agent/src/session/moded.rs`, `crates/writfold-harness/src/engine/moded.rs` |
+| `writfold_core.native.mode.stricter` | `apps/writfold-agent/src/session/env.rs`, `apps/writfold-agent/src/standings/modes.rs`, `crates/writfold-harness/src/engine/moded.rs` |
 | `writfold_core.native.mode.switch` | `crates/writfold-harness/src/engine/moded.rs` |
 | `writfold_core.native.policy.host_satisfiable` | `apps/writfold-agent/src/skills.rs` |
 | `writfold_core.native.policy.judge` | `apps/writfold-agent/src/core_policy/deliver_site.rs`, `apps/writfold-agent/src/core_policy/mail_site.rs`, `apps/writfold-agent/src/core_policy/skill_sites.rs`, `apps/writfold-agent/src/core_policy/stands.rs` |
