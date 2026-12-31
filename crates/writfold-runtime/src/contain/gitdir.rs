@@ -197,6 +197,26 @@ impl Walk<'_> {
     }
 }
 
+/// Whether a bare Git directory (such as a repository under `~/.cargo/git/db`)
+/// holds a remote URL with an embedded credential, includes external files, or
+/// has an unreadable/incomplete config file (#1107).
+pub fn bare_has_secret(git_dir: &Path) -> bool {
+    let config_path = gitconfig::file(git_dir);
+    let Ok(real) = std::fs::canonicalize(&config_path) else {
+        return false;
+    };
+    let Ok(text) = text_of(&real) else {
+        return true;
+    };
+    let config = gitconfig::read(&text);
+    if !config.whole() {
+        return true;
+    }
+    let mut found = Vec::new();
+    secrets_in(&config, &mut found);
+    !found.is_empty() || config.includes().next().is_some()
+}
+
 /// Add the remotes of `config` with an address that holds a secret.
 fn secrets_in(config: &Config, found: &mut Vec<String>) {
     for (at, key, value) in config.variables() {
@@ -368,6 +388,36 @@ mod tests {
             write(tree.join(".git"), format!("gitdir: ../{target}\n"))?;
             assert_eq!(outside(&tree), Vec::<PathBuf>::new(), "{target}");
         }
+        Ok(())
+    }
+
+    #[test]
+    fn bare_has_secret_detects_remote_tokens_and_includes() -> TestResult {
+        let held = Dir::new("gitdir-bare-secret").map_err(|e| e.to_string())?;
+        let dir = std::fs::canonicalize(&held).map_err(|e| e.to_string())?;
+        let clean = dir.join("clean");
+        std::fs::create_dir_all(&clean).map_err(|e| e.to_string())?;
+        std::fs::write(
+            clean.join("config"),
+            "[remote \"origin\"]\n\turl = https://github.com/org/repo.git\n",
+        )
+        .map_err(|e| e.to_string())?;
+        assert!(!bare_has_secret(&clean));
+
+        let with_pw = dir.join("with_pw");
+        std::fs::create_dir_all(&with_pw).map_err(|e| e.to_string())?;
+        std::fs::write(
+            with_pw.join("config"),
+            "[remote \"origin\"]\n\turl = https://user:secret-tok@github.com/org/repo.git\n",
+        )
+        .map_err(|e| e.to_string())?;
+        assert!(bare_has_secret(&with_pw));
+
+        let with_inc = dir.join("with_inc");
+        std::fs::create_dir_all(&with_inc).map_err(|e| e.to_string())?;
+        std::fs::write(with_inc.join("config"), "[include]\n\tpath = ../other\n")
+            .map_err(|e| e.to_string())?;
+        assert!(bare_has_secret(&with_inc));
         Ok(())
     }
 }

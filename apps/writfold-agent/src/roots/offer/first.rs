@@ -132,12 +132,17 @@ fn launcher(machine: &Machine) -> bool {
 }
 
 /// What a Rust project needs beside its programs: the registry's index and
-/// cache, and where rustup is the launcher its settings and the toolchain's
-/// folders.
+/// cache, git dependency databases (`git/db`, #1107), and where rustup is the
+/// launcher its settings and the toolchain's folders.
 fn of_rust(home: &Path, tree: &Path, machine: &Machine) -> Vec<PathBuf> {
     let under = |set: &Option<PathBuf>, name| set.clone().unwrap_or_else(|| home.join(name));
-    let registry = under(&machine.cargo_home, ".cargo").join("registry");
-    let mut all = vec![registry.join("index"), registry.join("cache")];
+    let cargo = under(&machine.cargo_home, ".cargo");
+    let registry = cargo.join("registry");
+    let mut all = vec![
+        registry.join("index"),
+        registry.join("cache"),
+        cargo.join("git/db"),
+    ];
     let rustup = under(&machine.rustup_home, ".rustup");
     if let Some(chain) = toolchain(&rustup, tree).filter(|_| launcher(machine)) {
         all.push(rustup.join("settings.toml"));

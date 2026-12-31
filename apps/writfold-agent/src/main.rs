@@ -4,6 +4,13 @@
 //! `--script FILE` drives a scripted model through Core's real policy and
 //! the `read` and `kb` tools (#483).
 #![forbid(unsafe_code)]
+
+// Linked for what it defines, C's `malloc`, `free`, `calloc`, `realloc` and
+// `posix_memalign` (#1304, matching apps/writfold #1211); nothing here names
+// an item of it.
+#[cfg(target_env = "musl")]
+use tikv_jemallocator as _;
+
 /// The version `--version` prints and `/help` names.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// How requests name the program: its name and version, and nothing about

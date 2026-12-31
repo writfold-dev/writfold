@@ -20,6 +20,7 @@ use writfold_harness::{
 use writfold_harness_view::scene::Scene;
 
 mod driven;
+mod env;
 pub(crate) mod moded;
 mod opened;
 mod tooling;
@@ -306,7 +307,9 @@ pub(crate) fn instruct(
     let decl = policy.declared();
     let declared = crate::declared::row(&decl);
     let models = crate::child_models::tell(at, driver, model);
-    let row = (found.row.iter().map(String::as_str))
+    let environment = env::block(at, engine, policy);
+    let row = std::iter::once(environment.as_str())
+        .chain(found.row.iter().map(String::as_str))
         .chain(declared.as_deref())
         .chain(models.as_deref())
         .collect::<Vec<_>>()

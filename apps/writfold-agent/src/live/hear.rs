@@ -27,7 +27,7 @@ fn during(event: &Event, later: &VecDeque<Msg>) -> bool {
         | Event::Attach(_)
         | Event::TakeBack
         | Event::OperatorMail { .. } => later.is_empty(),
-        Event::OperatorAnswer { .. } | Event::OperatorChose { .. } => true,
+        Event::OperatorAnswer { .. } | Event::OperatorChose { .. } | Event::Task(_) => true,
         Event::WayOut { .. } => false,
         // They rewrite or end the conversation the turn is in.
         Event::Compact { .. }
@@ -45,7 +45,6 @@ fn during(event: &Event, later: &VecDeque<Msg>) -> bool {
         | Event::Work(_)
         | Event::AuthChanged { .. }
         | Event::Goal { .. }
-        | Event::Task(_)
         | Event::Instructions(_)
         | Event::Profiles(_) => false,
         // The host's and the driver's own, never typed.
@@ -334,6 +333,8 @@ mod tests {
 
     #[test]
     fn what_takes_away_is_heard_at_once_and_goes_first() {
+        use writfold_core::native::task::Stopper;
+        use writfold_harness::event::TaskEvent;
         let agent = AgentId::MAIN;
         let take = [
             Event::Interrupt { agent },
@@ -342,6 +343,10 @@ mod tests {
             Event::AllowOpen { keep: false },
             Event::Work(WorkAsk::Drop { id: 1 }),
             Event::Work(WorkAsk::Gone { path: "/a".into() }),
+            Event::Task(TaskEvent::Stop {
+                id: 1,
+                by: Stopper::Operator,
+            }),
         ];
         for event in take {
             assert!(
@@ -354,5 +359,97 @@ mod tests {
             Some(Event::Work(WorkAsk::Drop { id: 3 }))
         );
         assert_eq!(dropped("/a"), None);
+    }
+
+    fn sample_task_events() -> [Event; 4] {
+        use writfold_core::native::task::{How, Stopper};
+        use writfold_harness::event::TaskEvent;
+        [
+            Event::Task(TaskEvent::Start {
+                id: 1,
+                owner: AgentId::MAIN,
+                command: "cargo test".into(),
+                why: "verify".into(),
+                marked: true,
+                attended: true,
+                started_ms: 100,
+            }),
+            Event::Task(TaskEvent::Output {
+                id: 1,
+                lines: 3,
+                last_line: "running 3 tests".into(),
+            }),
+            Event::Task(TaskEvent::End {
+                id: 1,
+                how: How::Exit {
+                    code: 0,
+                    whole: true,
+                },
+                ended_ms: 200,
+            }),
+            Event::Task(TaskEvent::Stop {
+                id: 2,
+                by: Stopper::Operator,
+            }),
+        ]
+    }
+
+    /// #1913: `Event::Task(_)` (`Start`, `Output`, `End`, `Stop`) arriving
+    /// during an active turn is delivered immediately (never queued behind
+    /// `waiting.later`) and updates the engine live without starting a wake
+    /// turn mid-turn.
+    #[test]
+    fn task_events_deliver_live_during_active_turn_without_mid_turn_wake() {
+        use writfold_harness::{
+            event::{Command, TaskConfig, TaskEvent, TaskView},
+            turn::Phase,
+        };
+        let mut waiting = Waiting::default();
+        waiting
+            .later
+            .push_back(Msg::Event(Event::Compact { asked: None }));
+        let mut after = Vec::new();
+        let events = sample_task_events();
+        for ev in &events {
+            assert!(during(ev, &waiting.later), "{ev:?} must pass during()");
+            assert_eq!(
+                beside(Msg::Event(ev.clone()), &mut waiting, &mut after).as_ref(),
+                Some(ev),
+                "{ev:?} must deliver beside()"
+            );
+        }
+        assert_eq!(waiting.later.len(), 1);
+        assert!(after.is_empty());
+
+        let (mut engine, _) = Engine::new();
+        engine.step(Event::Task(TaskEvent::Configure(TaskConfig {
+            on: true,
+            ..TaskConfig::default()
+        })));
+        engine.step(Event::SessionStart);
+        let _ = engine.step(Event::Prompt {
+            agent: AgentId::MAIN,
+            text: "work".into(),
+        });
+        assert_ne!(engine.phase(AgentId::MAIN), Some(Phase::Idle));
+
+        let (mut started, mut output, mut ended, mut woke) = (false, false, false, false);
+        for ev in events.into_iter().take(3) {
+            for cmd in engine.step(ev) {
+                match cmd {
+                    Command::Show(View::Task(TaskView::Started { id: 1, .. })) => started = true,
+                    Command::Show(View::Task(TaskView::Output {
+                        id: 1, lines: 3, ..
+                    })) => output = true,
+                    Command::Show(View::Task(TaskView::Ended { id: 1, .. })) => ended = true,
+                    Command::Show(View::Task(TaskView::Woken { .. })) | Command::Request { .. } => {
+                        woke = true;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert!(started && output && ended);
+        assert!(!woke, "must not start a wake turn mid-turn");
     }
 }

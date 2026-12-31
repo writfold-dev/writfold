@@ -51,6 +51,12 @@ unicode-width = "=0.2.0"
 [target.'cfg(loom)'.dependencies]
 loom = "=0.7.2"
 
+# The musl build's allocator (#1304, matching apps/writfold #1211): jemalloc
+# under C's own names, so Rust and SQLite allocations go through it instead of
+# musl's single-lock mallocng.
+[target.'cfg(target_env = "musl")'.dependencies]
+tikv-jemallocator = { version = "=0.8.0", default-features = false, features = ["unprefixed_malloc_on_supported_platforms"] }
+
 [lints]
 workspace = true
 

@@ -29,8 +29,8 @@ pub(crate) use kept::{
 };
 pub use kept::{accept, accepted};
 pub use offer::{
-    First, Machine, Met, Shared, is_browsers, is_registry, named_library, only_the_registry,
-    point_browsers, shown, wanted,
+    First, Machine, Met, Shared, git_db_has_secret, is_browsers, is_registry, named_library,
+    only_the_registry, point_browsers, point_cargo, shown, wanted,
 };
 pub use parse::{ParsedScope, StatementBlock, parse};
 pub use reports::Tracker;
@@ -237,8 +237,15 @@ impl Roots {
                     "{named}: a root is never the home folder, the file system's root or a folder that holds the work tree"
                 ));
             }
+            if git_db_has_secret(&real) {
+                return Err(format!(
+                    "{named}: a cargo git/db repository holds a remote credential or unreadable config"
+                ));
+            }
             roots.masked.extend(credentials(&real)?);
-            if real.file_name().is_some_and(|name| name == "bin") || real.join("bin").is_dir() {
+            if !is_registry(&real)
+                && (real.file_name().is_some_and(|name| name == "bin") || real.join("bin").is_dir())
+            {
                 roots.path.push(if real.join("bin").is_dir() {
                     real.join("bin")
                 } else {
@@ -253,6 +260,7 @@ impl Roots {
             }
         }
         for folder in roots.bind.clone() {
+            point_cargo(&mut roots, &folder);
             point_browsers(&mut roots, &folder);
         }
         Ok(roots)

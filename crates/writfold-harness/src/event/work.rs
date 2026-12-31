@@ -51,6 +51,7 @@ impl super::Event {
                 | Self::Mode(_)
                 | Self::AllowOpen { .. }
                 | Self::Work(WorkAsk::Drop { .. } | WorkAsk::Gone { .. })
+                | Self::Task(super::TaskEvent::Stop { .. })
         )
     }
 }

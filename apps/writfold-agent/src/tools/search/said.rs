@@ -48,19 +48,11 @@ pub(super) fn outcome(
     if !text.is_empty() {
         text.push('\n');
     }
-    text.push_str(&format!(
-        "# {} of {} {} shown; {} {} files; skipped {} (too_large {}, not_text {}, unreadable {}, ignored {}); matches cut {}\n",
-        shown_n,
-        scan.total,
-        if want.paths_only { "paths" } else { "matches" },
-        if want.paths_only { "looked at" } else { "searched" },
-        scan.searched,
-        skipped.too_large + skipped.not_text + skipped.unreadable + skipped.ignored,
-        skipped.too_large,
-        skipped.not_text,
-        skipped.unreadable,
-        skipped.ignored,
-        cut
+    text.push_str(&summary_line(
+        want.paths_only,
+        (shown_n, scan.total, scan.searched),
+        &skipped,
+        (cut, ended.is_none()),
     ));
     stopped_early(&mut text, ended, rel);
     if cut > 0 {
@@ -91,6 +83,36 @@ pub(super) fn outcome(
             lines: None,
         },
     }
+}
+
+/// The `# ...` summary line beneath search results (#1912).
+fn summary_line(
+    paths_only: bool,
+    (shown_n, total, searched): (u64, u64, u64),
+    skipped: &Skipped,
+    (cut, finished): (u64, bool),
+) -> String {
+    let skipped_total = skipped.too_large + skipped.not_text + skipped.unreadable + skipped.ignored;
+    let exhausted = if cut == 0 && finished && skipped_total > 0 {
+        "; no more pages (partial due to skipped files)"
+    } else {
+        ""
+    };
+    format!(
+        "# {} of {} {} shown; {} {} files; skipped {} (too_large {}, not_text {}, unreadable {}, ignored {}); matches cut {}{}\n",
+        shown_n,
+        total,
+        if paths_only { "paths" } else { "matches" },
+        if paths_only { "looked at" } else { "searched" },
+        searched,
+        skipped_total,
+        skipped.too_large,
+        skipped.not_text,
+        skipped.unreadable,
+        skipped.ignored,
+        cut,
+        exhausted
+    )
 }
 
 /// What a walk that ended early says: how far it got, where it was and the

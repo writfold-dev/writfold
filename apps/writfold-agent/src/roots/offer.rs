@@ -220,6 +220,7 @@ fn fits(folder: &Path, home: &Path, tree: &Path, roots: &Roots) -> bool {
     let sign_in = roots.problem.is_some()
         || (named_library(folder) && !stands(folder))
         || bars_a_root(folder, home, &roots.signin)
+        || cargo::git_db_has_secret(folder)
         || !credentials(folder).is_ok_and(|found| found.is_empty());
     plain
         && fit(
@@ -363,8 +364,7 @@ mod left;
 mod libs;
 mod loads;
 pub use browsers::{is_browsers, point as point_browsers};
-pub use cargo::is_registry;
-pub use cargo::only_the_registry;
+pub use cargo::{git_db_has_secret, is_registry, only_the_registry, point as point_cargo};
 pub use first::{First, Machine, wanted};
 pub use libs::{named_library, stands};
 #[cfg(test)]

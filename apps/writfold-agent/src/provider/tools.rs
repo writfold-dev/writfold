@@ -129,7 +129,7 @@ fn session_tools() -> Vec<Value> {
         ),
         function(
             "search",
-            "Search the work tree for text, or list paths with `paths`. Literal by default; `regex` makes `pattern` a regular expression. Results are in sorted path order and say what was searched and what was skipped (too large, not text, unreadable, ignored); a result that skipped or cut anything is partial and ends with the step for the rest. A search is not a read: read a file before editing it.",
+            "Search the work tree for text, or list paths with `paths`. Literal by default; `regex` makes `pattern` a regular expression. Results are in sorted path order and report what was searched and skipped (too large, not text, unreadable, ignored). Any skip or cut makes coverage partial; only cut or stopped-early results emit `next:` to continue. A search is not a read: read a file before editing it.",
             &json!({"pattern": text("the text to find"),
                     "paths": text("list paths instead of searching text: `*` is every file in the tree, `src/` is one folder, `*.py` is a name at any depth, `src/*` is one level"),
                     "path": text("the directory or file to search, relative to the work tree, or a full path in a work folder or in a folder the session shows (Git is not asked there, so nothing counts as ignored)"),

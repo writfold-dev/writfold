@@ -47,6 +47,9 @@ pub mod withhold;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+pub(crate) use brief::ENV_MAX_LINES;
+pub(crate) use brief::{Environment, environment_block};
 pub use digest::{due_at, hard_at};
 pub use endpoint::offered;
 pub use limits::key_page;

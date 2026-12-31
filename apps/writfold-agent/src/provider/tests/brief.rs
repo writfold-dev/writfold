@@ -134,3 +134,106 @@ fn no_decision_depends_on_the_text() -> TestResult {
     }
     Ok(())
 }
+
+/// #1909: instructions state the exact per-step call cap (`batch::MAX_CALLS`),
+/// and when `[tasks] on = true`, `run` discloses `background: true` constraints.
+#[test]
+fn instructions_and_task_schema_disclose_call_cap_and_background_constraints() -> TestResult {
+    let cap = writfold_core::native::batch::MAX_CALLS.to_string();
+    let mut m = model("http://127.0.0.1:1".into())?;
+    m.assemble(AgentId::MAIN, &[prompt("hi".into())]);
+    let main_body: Value =
+        serde_json::from_str(&m.body(AgentId::MAIN)).map_err(|e| e.to_string())?;
+    let main_instr = main_body["instructions"].as_str().unwrap_or_default();
+    assert!(
+        main_instr.contains(&format!("Up to {cap} independent calls")),
+        "{main_instr}"
+    );
+    let child = AgentId(1);
+    m.grants(child, &[writfold_core::native::authority::Act::Read]);
+    m.assemble(child, &[prompt("hi".into())]);
+    let child_body: Value = serde_json::from_str(&m.body(child)).map_err(|e| e.to_string())?;
+    let child_instr = child_body["instructions"].as_str().unwrap_or_default();
+    assert!(
+        child_instr.contains(&format!("Up to {cap} independent calls")),
+        "{child_instr}"
+    );
+
+    // With tasks enabled, `run`'s `background` and `timeout_s` disclose constraints.
+    m.tasks_on(true);
+    let tasks_body: Value =
+        serde_json::from_str(&m.body(AgentId::MAIN)).map_err(|e| e.to_string())?;
+    let run = tasks_body["tools"]
+        .as_array()
+        .and_then(|arr| arr.iter().find(|t| t["name"] == "run"))
+        .ok_or("no run tool")?;
+    let bg_desc = run["parameters"]["properties"]["background"]["description"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        bg_desc.contains("timeout_s") && bg_desc.contains("write") && bg_desc.contains("outside"),
+        "{bg_desc}"
+    );
+    let to_desc = run["parameters"]["properties"]["timeout_s"]["description"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        to_desc.contains("foreground only") && to_desc.contains("background"),
+        "{to_desc}"
+    );
+    Ok(())
+}
+
+/// #1422: the host-written environment block is deterministic, strictly
+/// bounded to 15 lines (even with adversarial inputs), covers all host facts,
+/// and never leaks secrets.
+#[test]
+fn environment_block_is_bounded_deterministic_and_leaks_no_secrets() {
+    use crate::provider::{ENV_MAX_LINES, Environment, environment_block};
+    use writfold_core::native::approval::Mode;
+    let env = Environment {
+        work_tree: "/work/repo\nINJECTED\x1b[31m".into(),
+        git_branch: Some("branch main\nmore".into()),
+        os: "linux",
+        arch: "x86_64",
+        mode: Mode::Auto,
+        open_kept: false,
+        programs: (0..25).map(|i| format!("tool{i}")).collect(),
+        checks: vec!["quality".into(), "unit".into()],
+    };
+    let a = environment_block(&env);
+    let b = environment_block(&env);
+    assert_eq!(a, b, "environment block must be deterministic");
+    assert!(
+        a.lines().count() <= ENV_MAX_LINES,
+        "exceeded {ENV_MAX_LINES} lines:\n{a}"
+    );
+    assert!(a.starts_with("== ENVIRONMENT ==\n"), "{a}");
+    assert!(a.ends_with("\n== END =="), "{a}");
+    assert!(a.contains("work tree: /work/repo INJECTED"), "{a}");
+    assert!(a.contains("Git work tree, branch main more"), "{a}");
+    assert!(
+        a.contains("platform: linux/x86_64; commands run under `sh`"),
+        "{a}"
+    );
+    assert!(a.contains("`$HOME` and `~` are `/tmp`"), "{a}");
+    assert!(a.contains("mode: auto"), "{a}");
+    assert!(a.contains("programs: tool0"), "{a}");
+    assert!(a.contains("checks: quality, unit"), "{a}");
+    assert!(!a.contains('\x1b'), "control characters must be stripped");
+
+    // Open mode without open_kept clearly states sandbox is off.
+    let open_env = Environment {
+        mode: Mode::Open,
+        open_kept: false,
+        git_branch: None,
+        programs: Vec::new(),
+        checks: Vec::new(),
+        ..env
+    };
+    let open_block = environment_block(&open_env);
+    assert!(open_block.contains("not a Git work tree"), "{open_block}");
+    assert!(open_block.contains("sandbox: off"), "{open_block}");
+    assert!(!open_block.contains("programs:"), "{open_block}");
+    assert!(!open_block.contains("checks:"), "{open_block}");
+}

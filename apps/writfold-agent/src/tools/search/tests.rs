@@ -353,3 +353,39 @@ fn a_walk_is_bounded_goes_no_deeper_than_its_glob_and_can_be_stopped() -> TestRe
     assert_eq!(again.status, Status::Ok, "a stop is for one call");
     Ok(())
 }
+
+/// #1912: `search` tool description distinguishes skipped files (partial
+/// coverage without pagination) from cut/stopped-early results (which emit
+/// `next:`), and output for `cut == 0` with ignored files states there are no
+/// more pages instead of implying pagination.
+#[test]
+fn search_description_and_partial_ignored_output_agree() -> TestResult {
+    let defs = crate::provider::tool_definitions();
+    let search_def = defs
+        .iter()
+        .find(|d| d["name"] == "search")
+        .ok_or("no search tool")?;
+    let desc = search_def["description"].as_str().unwrap_or_default();
+    assert!(
+        desc.contains(
+            "Any skip or cut makes coverage partial; only cut or stopped-early results emit `next:`"
+        ),
+        "{desc}"
+    );
+    let (_dir, found) = tree("partial-ignored")?;
+    let tool = over(found);
+    let out = run(&tool, "TODO", serde_json::json!({}));
+    assert_eq!(out.receipt.coverage, Coverage::Partial { left: 2 });
+    assert!(
+        out.text
+            .contains("matches cut 0; no more pages (partial due to skipped files)"),
+        "{}",
+        out.text
+    );
+    assert!(
+        !out.text.contains("next: search"),
+        "exhausted search with only ignored skips must not emit next:: {}",
+        out.text
+    );
+    Ok(())
+}
