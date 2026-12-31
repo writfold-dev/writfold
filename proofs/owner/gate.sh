@@ -3,7 +3,7 @@
 # (#1795, RFC 2026-12-27-one-owner-of-the-screen).
 # Separate from Core's `proofs/` and `proofs/cells/` so neither triggers the other.
 #
-# Usage inside `ghcr.io/tauten-dev/tauten-lean:v2.4.0` (or with local Lean 4.35):
+# Usage inside `ghcr.io/tauten-dev/tauten-lean:v2.11.1` (or with local Lean 4.35):
 #   bash proofs/owner/gate.sh
 set -euo pipefail
 

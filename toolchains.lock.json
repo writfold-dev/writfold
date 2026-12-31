@@ -3,8 +3,8 @@
   "admitted": true,
   "scope": "Exact executable/image identity admitted for local development qualification. This is not a passed WF01 offline-closure or product proof claim.",
   "image": {
-    "reference": "writfold-tools@sha256:4a137ee5f2fcfbe9a76fdf50f7de3861129229118b834839a3b2cf24ceb102c4",
-    "id": "sha256:4a137ee5f2fcfbe9a76fdf50f7de3861129229118b834839a3b2cf24ceb102c4",
+    "reference": "writfold-tools@sha256:d9a2e8e519ebb1c4757ee048cc18ba1dce31e891bff750fb541739e71436dea3",
+    "id": "sha256:d9a2e8e519ebb1c4757ee048cc18ba1dce31e891bff750fb541739e71436dea3",
     "platform": "linux/amd64",
     "base": "ubuntu:24.04@sha256:a61567bd31828687156d735ea8eb01ba4e37636e225dd6a48ba94136a70d9d61",
     "dockerfile_frontend": "docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e",
@@ -12,7 +12,7 @@
   },
   "observation": {
     "path": "qualification/toolchain-observation.json",
-    "sha256": "d151a52ad3b6c4ceea39517ee154b9a567352ffff6276e433e5429838aa52381"
+    "sha256": "bccc41b5117ac742a2cd17bc9d8f0fcae723f60438041fa014ef8a90410675c6"
   },
   "target": "x86_64-unknown-linux-musl",
   "compiler": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
@@ -119,13 +119,13 @@
     },
     {
       "name": "cargo-tauten",
-      "version": "2.4.0",
+      "version": "2.11.1",
       "platform": "linux/amd64",
-      "url": "https://github.com/tauten-dev/tauten/releases/tag/v2.4.0",
-      "archive_sha256": "1dda8f8b967f9c40294689ac76f5f24329bd225645cff3f113abe2339240c68e",
-      "executable_sha256": "1dda8f8b967f9c40294689ac76f5f24329bd225645cff3f113abe2339240c68e",
+      "url": "https://github.com/tauten-dev/tauten/releases/tag/v2.11.1",
+      "archive_sha256": "41f6395ee07adee22abb68f6d3d67850024f1ef73a1245f89d707225c2a24d04",
+      "executable_sha256": "41f6395ee07adee22abb68f6d3d67850024f1ef73a1245f89d707225c2a24d04",
       "license": "MIT",
-      "provenance": "Copied in docker/Dockerfile.tools from ghcr.io/tauten-dev/tauten-cli:v2.4.0 (tag v2.4.0, commit 7c49364b357b7c86648de518e579192a78f6fd0e) alongside tauten-driver (sha256:2a98f95f91ccf861286e89ba60632075bf434731f2a89e21ff95cd386e3d4ceb) and pinned nightly-2026-09-17 sysroot. Executed identity retained in qualification/toolchain-observation.json."
+      "provenance": "Copied in docker/Dockerfile.tools from ghcr.io/tauten-dev/tauten-cli:v2.11.1 (tag v2.11.1, commit 1552c0a0) alongside tauten-driver (sha256:b501c27e0409577c80e055b034af5ebc4733de4d2fd62395dd2dc1ec12e6f717) and pinned nightly-2026-09-17 sysroot. Executed identity retained in qualification/toolchain-observation.json."
     },
     {
       "name": "kani",

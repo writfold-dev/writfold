@@ -1,6 +1,14 @@
 # tauten adoption
 
-## Current state (tauten 2.4 / v2.4.0, 30 December 2026)
+## Current state (tauten 2.11 / v2.11.1, 31 December 2026)
+
+Upgraded to **tauten 2.11 (`v2.11.1`, commit `1552c0a0`)** ([#1928](https://github.com/writfold-dev/writfold/issues/1928), advancing [#1920](https://github.com/writfold-dev/writfold/issues/1920)), pinning `tauten`, `ghcr.io/tauten-dev/tauten-cli:v2.11.1`, and `ghcr.io/tauten-dev/tauten-lean:v2.11.1` across Cargo, Docker, proofs, scripts, and admitted `writfold-tools@sha256:d9a2e8e519eb`:
+
+- **Minimal pure-crate runtime closure (`default-features = false`):** Workspace `tauten` dependency now sets `default-features = false` (tauten#265), keeping `getrandom` and `rustix` completely out of pure deterministic crates (`writfold-domain`, `writfold-sources`, `writfold-records`, `writfold-harness`) while letting IO crates opt into `entropy`, `identity`, or Unix `dir-fd` (`ReadDirFd`/`WriteDirFd` + symlink-following/`resolve`/`create_dir_all`) explicitly as needed.
+- **Lean-proved transitive dependency deny & manifest `allowed_deps` (`TAU-M005`, `TAU-M002`):** Enabled `[dependencies_policy] deny = ["openssl", "openssl-sys"]` in `tauten.v2.toml` to enforce rustls-only builds transitively via the Lean-proved `ext_dep_check` kernel, alongside manifest `allowed_deps` checking (`TAU-M002`), `<impl T>` MIR normalization, held-fd `*at` / `AT_FDCWD` detection, and zero ratchet regressions (`0 error(s)` across 17 crates, `kernel budget_clean=true`).
+- **Compiled Rust Aeneas splitter & offline extraction (`cargo-tauten split-lean`, `v2.11.1`):** Upgraded `compose.proofs.yaml`, `proofs/gate.sh`, `proofs/cells/gate.sh`, `proofs/owner/gate.sh`, `proofs/refresh.sh`, and `scripts/` to `tauten-lean:v2.11.1` (defaulting `CARGO_NET_OFFLINE=true` in `proofs extract`), refreshed `cells-proofs.json`, `owner-proofs.json`, `THIRD-PARTY-NOTICES`, and `bounded.json`, and verified `cargo-tauten proofs` and `scripts/tauten-check`.
+
+### Prior state (tauten 2.4 / v2.4.0, 30 December 2026)
 
 Upgraded to **tauten 2.4 (`v2.4.0`, commit `7c49364`)** ([#1926](https://github.com/writfold-dev/writfold/issues/1926), advancing [#1920](https://github.com/writfold-dev/writfold/issues/1920)), pinning `tauten`, `ghcr.io/tauten-dev/tauten-cli:v2.4.0`, and `ghcr.io/tauten-dev/tauten-lean:v2.4.0` across Cargo, Docker, proofs, scripts, and admitted `writfold-tools@sha256:4a137ee5f2fc`:
 

@@ -9,7 +9,7 @@
 # 5. Single-session in-Lean kernel calibration (`proofs/Calibrate.lean`),
 #    emitting `CALIBRATE_SUMMARY ... failures=0` checked by `cargo tauten proofs`.
 #
-# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.4.0:
+# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.11.1:
 #   cargo-tauten proofs [--update]
 #   bash proofs/gate.sh [--update]
 set -euo pipefail

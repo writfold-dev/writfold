@@ -68,9 +68,9 @@ gix-index = { version = "=0.59.0", default-features = false }
 gix-object = { version = "=0.67.0", default-features = false }
 gix-odb = { version = "=0.88.0", default-features = false }
 gix-ref = { version = "=0.70.0", default-features = false }
-# tauten 2.4 runtime library & Sovel macros (#1899, #1905, #1926): narrow capabilities,
+# tauten 2.11 runtime library & Sovel macros (#1899, #1905, #1926, #1928): narrow capabilities,
 # decidable refinement types, revision-stamped workflow state, and MIR markers.
-tauten = { git = "https://github.com/tauten-dev/tauten", tag = "v2.4.0" }
+tauten = { git = "https://github.com/tauten-dev/tauten", tag = "v2.11.1", default-features = false }
 # Deterministic, hermetic Starlark guest for `compose` (#1863, #1864, RFC
 # 2026-12-27-a-script-looks-and-proposes): isolated in `writfold-agent` alone.
 starlark = "=0.14.3"

@@ -1,4 +1,4 @@
-# tauten 2.4.0 configuration for the Writfold workspace (#1898, #1899, #1905, #1926).
+# tauten 2.11.1 configuration for the Writfold workspace (#1898, #1899, #1905, #1926, #1928).
 # Pure crates and components are locked to `effects = []`; Core (writfold,
 # writfold-app, writfold-kb, writfold-index, writfold-runtime) is locked
 # network-free; intra-crate components quarantine the writfold-kb and
@@ -328,6 +328,10 @@ cycle_warn_lines = 10000
 cycle_warn_share = 0.50
 require_component_coverage = true
 ratchet_file = "tauten-modules-ratchet.toml"
+
+[dependencies_policy]
+# Transitive rustls-only enforcement via Lean-proved TAU-M005 (tauten v2.7.0+, #1928).
+deny = ["openssl", "openssl-sys"]
 
 [structure]
 max_cognitive_complexity = 25

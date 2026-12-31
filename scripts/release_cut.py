@@ -744,7 +744,7 @@ def claims_done(cut: Cut) -> str | None:
 
 
 def do_claims(cut: Cut) -> str:
-    """Run `cargo-tauten proofs` inside `ghcr.io/tauten-dev/tauten-lean:v2.4.0`."""
+    """Run `cargo-tauten proofs` inside `ghcr.io/tauten-dev/tauten-lean:v2.11.1`."""
     head = cut.head()
     cut.sh("claims", *release_script(cut), "claims", "--no-preflight")
     marker = proofs_marker(cut)
@@ -781,7 +781,7 @@ def do_replay(cut: Cut) -> str:
     marker = replay_passed(cut)
     cut.sh("replay", sys.executable, "scripts/instance-replay", "run",
            "--writfold", str(cut.build_dir(cut.head()) / cut.asset),
-           "--image", os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.4.0"),
+           "--image", os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.11.1"),
            "--jobs", "4", "--out", str(marker.parent),
            "--known", "fixtures/instance-replay/known.json")
     marker.write_text("passed\n")

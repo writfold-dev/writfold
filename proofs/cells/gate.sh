@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end pure-integer Lean 4 proof gate for crates/writfold-cells (#1400, #1923).
-# Zero Charon/Aeneas extraction; runs in <5 s inside ghcr.io/tauten-dev/tauten-lean:v2.4.0.
+# Zero Charon/Aeneas extraction; runs in <5 s inside ghcr.io/tauten-dev/tauten-lean:v2.11.1.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

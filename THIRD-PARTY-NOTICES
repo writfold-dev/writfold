@@ -1092,11 +1092,11 @@ take_mut 0.2.2
   authors: Sgeo <sgeoster@gmail.com>
   texts: LICENSE [148]
 
-tauten 2.4.0
+tauten 2.11.1
   license: MIT OR Apache-2.0
   texts: none
 
-tauten-pool-kernel 2.4.0
+tauten-pool-kernel 2.11.1
   license: MIT OR Apache-2.0
   texts: none
 
@@ -1282,8 +1282,8 @@ starlark 0.14.3: ships no license file
 starlark_map 0.14.2: ships no license file
 static_interner 0.1.3: ships no license file
 strong_hash 0.1.0: ships no license file
-tauten 2.4.0: ships no license file
-tauten-pool-kernel 2.4.0: ships no license file
+tauten 2.11.1: ships no license file
+tauten-pool-kernel 2.11.1: ships no license file
 
 == Texts ==
 
