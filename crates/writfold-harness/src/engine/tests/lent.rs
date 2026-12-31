@@ -408,6 +408,7 @@ fn commit(message: &str) -> Wanted {
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     }));
     wanted
 }

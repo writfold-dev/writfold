@@ -31,6 +31,7 @@ pub(super) fn rows() -> [Row; 3] {
             commits: vec![("4f2a91c".into(), "a change".into())],
         }),
         forward: None,
+        proposal: None,
     }));
     let mut forward = row(
         "forward",
@@ -58,6 +59,7 @@ pub(super) fn rows() -> [Row; 3] {
             target: "main".into(),
             commits: vec![("9b1e2d3".into(), "advance".into())],
         }),
+        proposal: None,
     }));
     let mut merge = row(
         "merge",

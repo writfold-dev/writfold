@@ -1,5 +1,6 @@
 //! Bounded Starlark value validation, deterministic JSON serialization,
 //! insertion-ordered formatting, and pointer-address rejection (#1863).
+use super::marker::as_marker;
 use serde_json::{Map, Value as Json};
 use starlark::values::dict::DictRef;
 use starlark::values::list::ListRef;
@@ -65,6 +66,11 @@ fn spend(budget: &mut usize, cost: usize) -> Result<(), String> {
 fn to_json_inner(val: Value<'_>, depth: usize, budget: &mut usize) -> Result<Json, String> {
     if depth > MAX_VALUE_DEPTH {
         return Err("value nesting exceeds maximum depth".into());
+    }
+    if let Some(marker) = as_marker(val) {
+        let label = format!("planned #{}", marker.id);
+        spend(budget, label.len().saturating_add(2))?;
+        return Ok(Json::String(label));
     }
     if val.is_none() {
         spend(budget, 4)?;
@@ -159,6 +165,18 @@ fn format_ordered(
 ) -> Result<(), String> {
     if depth > MAX_VALUE_DEPTH {
         return Err("value nesting exceeds maximum depth".into());
+    }
+    if let Some(marker) = as_marker(val) {
+        let label = format!("planned #{}", marker.id);
+        if depth == 0 {
+            spend(budget, label.len())?;
+            out.push_str(&label);
+        } else {
+            let q = format!("\"{label}\"");
+            spend(budget, q.len())?;
+            out.push_str(&q);
+        }
+        return Ok(());
     }
     if let Some(s) = val.unpack_str() {
         if depth == 0 {

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="A script&#x27;s proposed change: Pressing `d` toggles the scrollable diff inline before deciding.">
+<title>A script&#x27;s proposed change: Pressing `d` toggles the scrollable diff inline before deciding.</title>
+<rect width="876" height="322" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="51.6" y="128" width="806.4" height="22" rx="0" fill="#3D1C22"/>
+<rect x="51.6" y="150" width="806.4" height="22" rx="0" fill="#163022"/>
+<rect x="12.0" y="238" width="852.0" height="22" rx="4" fill="#23262E"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#EAB642">! main · CHANGE</tspan><tspan x="782.4" fill="#858B98">1 REQUEST</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">merge · change:7, proposed by a script · rename parse_header to read_header</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">14 files, 23 places · diff (press d for summary)</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">  --- a/crates/writfold-core/src/native/batch.rs</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">  +++ b/crates/writfold-core/src/native/batch.rs</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#FFCFD5">│   - parse_header(buf);</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#C3F0D4">│   + read_header(buf);</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">y  take it   d  summary   n  leave it</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#E5E7EC"> Yes</tspan><tspan x="110.4" fill="#858B98">    take it</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">2.</tspan><tspan x="76.8" fill="#F5F6F9"> No</tspan><tspan x="102.0" fill="#858B98">     leave it</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">3.</tspan><tspan x="76.8" fill="#E5E7EC"> Other</tspan><tspan x="127.2" fill="#858B98">  leave it, and say what to do instead</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">esc no · enter sends No · ↑↓ move · y yes · d summary · n no · o other</tspan></text>
+</g>
+</svg>

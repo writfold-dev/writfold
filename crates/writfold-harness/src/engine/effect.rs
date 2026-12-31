@@ -21,6 +21,9 @@ pub(super) fn gate(held: &super::Held) -> Site {
     if publishes && call.kind == Kind::Shell {
         return Site::Publish;
     }
+    if call.commit.as_deref().is_some_and(|p| p.proposal.is_some()) {
+        return Site::PreTool;
+    }
     match call.kind {
         Kind::Skill => Site::SkillLoad,
         Kind::Spawn => Site::SubagentStart,
@@ -45,6 +48,9 @@ pub(super) fn gate(held: &super::Held) -> Site {
 pub(crate) fn of(call: &Call, said: Option<&Wants>) -> Act {
     if matches!(call.tool.as_str(), "wait" | "stop" | "hand_over") {
         return Act::Spawn;
+    }
+    if call.commit.as_deref().is_some_and(|p| p.proposal.is_some()) {
+        return Act::Write;
     }
     match call.kind {
         Kind::Read => Act::Read,

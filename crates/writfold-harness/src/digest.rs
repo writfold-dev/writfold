@@ -45,22 +45,38 @@ pub fn canonical(call: &Call) -> String {
     }
     // The branch and the parent of a commit are part of what an answer names.
     if let Some(plan) = &call.commit {
-        for part in [&plan.branch, &plan.parent] {
-            let part = part.as_deref().unwrap_or_default();
-            out.push_str(&format!("{}:{part};", part.len()));
-        }
-        if let Some(push) = &plan.push {
-            for part in [&push.remote, &push.branch, &push.tip] {
-                out.push_str(&format!("{}:{part};", part.len()));
-            }
-        }
-        if let Some(fwd) = &plan.forward {
-            for part in [&fwd.folder, &fwd.branch, &fwd.from, &fwd.to] {
-                out.push_str(&format!("{}:{part};", part.len()));
-            }
-        }
+        append_plan(&mut out, plan);
     }
     out
+}
+
+fn push_part(out: &mut String, part: &str) {
+    out.push_str(&format!("{}:{part};", part.len()));
+}
+
+fn append_plan(out: &mut String, plan: &crate::event::PlannedCommit) {
+    for part in [&plan.branch, &plan.parent] {
+        push_part(out, part.as_deref().unwrap_or_default());
+    }
+    if let Some(push) = &plan.push {
+        for part in [&push.remote, &push.branch, &push.tip] {
+            push_part(out, part);
+        }
+    }
+    if let Some(fwd) = &plan.forward {
+        for part in [&fwd.folder, &fwd.branch, &fwd.from, &fwd.to] {
+            push_part(out, part);
+        }
+    }
+    if let Some(prop) = &plan.proposal {
+        push_part(out, &prop.id);
+        for file in &prop.files {
+            push_part(out, &format!("{}:{}", file.path, file.places));
+        }
+        for row in &prop.diff {
+            push_part(out, row);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -60,6 +60,7 @@ fn planned(place: WorkPlace, barred: Option<&str>) -> Wanted {
         }),
         push: None,
         forward: None,
+        proposal: None,
     }));
     wanted
 }

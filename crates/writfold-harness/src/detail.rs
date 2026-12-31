@@ -60,6 +60,11 @@ impl Detail {
     pub fn send_provider(&self) -> Option<&SendProvider> {
         self.work_meta.send_provider.as_ref()
     }
+
+    /// What a `merge {"from": "change:N"}` call proposed by `compose` would apply (#1865).
+    pub fn proposal(&self) -> Option<&ProposalDetail> {
+        self.work_meta.proposal.as_ref()
+    }
 }
 
 /// First-use consent metadata when a child would run on another provider (#1125).
@@ -87,6 +92,8 @@ pub struct WorkMeta {
     pub keepable: bool,
     /// Cross-provider child consent metadata (#1125).
     pub send_provider: Option<SendProvider>,
+    /// What a `merge {"from": "change:N"}` call proposed by `compose` would apply (#1865).
+    pub proposal: Option<ProposalDetail>,
 }
 
 /// A commit as the box shows it, beside its message.
@@ -96,6 +103,21 @@ pub struct CommitFacts {
     pub branch: Option<String>,
     /// The files, the parent and the hooks, a name and a value each.
     pub rows: Vec<(&'static str, String)>,
+}
+
+/// A script-proposed change as the `merge · change:N` box shows it (#1865).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ProposalDetail {
+    /// Proposal id, e.g. `"change:7"`.
+    pub id: String,
+    /// Optional script `why` description.
+    pub why: Option<String>,
+    /// How many looks the script made.
+    pub looks: usize,
+    /// Total edited places across all files.
+    pub total_places: usize,
+    /// Files touched with their place counts, in script order.
+    pub files: Vec<(String, usize)>,
 }
 
 /// The detail of a call that asks the operator; `digest` is the host's
@@ -146,6 +168,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
     planned::adding(&mut detail, call);
     planned::pushing(&mut detail, call);
     planned::forwarding(&mut detail, call);
+    planned::proposing(&mut detail, call);
     detail
 }
 

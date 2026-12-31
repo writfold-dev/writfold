@@ -7,7 +7,7 @@ use writfold_harness::id::CallId;
 
 /// Known read address schemes, named in refusal messages.
 pub const KNOWN: &str =
-    "path, git:<rev>:<path>, kb:<id>, agent:<path>, agents:, task:<id>, result:<id>";
+    "path, git:<rev>:<path>, kb:<id>, agent:<path>, agents:, task:<id>, result:<id>, change:<id>";
 
 /// The store and cell a `read` subject names.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -22,6 +22,8 @@ pub enum Address {
     Result(CallId),
     /// Background task output snapshot (`task:N`).
     Task(u64),
+    /// Proposed change diff from a `compose` script (`change:N`, #1865).
+    Change(u64),
     /// A blob or folder listing at a Git revision (`git:REV:PATH`).
     Git {
         rev: String,
@@ -169,6 +171,14 @@ pub fn resolve(subject: &str) -> Result<Address, String> {
         "task" => rest.parse::<u64>().map(Address::Task).map_err(|_| {
             format!("error: invalid task address {subject:?}; next: use task:<number>")
         }),
+        "change" => rest
+            .parse::<u64>()
+            .ok()
+            .filter(|n| *n > 0)
+            .map(Address::Change)
+            .ok_or_else(|| {
+                format!("error: invalid change address {subject:?}; next: use change:<number>")
+            }),
         "git" => parse_git(subject, rest),
         "kb" => parse_kb(subject, rest),
         _ => Err(format!(

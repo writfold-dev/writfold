@@ -315,8 +315,11 @@ pub(in crate::engine) fn forward_needed(
             verdict,
             Decision::Deny,
             barred,
-            "resolve the blocker and try forward again, or use your own shell",
+            "resolve the blocker and try merge again",
         ));
+    }
+    if plan.proposal.is_some() {
+        return None;
     }
     let declared = engine.standings.declared(Reach::Commit);
     if approval::local_git_standing(engine.mode(), LocalGit::Forward, Some(declared))

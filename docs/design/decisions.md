@@ -69,3 +69,15 @@ The rows under the status line say who is waiting.
 A reviewer was spawned without the right to ask. Refused, and no box opens.
 
 ![A child asks, 2 of 2](decisions/children-2.svg)
+
+## A script's proposed change
+
+**Built.** Built in [#1865](https://github.com/writfold-dev/writfold/issues/1865).
+
+Summary view of `merge · change:7, proposed by a script`.
+
+![A script's proposed change, 1 of 2](decisions/proposal-1.svg)
+
+Pressing `d` toggles the scrollable diff inline before deciding.
+
+![A script's proposed change, 2 of 2](decisions/proposal-2.svg)

@@ -106,6 +106,7 @@ fn planned_as(wt: &Worktree, agent: AgentId, asked: &RemoveAsked) -> Result<Plan
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     })
 }
 

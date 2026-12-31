@@ -118,6 +118,9 @@ pub struct Draft {
     pub(super) window: usize,
     /// The command's last row has been on screen.
     pub seen_end: bool,
+    /// When showing a script-proposed `merge · change:N` box, whether the
+    /// operator toggled `d` to view the full diff (#1865).
+    pub show_diff: bool,
     /// The tab has been on screen.
     pub(super) seen: bool,
     /// The answer kept for Review.
@@ -150,7 +153,8 @@ impl Draft {
             scroll: 0,
             total: 0,
             window: WINDOW,
-            seen_end: ask.question.is_some(),
+            seen_end: ask.question.is_some() || ask.detail.proposal().is_some(),
+            show_diff: false,
             seen: false,
             kept: None,
             sent: false,

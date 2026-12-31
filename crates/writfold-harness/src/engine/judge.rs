@@ -130,6 +130,7 @@ impl Engine {
                 own_kept: call.shows.iter().any(|shown| shown.own),
                 keepable: approvals::work::keepable_offer(call, &detail.offered, &detail.work),
                 send_provider: None,
+                proposal: detail.work_meta.proposal.take(),
             };
             super::unlisted::fill_cross_provider_detail(self, call, &mut detail);
             detail.shown = self.already_shown(call);

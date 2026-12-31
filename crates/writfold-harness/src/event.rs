@@ -24,7 +24,9 @@ pub use modes::{Lasts, ModeShown, ModesShown, Now, Row, Says};
 pub use paste::{
     PasteBlock, count_label, count_lines_chars, format_prompt, join_prompts, shift_blocks,
 };
-pub use planned::{NewTree, PlannedCommit, PlannedForward, PlannedPush};
+pub use planned::{
+    NewTree, PlannedCommit, PlannedForward, PlannedProposal, PlannedProposalFile, PlannedPush,
+};
 pub use tasks::{
     SessionPresence, SessionWord, Stopper, TaskConfig, TaskEvent, TaskHow, TaskView, how_words,
 };

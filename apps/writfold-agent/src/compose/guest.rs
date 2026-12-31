@@ -1,13 +1,15 @@
-//! Hermetic Starlark guest evaluator (#1863, #1864).
+//! Hermetic Starlark guest evaluator (#1863, #1864, #1865).
 //!
 //! Runs a parsed Starlark script inside a bounded `Evaluator` using the
-//! hermetic globals from [`super::builtins`] and a safe per-thread host bridge
-//! (zero `unsafe`, zero `thread_local!`).
+//! hermetic globals from [`super::builtins`], AST-guided marker guards from
+//! [`super::marker`], and a safe per-thread host bridge (zero `unsafe`, zero
+//! `thread_local!`).
 use super::bounds::{
     Bounds, MAX_CALLSTACK, MeterState, StepMeter, anyhow_msg, extract_starlark_error,
     has_pointer_address, parse_script, serialize_value,
 };
 use super::builtins::globals;
+use super::marker::guard_markers;
 use serde_json::Value as Json;
 use starlark::PrintHandler;
 use starlark::environment::Module;
@@ -28,6 +30,21 @@ pub struct LookRequest {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum LookResponse {
     Ok { value: Json, bytes: usize },
+    Error(String),
+    Stopped(String),
+}
+
+/// One in-memory edit planned by the Starlark script (#1865).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EditRequest {
+    pub line: u32,
+    pub args: Json,
+}
+
+/// Answer returned from the host for one `edit(...)` call.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum EditResponse {
+    Planned(u64),
     Error(String),
     Stopped(String),
 }
@@ -58,7 +75,8 @@ struct HostBridge {
     total_bytes: usize,
     bounds: Bounds,
     stopped: Option<String>,
-    callback: Box<dyn FnMut(LookRequest) -> LookResponse + Send>,
+    on_look: Box<dyn FnMut(LookRequest) -> LookResponse + Send>,
+    on_edit: Box<dyn FnMut(EditRequest) -> EditResponse + Send>,
 }
 
 /// Per-thread bridge registry (safe `Mutex`, zero `unsafe`, thread-isolated for
@@ -129,7 +147,7 @@ pub(super) fn call_host_look(
         tool: tool.to_owned(),
         args,
     };
-    match (bridge.callback)(req) {
+    match (bridge.on_look)(req) {
         LookResponse::Ok { value, bytes } => {
             if bytes > bridge.bounds.max_value_bytes {
                 return Err(starlark::Error::new_other(anyhow_msg(&format!(
@@ -164,13 +182,72 @@ pub(super) fn call_host_look(
     }
 }
 
-/// Evaluate `source` under `bounds`, calling `on_look` synchronously at each
-/// `read`/`search`/`kb` pause.
+pub(super) fn call_host_edit(
+    eval: &Evaluator<'_, '_, '_>,
+    args: Json,
+) -> Result<u64, starlark::Error> {
+    let line = current_line(eval);
+    let args_len = args.to_string().len();
+    let tid = std::thread::current().id();
+    let Ok(mut guard) = BRIDGES.lock() else {
+        return Err(starlark::Error::new_other(anyhow_msg(
+            "compose bridge lock poisoned",
+        )));
+    };
+    let Some((_, bridge)) = guard.iter_mut().find(|(id, _)| *id == tid) else {
+        return Err(starlark::Error::new_other(anyhow_msg(
+            "compose host bridge is not active",
+        )));
+    };
+    if args_len > bridge.bounds.max_value_bytes {
+        return Err(starlark::Error::new_other(anyhow_msg(&format!(
+            "line {line}: `edit` arguments exceed value byte cap"
+        ))));
+    }
+    match (bridge.on_edit)(EditRequest { line, args }) {
+        EditResponse::Planned(id) => Ok(id),
+        EditResponse::Error(msg) => {
+            let text = if msg.starts_with("line ") {
+                msg
+            } else {
+                format!("line {line}: {msg}")
+            };
+            Err(starlark::Error::new_other(anyhow_msg(&text)))
+        }
+        EditResponse::Stopped(reason) => {
+            bridge.stopped = Some(reason.clone());
+            Err(starlark::Error::new_other(anyhow_msg(&reason)))
+        }
+    }
+}
+
+/// Evaluate `source` under `bounds`, calling `on_look` at each look pause.
+/// Any `edit(...)` receives a sequential marker stub (`#1`, `#2`, ...).
+#[cfg(test)]
 pub fn eval_script<F>(source: &str, bounds: Bounds, on_look: F) -> EvalOutcome
 where
     F: FnMut(LookRequest) -> LookResponse + Send + 'static,
 {
-    let ast = match parse_script(source) {
+    let mut seq: u64 = 0;
+    eval_script_with_edits(source, bounds, on_look, move |_req| {
+        seq = seq.saturating_add(1);
+        EditResponse::Planned(seq)
+    })
+}
+
+/// Evaluate `source` under `bounds`, routing looks to `on_look` and in-memory
+/// edits to `on_edit` (#1865).
+pub fn eval_script_with_edits<F, E>(
+    source: &str,
+    bounds: Bounds,
+    on_look: F,
+    on_edit: E,
+) -> EvalOutcome
+where
+    F: FnMut(LookRequest) -> LookResponse + Send + 'static,
+    E: FnMut(EditRequest) -> EditResponse + Send + 'static,
+{
+    let ast = match parse_and_guard(source) {
         Ok(ast) => ast,
         Err((line, message)) => {
             return EvalOutcome::Error {
@@ -193,7 +270,8 @@ where
                 total_bytes: 0,
                 bounds,
                 stopped: None,
-                callback: Box::new(on_look),
+                on_look: Box::new(on_look),
+                on_edit: Box::new(on_edit),
             },
         ));
     }
@@ -211,6 +289,15 @@ where
         let eval_res = eval.eval_module(ast, &globals);
         finish_eval(eval_res, tid, &meter, bounds)
     })
+}
+
+fn parse_and_guard(source: &str) -> Result<starlark::syntax::AstModule, (u32, String)> {
+    let raw_ast = parse_script(source)?;
+    let guarded = guard_markers(source, &raw_ast)?;
+    if guarded == source {
+        return Ok(raw_ast);
+    }
+    parse_script(&guarded)
 }
 
 fn finish_eval(

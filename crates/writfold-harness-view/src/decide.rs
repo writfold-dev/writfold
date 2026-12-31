@@ -32,6 +32,7 @@ mod keys;
 mod letters;
 mod paint;
 mod permission;
+mod proposal;
 mod query;
 mod review;
 mod tabs;

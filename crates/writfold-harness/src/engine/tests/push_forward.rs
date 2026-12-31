@@ -52,6 +52,7 @@ fn planned_push(
             commits: vec![("1234567".into(), "Add push tool".into())],
         }),
         forward: None,
+        proposal: None,
     }));
     wanted
 }
@@ -78,6 +79,7 @@ fn planned_forward(folder: Option<&str>, branch: &str, from: &str, to: &str) -> 
             target: "main".into(),
             commits: vec![("bbbbbbb".into(), "Advance base".into())],
         }),
+        proposal: None,
     }));
     wanted
 }
@@ -326,6 +328,7 @@ fn worktree_refuses_when_new_path_would_cover_repository() {
         }),
         push: None,
         forward: None,
+        proposal: None,
     }));
     let out = judged(&mut engine, bad);
     assert!(boxed(&out).is_none(), "must refuse without a box");

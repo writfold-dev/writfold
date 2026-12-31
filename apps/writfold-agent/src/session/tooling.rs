@@ -42,6 +42,8 @@ fn host_git_tools(
     trees: &crate::trees::Trees,
     work: &crate::work::Folders,
     roots: crate::roots::Shared,
+    proposals: crate::compose::proposal::ProposalStore,
+    undo: crate::tools::edit::undo::UndoStore,
 ) -> (
     tools::Commit,
     tools::Worktree,
@@ -74,6 +76,8 @@ fn host_git_tools(
         },
         tools::Merge {
             work: work.clone(),
+            proposals,
+            undo,
             ..tools::Merge::new(at.cwd.clone(), trees.clone(), policy.seen.clone())
         },
     )
@@ -105,6 +109,7 @@ fn make_read_edit_run(
     trees: &crate::trees::Trees,
     work: &crate::work::Folders,
     retained: tools::Retained,
+    undo: crate::tools::edit::undo::UndoStore,
     (roots, stops): (crate::roots::Shared, Arc<tools::run::stops::Stops>),
 ) -> (tools::Read, tools::Edit, tools::Search, tools::Run) {
     let read = tools::Read {
@@ -123,7 +128,7 @@ fn make_read_edit_run(
         tree: at.cwd.clone(),
         trees: trees.clone(),
         seen: policy.seen.clone(),
-        undo: session_undo(policy),
+        undo,
     };
     let search = tools::Search {
         work: work.clone(),
@@ -157,15 +162,31 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
     );
     let (kb, delivering) = outside_tree(at, policy, (&roots, &stops));
     let retained = make_retained(at, policy);
-    let (trees, work, tasks_mgr) = (
+    let (trees, work, tasks_mgr, proposals, undo) = (
         policy.trees.clone(),
         crate::work::Folders::default(),
         retained.tasks.clone(),
+        retained.proposals.clone(),
+        session_undo(policy),
     );
-    let (commit, worktree, push, forward, merge) =
-        host_git_tools(at, policy, &trees, &work, roots.clone());
-    let (read, edit, search, run) =
-        make_read_edit_run(at, policy, &trees, &work, retained, (roots, stops.clone()));
+    let (commit, worktree, push, forward, merge) = host_git_tools(
+        at,
+        policy,
+        &trees,
+        &work,
+        roots.clone(),
+        proposals.clone(),
+        undo.clone(),
+    );
+    let (read, edit, search, run) = make_read_edit_run(
+        at,
+        policy,
+        &trees,
+        &work,
+        retained,
+        undo,
+        (roots, stops.clone()),
+    );
     tools::CoreTools {
         web: tools::Web {
             stops,
@@ -187,7 +208,7 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
             kb: kb.clone(),
         },
         report: report_tool(at, policy),
-        compose: crate::compose::host::ComposeTool,
+        compose: crate::compose::host::ComposeTool { proposals },
         deliver: tools::Deliver(delivering.clone()),
         publish: tools::Publish(delivering),
         commit,

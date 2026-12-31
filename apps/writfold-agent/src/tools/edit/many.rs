@@ -17,7 +17,7 @@ use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, ResultClass, Stat
 use writfold_harness::wants::Act;
 
 /// The replacements a call asks for, or why it asks for none.
-pub(super) fn replacements(args: &serde_json::Value) -> Result<Vec<Replace>, String> {
+pub(in crate::tools) fn replacements(args: &serde_json::Value) -> Result<Vec<Replace>, String> {
     let one = |value: &serde_json::Value| {
         let (before, after) = (value["before"].as_str()?, value["after"].as_str()?);
         Some(Replace {
@@ -59,7 +59,7 @@ pub(super) fn lines_of(text: &[u8], needle: &[u8]) -> Vec<usize> {
 
 /// Why the kernel refused, with the step that would meet it (#1584). `at`
 /// is the replacement it stopped at, of `list`.
-pub(super) fn refusal(
+pub(in crate::tools) fn refusal(
     balk: Balk,
     lost: Option<LostWhy>,
     path: &str,

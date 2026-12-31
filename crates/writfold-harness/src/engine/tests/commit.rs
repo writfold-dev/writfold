@@ -25,6 +25,7 @@ fn plan(branch: &str) -> PlannedCommit {
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     }
 }
 

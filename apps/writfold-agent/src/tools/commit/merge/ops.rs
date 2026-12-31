@@ -13,6 +13,7 @@ pub(super) enum MergeHow {
     Forward,
     Merge,
     Adopt,
+    Change,
 }
 
 pub(super) struct MergeAsked {
@@ -35,6 +36,8 @@ pub(super) fn asked(args: &str) -> Option<MergeAsked> {
         Some("forward") => MergeHow::Forward,
         Some("merge") => MergeHow::Merge,
         Some("adopt") => MergeHow::Adopt,
+        Some("change") => MergeHow::Change,
+        None if from.starts_with("change:") => MergeHow::Change,
         None if from.starts_with("agent:") => MergeHow::Adopt,
         _ => return None,
     };

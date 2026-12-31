@@ -18,9 +18,9 @@
 //! checked once more. That check narrows the window for a writer outside
 //! the harness and cannot close it (`spec/HarnessEdit.tla`, `WindowLoss`),
 //! so the work tree must have one writer: this session.
-mod change;
-mod create;
-mod many;
+pub(in crate::tools) mod change;
+pub(in crate::tools) mod create;
+pub(in crate::tools) mod many;
 mod op;
 pub(crate) mod perform;
 pub mod undo;
@@ -51,13 +51,13 @@ pub struct Edit {
     pub undo: undo::UndoStore,
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(in crate::tools) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// Write `bytes` beside `file`, sync, check the target is still `was`,
 /// then rename over it. Temp file names both process id and call id (#989).
-fn publish(
+pub(in crate::tools) fn publish(
     claimed: &Claimed,
     call_id: u64,
     file: &Path,

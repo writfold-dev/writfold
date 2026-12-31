@@ -73,6 +73,7 @@ fn examples() -> Vec<(&'static str, Value)> {
             "merge",
             json!({"how": "merge", "from": "topic", "message": "Merge topic"}),
         ),
+        ("merge", json!({"from": "change:7"})),
         (
             "ask",
             json!({"question": "Which?", "many": false, "typed": true,

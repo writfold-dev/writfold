@@ -33,6 +33,8 @@ pub struct Retained {
     pub tasks_hours: u64,
     /// Live agent addresses and per-agent call numbers (#1838).
     pub(crate) roster: Arc<Mutex<Roster>>,
+    /// Session-scoped store of script-proposed changes for `read change:N` (#1865).
+    pub proposals: crate::compose::proposal::ProposalStore,
 }
 
 impl Default for Retained {
@@ -43,6 +45,7 @@ impl Default for Retained {
             tasks: super::tasks::TaskManager::default(),
             tasks_hours: crate::roots::tasks_cfg::DEFAULT_HOURS,
             roster: Arc::default(),
+            proposals: crate::compose::proposal::ProposalStore::default(),
         }
     }
 }
@@ -57,6 +60,7 @@ impl Retained {
             journal: Some(crate::journal::path(git_dir, session)),
             tasks_hours: crate::roots::tasks_cfg::DEFAULT_HOURS,
             roster: Arc::default(),
+            proposals: crate::compose::proposal::ProposalStore::default(),
         }
     }
 

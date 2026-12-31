@@ -207,6 +207,7 @@ impl Forward {
                 target: asked.to.clone(),
                 commits,
             }),
+            proposal: None,
         })
     }
 

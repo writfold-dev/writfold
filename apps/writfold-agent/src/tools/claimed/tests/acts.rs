@@ -135,6 +135,9 @@ pub(super) fn merged() -> TestResult {
         seen: Default::default(),
         env: world.env(),
         bound: std::time::Duration::from_secs(30),
+        proposals: Default::default(),
+        undo: Default::default(),
+        before_change_file: None,
     };
     let args = r#"{"how":"forward","from":"ahead"}"#;
     let mut asked = call("merge", Kind::Forward, "ahead", args);

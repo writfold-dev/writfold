@@ -1,11 +1,29 @@
 //! Executing one already-judged look (`read`, `search`, or read-only `kb`)
 //! inside `compose` without crediting `Seen` or `saw:` witnesses (#1864).
+mod plan;
+
 use super::CoreTools;
 use crate::compose::bounds::MAX_VALUE_BYTES;
 use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
-use writfold_harness::port::LookAnswer;
+use writfold_harness::port::{LookAnswer, LookScript};
 use writfold_harness::tool::{Allowed, Call, Coverage, Status};
+
+/// Start a live `compose` script with host-side in-memory edit planning (#1865).
+pub(super) fn start_script(tools: &CoreTools, call: &Call) -> Box<dyn LookScript> {
+    let planner = plan::HostEditPlanner {
+        agent: call.agent,
+        tree: tools.edit.tree.clone(),
+        kb: tools.edit.kb.clone(),
+        trees: tools.trees.clone(),
+        work: tools.edit.work.clone(),
+    };
+    crate::compose::host::ComposeScript::start(
+        call,
+        tools.compose.proposals.clone(),
+        Box::new(planner),
+    )
+}
 
 /// Execute one judged look inside `compose`.
 pub(super) fn run_look(tools: &CoreTools, call: &Call, allowed: &Allowed) -> LookAnswer {

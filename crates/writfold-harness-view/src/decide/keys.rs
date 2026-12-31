@@ -58,6 +58,19 @@ impl Box {
             Key::Prev => self.turn(-1),
             Key::Left if !typing => self.turn(-1),
             Key::Right if !typing => self.turn(1),
+            Key::Char('d')
+                if !typing
+                    && self
+                        .asked(asks)
+                        .is_some_and(|ask| ask.detail.proposal().is_some())
+                    && self.live() =>
+            {
+                self.dropped = 0;
+                if let Some(draft) = self.draft_mut() {
+                    draft.show_diff = !draft.show_diff;
+                    draft.scroll = 0;
+                }
+            }
             // Every letter that is a key has been named by now.
             Key::Char(letter) if !typing && letter != ' ' => {
                 self.dropped = self.dropped.saturating_add(1);

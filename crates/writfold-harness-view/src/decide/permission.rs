@@ -5,6 +5,7 @@ use super::{
     draft::{Row, offers_folders, offers_keep_folders, wider},
     facts,
     paint::Page,
+    proposal,
     text::{self, CommandRow},
 };
 use crate::cells::Room;
@@ -41,7 +42,12 @@ fn rows(ask: &AskRow, room: Room) -> Vec<CommandRow> {
 }
 
 /// How many rows the command takes in this room.
-pub(super) fn total_rows(ask: &AskRow, room: Room) -> usize {
+pub(super) fn total_rows(ask: &AskRow, draft: Option<&Draft>, room: Room) -> usize {
+    if ask.detail.proposal().is_some()
+        && let Some(d) = draft
+    {
+        return proposal::total_rows(d, &ask.detail.change, room);
+    }
     rows(ask, room).len()
 }
 
@@ -363,6 +369,10 @@ pub(super) fn lines(boxed: &Box, ask: &AskRow, name: &dyn Fn(AgentId) -> String,
     let Some(draft) = boxed.draft() else {
         return;
     };
+    if let Some(prop) = ask.detail.proposal() {
+        proposal::lines(draft, prop, &ask.detail.change, draft.row(ask), page);
+        return;
+    }
     let room = page.room;
     let rail = page.rail();
     let who = if ask.address.is_empty() {

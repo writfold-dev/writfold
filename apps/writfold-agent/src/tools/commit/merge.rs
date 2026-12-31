@@ -1,5 +1,6 @@
 //! `merge` (#1738): unified local ref & child-worktree change tool with
 //! `how: "forward" | "merge" | "adopt"`.
+mod change;
 mod ops;
 
 use super::{
@@ -21,6 +22,11 @@ use writfold_harness::{
     wants::{Places, Wants},
 };
 
+/// Test-only hook invoked before writing file `idx` of a proposed change (#1865).
+#[cfg(test)]
+pub type ChangeFileHook =
+    std::sync::Arc<dyn Fn(usize, &std::path::Path) -> Result<(), String> + Send + Sync>;
+
 pub struct Merge {
     pub tree: PathBuf,
     pub trees: crate::trees::Trees,
@@ -28,6 +34,14 @@ pub struct Merge {
     pub seen: crate::seen::Seen,
     pub env: Vec<(OsString, OsString)>,
     pub bound: Duration,
+    /// Session-scoped store of script-proposed changes (`change:N`, #1865).
+    pub proposals: crate::compose::proposal::ProposalStore,
+    /// Shared session-local preimage retention store so `/undo` takes back merged proposals (#1865).
+    pub undo: crate::tools::edit::undo::UndoStore,
+    /// Test-only hook invoked before writing file `idx` of a proposed change
+    /// to simulate a stop or mid-change fault cleanly.
+    #[cfg(test)]
+    pub before_change_file: Option<ChangeFileHook>,
 }
 
 impl Merge {
@@ -39,6 +53,10 @@ impl Merge {
             seen,
             env: operator_env(),
             bound: BOUND,
+            proposals: crate::compose::proposal::ProposalStore::default(),
+            undo: crate::tools::edit::undo::UndoStore::default(),
+            #[cfg(test)]
+            before_change_file: None,
         }
     }
 
@@ -77,6 +95,9 @@ impl Merge {
     }
 
     fn planned_as(&self, agent: AgentId, asked: &MergeAsked) -> Result<PlannedCommit, String> {
+        if asked.how == MergeHow::Change {
+            return change::planned_change(&self.proposals, &asked.from);
+        }
         if asked.how == MergeHow::Adopt {
             let _child = parse_child_id(&asked.from)
                 .ok_or_else(|| format!("merge adopt: `{}` does not name a child id", asked.from))?;
@@ -92,6 +113,7 @@ impl Merge {
                 made: None,
                 push: None,
                 forward: None,
+                proposal: None,
             });
         }
         let (at, folder) = self.place_of(agent, asked.repository.as_deref())?;
@@ -128,6 +150,7 @@ impl Merge {
                 target: asked.from.clone(),
                 commits,
             }),
+            proposal: None,
         })
     }
 
@@ -151,6 +174,7 @@ impl Merge {
             MergeHow::Forward => self.make_forward(claimed, call, &git, shown, fwd),
             MergeHow::Merge => self.make_clean_merge(claimed, call, &git, (&asked, shown, fwd)),
             MergeHow::Adopt => self.make_adopt(call, &asked),
+            MergeHow::Change => Err("proposed change must be applied via make_change".into()),
         }
     }
 
@@ -329,11 +353,25 @@ impl Tool for Merge {
         Kind::Forward
     }
 
-    fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        if let Some(asked) = asked(&want.args)
+            && asked.how == MergeHow::Change
+        {
+            return change::change_effects(&self.proposals, agent, &asked.from, places);
+        }
         Ok(crate::tools::effects::commit(want))
     }
 
     fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
+        if let Some(asked) = asked(&call.args)
+            && asked.how == MergeHow::Change
+        {
+            let outcome = self
+                .make_change(call, claims, &asked.from)
+                .unwrap_or_else(|why| failed(format!("not merged: {why}")));
+            progress(&outcome.text);
+            return outcome;
+        }
         let wanted = crate::tools::effects::commit(call).must;
         let claimed = (wanted.into_iter())
             .map(|want| claims.act(want))

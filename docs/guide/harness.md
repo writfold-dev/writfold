@@ -188,14 +188,18 @@ A search looks at no more than 200,000 entries and takes no more than 20
 seconds, nearest folders first. One that reaches a bound says so, gives what it
 found as `partial`, and names a narrower search. Esc stops it.
 
-## Composing looks
+## Composing looks and proposing changes
 
 `compose` runs a short Starlark script (`{"script": "...", "looks": 40, "why": "..."}`)
-to perform many looks in one call and return one summary value ([#1863](https://github.com/writfold-dev/writfold/issues/1863),
-[#1864](https://github.com/writfold-dev/writfold/issues/1864), [RFC](../rfcs/2026-12-27-a-script-looks-and-proposes.md)).
-It is offered only to the root session (List 3) and changes nothing: whether a
-script finishes, fails, is stopped, or is cut off by a crash, nothing in the
-work tree or KB is modified.
+to perform many looks and optionally propose edits in one call, returning one
+summary value and (when edits were planned) a session-scoped `change:N`
+([#1863](https://github.com/writfold-dev/writfold/issues/1863),
+[#1864](https://github.com/writfold-dev/writfold/issues/1864),
+[#1865](https://github.com/writfold-dev/writfold/issues/1865),
+[RFC](../rfcs/2026-12-27-a-script-looks-and-proposes.md)).
+It is offered only to the root session (List 3) and changes nothing while it
+runs: whether a script finishes, fails, is stopped, or is cut off by a crash,
+nothing in the work tree or KB is modified by `compose` itself.
 
 - **Confined guest:** the Starlark interpreter runs in a dedicated worker
   process with nothing granted (empty bubblewrap sandbox when available,
@@ -204,14 +208,26 @@ work tree or KB is modified.
   total look-answer bytes, byte-weighted steps, a 64-bit integer cap, and
   insertion-ordered dicts with no clock, random number, `try`, or pointer
   addresses.
-- **Offered looks:** `read(path, range=None)` returns raw text without line
-  numbers and refuses files beyond their read bound (never silently cutting);
-  `search(pattern=..., path=..., glob=..., limit=..., offset=..., regex=...)`
-  returns structs with `.path`, `.line`, `.text` (or path strings for
-  `paths=...`); `kb(line)` runs read-only KB verbs only and refuses any write
-  or gate-running verb. Every other tool (`edit`, `run`, `mail`, `publish`,
-  `report`, `skill`, `web`, `spawn`, `ask`, `commit`, `merge`, `worktree`,
-  `task`, `compose`) fails with its line number.
+- **Offered looks and in-memory edits:** `read(path, range=None)` returns raw
+  text without line numbers and refuses files beyond their read bound (never
+  silently cutting); `search(pattern=..., path=..., glob=..., limit=...,
+  offset=..., regex=...)` returns structs with `.path`, `.line`, `.text` (or
+  path strings for `paths=...`); `kb(line)` runs read-only KB verbs only and
+  refuses any write or gate-running verb. `edit(path, ...)` in every form
+  (`before`/`after`, `edits`, `create`, `write`, `delete`, `move`, `changes`)
+  is applied in memory without touching disk (refusing reserved paths,
+  ambiguous/missing matches, and a second edit pass on the same file at its
+  line) and returns an opaque marker `planned #K`. A marker may be held, put
+  in lists or dicts, and returned, while any truth test, comparison, attribute
+  access, indexing, or arithmetic on it fails at that line. Every other tool
+  (`run`, `mail`, `publish`, `report`, `skill`, `web`, `spawn`, `ask`,
+  `commit`, `merge`, `worktree`, `task`, `compose`) fails with its line number.
+- **Proposed change (`change:N`):** when a script ends cleanly with one or more
+  planned edits, the host stores them as `change:N` (dropped when the session
+  ends) along with the preimage digests of all edited files and the digests of
+  every read-only file the script read. `read change:N` shows the full diff,
+  and `merge {"from": "change:N"}` takes it whole. An error, stop, or bound
+  hit proposes nothing (`nothing changed; nothing proposed`).
 - **Judged like any call, credits nothing:** each look is stepped through the
   driver and judged under the agent's own scope, standings, mode, and policy
   rules; a look that would ask you as a direct call opens its box here. Looks
@@ -830,6 +846,7 @@ To remove a linked worktree when its work is settled, call `worktree` with `path
 - `how: "forward"` fast-forwards the checked-out branch to `from` (or `to`) when the current tip is an ancestor and no dirty file stands in the way, advancing the ref atomically with `git update-ref` pinned to the planned old tip.
 - `how: "merge"` performs a conflict-free merge: the host computes the merged tree off-ref (`git merge-tree --write-tree`), builds the planned merge commit off-ref (`git commit-tree`) so its SHA is recorded in the session journal before any ref moves, updates the tree, and moves the ref atomically with `git update-ref` pinned to the old tip. Any conflict or moved tip is refused with the conflicting files named and nothing changed.
 - `how: "adopt"` adopts a finished child's sealed worktree changes into the parent tree under the same preimage checks as `adopt`.
+- `from: "change:N"` (or `how: "change"`, [#1865](https://github.com/writfold-dev/writfold/issues/1865)) takes a `compose`-proposed change whole as one `change`. Before writing a single byte, it verifies every edited file's preimage digest and every read-only file's digest recorded by the script via `admit_cell`; if any file has moved, the entire change is refused and the moved file is named. In a mode that asks for tree edits, the confirmation box lists the exact files and place counts and toggles the full diff with `d`; in modes that ask nothing for tree edits, no box opens. Preimages are recorded in the session `/undo` store so `/undo` takes back everything written (including partial writes if stopped between two files, which are reported identically to multi-file `change`), and `change:N` is marked consumed once applied.
 
 ## Undoing file changes (`/undo`)
 

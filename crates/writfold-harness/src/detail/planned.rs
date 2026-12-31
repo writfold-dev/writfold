@@ -1,5 +1,5 @@
 //! The boxes of the calls the host plans: a commit and a new worktree.
-use super::{CommitFacts, Detail, string};
+use super::{CommitFacts, Detail, ProposalDetail, string};
 use crate::tool::Call;
 
 /// A commit's box: the message whole, the branch, each file, the parent and
@@ -139,5 +139,32 @@ pub(super) fn forwarding(detail: &mut Detail, call: &Call) {
     detail.commit = Some(CommitFacts {
         branch: Some(fwd.branch.clone()),
         rows,
+    });
+}
+
+/// A script-proposed change's `merge` box (#1865): `merge · change:N,
+/// proposed by a script`, exact files, place counts, and toggleable diff.
+pub(super) fn proposing(detail: &mut Detail, call: &Call) {
+    let Some(plan) = call.commit.as_deref() else {
+        return;
+    };
+    let Some(prop) = &plan.proposal else {
+        return;
+    };
+    detail.rung = "a proposed change".to_owned();
+    detail.does = format!("merge · {}, proposed by a script", prop.id);
+    detail.adds = "applies the proposed edits whole if no edited or read file has moved".to_owned();
+    detail.without = "nothing changes".to_owned();
+    detail.change = prop.diff.clone();
+    detail.work_meta.proposal = Some(ProposalDetail {
+        id: prop.id.clone(),
+        why: prop.why.clone(),
+        looks: prop.looks,
+        total_places: prop.total_places,
+        files: prop
+            .files
+            .iter()
+            .map(|f| (f.path.clone(), f.places))
+            .collect(),
     });
 }

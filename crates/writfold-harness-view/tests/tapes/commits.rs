@@ -31,6 +31,7 @@ fn committing() -> Vec<Step> {
             made: None,
             push: None,
             forward: None,
+            proposal: None,
         })),
         ..reaching("")
     };

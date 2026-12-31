@@ -270,7 +270,6 @@ main()
 #[test]
 fn forbidden_tools_return_clear_line_numbered_errors() {
     let forbidden = [
-        ("edit", "x = 1\nedit('a.rs', before='a', after='b')"),
         ("run", "x = 1\nrun('ls')"),
         ("mail", "x = 1\nmail('main/c0', 'hi')"),
         ("publish", "x = 1\npublish('c1', 'route')"),

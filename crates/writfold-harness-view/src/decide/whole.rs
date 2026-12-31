@@ -23,7 +23,7 @@ fn titled(title: &str, rows: &[String], out: &mut Vec<Line>, room: Room) {
 /// The rows of the box's command that a reader of the first `seen` rows of
 /// [`whole`] has read: all of them, or for this purpose none.
 pub fn command_seen(ask: &AskRow, room: Room, seen: usize) -> usize {
-    let total = super::permission::total_rows(ask, room);
+    let total = super::permission::total_rows(ask, None, room);
     // The title, a blank row and the section's name stand above it.
     match seen >= command(ask, room).len().saturating_add(3) {
         true => total,

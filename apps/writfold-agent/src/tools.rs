@@ -313,7 +313,7 @@ impl Tools for CoreTools {
         call: &Call,
         _allowed: &Allowed,
     ) -> Option<Box<dyn writfold_harness::port::LookScript>> {
-        Some(crate::compose::host::ComposeScript::start(call))
+        Some(compose::start_script(self, call))
     }
 
     fn run_compose_look(

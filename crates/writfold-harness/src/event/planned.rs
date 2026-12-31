@@ -36,6 +36,36 @@ pub struct PlannedCommit {
     /// Set for a `forward` call (#1313): worktree folder, checked-out
     /// branch, current HEAD, target commit and commits gained.
     pub forward: Option<PlannedForward>,
+    /// Set for a `merge {"from": "change:N"}` call (#1865): script-proposed
+    /// change metadata and diff lines for the confirmation box and replay.
+    pub proposal: Option<PlannedProposal>,
+}
+
+/// One file in a script-proposed change (`compose` -> `merge`, #1865).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlannedProposalFile {
+    /// Path relative to the work tree or work folder.
+    pub path: String,
+    /// Number of edited places (1 for whole-file create/write/delete/move).
+    pub places: usize,
+}
+
+/// What `merge {"from": "change:N"}` would apply (#1865): exact files,
+/// place counts, look count, script `why`, and signed diff rows.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlannedProposal {
+    /// Proposal identifier (e.g. `"change:7"`).
+    pub id: String,
+    /// Optional one-line description from the script's `why`.
+    pub why: Option<String>,
+    /// How many looks the script performed.
+    pub looks: usize,
+    /// Total places across all proposed files.
+    pub total_places: usize,
+    /// Files touched in exact script order.
+    pub files: Vec<PlannedProposalFile>,
+    /// Signed diff lines shown when the operator toggles `d` or opens `Ctrl+O`.
+    pub diff: Vec<String>,
 }
 
 /// The worktree a `worktree` call would add, as the host found it.

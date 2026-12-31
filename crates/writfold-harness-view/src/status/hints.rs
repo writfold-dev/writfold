@@ -191,6 +191,9 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
     if let Some(moves) = boxed.yes {
         out.push(press("y", if moves { "to Yes" } else { "yes" }));
     }
+    if let Some(showing) = boxed.diff {
+        out.push(press("d", if showing { "summary" } else { "the diff" }));
+    }
     if boxed.no {
         out.push(press("n", "no"));
     }

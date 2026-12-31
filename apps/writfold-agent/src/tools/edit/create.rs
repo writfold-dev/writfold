@@ -20,7 +20,11 @@ use writfold_harness::wants::Act;
 
 /// Write `bytes` beside `file`, then link them in under its name: the name
 /// is never replaced, and a crash leaves no file or the whole one.
-pub(super) fn publish_new(claimed: &Claimed, file: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(in crate::tools) fn publish_new(
+    claimed: &Claimed,
+    file: &Path,
+    bytes: &[u8],
+) -> Result<(), String> {
     claimed.of(Act::Write)?;
     if let Some(folder) = file.parent() {
         std::fs::create_dir_all(folder).map_err(|why| why.to_string())?;

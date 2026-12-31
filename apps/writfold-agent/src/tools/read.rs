@@ -221,6 +221,16 @@ impl Read {
                     )),
                 }
             }
+            Address::Change(id) => {
+                claims.act(Want::tree(Act::Read))?;
+                match self.retained.proposals.get(id) {
+                    Some(prop) => Ok(loaded(prop.render_diff().into_bytes(), false, None, None)),
+                    None => Err(format!(
+                        "error: {} is not a proposed change of this session",
+                        call.subject
+                    )),
+                }
+            }
             Address::Agent(path) => {
                 claims.act(Want::tree(Act::Read))?;
                 self.retained

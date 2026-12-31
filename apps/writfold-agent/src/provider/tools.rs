@@ -58,17 +58,18 @@ pub(super) fn declared_for(allowance: u64) -> Vec<Value> {
     list
 }
 
-/// The `compose` tool (List 3 only, #1864): a hermetic Starlark script that
-/// only looks (`read`, `search`, read-only `kb`) and returns a value.
+/// The `compose` tool (List 3 only, #1864, #1865): a hermetic Starlark script
+/// that looks (`read`, `search`, read-only `kb`) and proposes edits in memory
+/// (`edit(...)` returning opaque markers), returning a summary and `change:N`.
 fn compose() -> Value {
     let text = |about: &str| json!({"type": "string", "description": about});
     function(
         "compose",
-        "Run a short Starlark script in a confined worker to perform many looks (`read`, `search`, read-only `kb`) and return one summary value. Use a script for many files or a chain of looks, and a direct call for one. `read(path, range=None)` returns raw text without line numbers (refuses files beyond bound). `search(pattern=..., path=..., glob=..., limit=..., offset=..., regex=...)` returns structs with `.path`, `.line`, `.text` (or path strings for `paths=...`). `kb(line)` runs read-only KB verbs. Changes nothing; `edit`, `run`, `mail`, `skill`, writes, and all other tools are refused with their line number. What the script reads is not in your view and grants no edit license.",
+        "Run a short Starlark script in a confined worker to perform many looks (`read`, `search`, read-only `kb`) and propose in-memory edits (`edit(...)`), returning one summary value and `change:N`. Use a script for many files or a chain of looks, and a direct call for one. `read(path, range=None)` returns raw text without line numbers (refuses files beyond bound). `search(pattern=..., path=..., glob=..., limit=..., offset=..., regex=...)` returns structs with `.path`, `.line`, `.text` (or path strings for `paths=...`). `kb(line)` runs read-only KB verbs. `edit(path, ...)` applies in memory (never writes disk) and returns an opaque marker `planned #K`; when the script ends cleanly, `merge {\"from\": \"change:N\"}` takes the whole proposal (or `read change:N` shows its diff). `run`, `mail`, `skill`, mutating `kb`, and all other tools are refused with their line number. What the script reads is not in your view.",
         &json!({
             "script": text("Starlark program whose final expression is returned"),
             "looks": {"type": "integer", "description": "maximum looks the script may make (default 40, at most 200)"},
-            "why": text("optional one-line description of what the script inspects")
+            "why": text("optional one-line description of what the script inspects or proposes")
         }),
         &["script"],
     )

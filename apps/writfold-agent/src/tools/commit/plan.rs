@@ -51,6 +51,7 @@ pub(super) fn empty(barred: String) -> PlannedCommit {
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     }
 }
 
@@ -132,6 +133,7 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> Result<Plann
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     })
 }
 

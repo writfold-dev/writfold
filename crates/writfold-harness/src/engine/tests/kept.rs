@@ -155,6 +155,7 @@ fn commit(branch: Option<&str>, message: &str) -> Wanted {
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     }));
     wanted
 }

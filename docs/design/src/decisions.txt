@@ -202,3 +202,39 @@ r ● Run(cargo fetch --locked) · network
 r   ⎿ ✗ refused at pre-tool: not granted
 p     this agent holds no network grant and may not ask the operator for one
 y     next: none for this agent; say so in your report to main
+
+## proposal | A script's proposed change | built | Built in #1865.
+When a `compose` script proposes edits, nothing touches disk until the model calls `merge {"from": "change:N"}`. In a mode that asks for edits, the box shows the exact files and place counts, toggles the full diff with `d`, and takes or leaves the whole change.
+@@ writfold — ~/src/harbor | built (#1865)
+> Summary view of `merge · change:7, proposed by a script`.
+b ╭ ! main · CHANGE{>}1 REQUEST
+b │ merge · change:7, proposed by a script · rename parse_header to read_header
+b │ The script looked 15 times and changed nothing.
+b │ Take exactly this, decided together before the first write:
+b │   14 files, 23 places
+b │     crates/writfold-core/src/native/batch.rs   3 places
+b │     crates/writfold-core/src/native/splice.rs   1 place
+b │     ... 12 more
+b │ Refused whole if one of these files, or a file the script read, has moved.
+b │ Afterwards /undo takes it back.  Nothing runs.  Nothing is sent.
+b │
+b │ y  take it   d  the diff   n  leave it
+b │   1. Yes    take it
+b │ ❯ 2. No     leave it
+b │   3. Other  leave it, and say what to do instead
+b ╰ esc no · enter sends No · ↑↓ move · y yes · d the diff · n no · o other
+@@ writfold — ~/src/harbor | built (#1865)
+> Pressing `d` toggles the scrollable diff inline before deciding.
+b ╭ ! main · CHANGE{>}1 REQUEST
+b │ merge · change:7, proposed by a script · rename parse_header to read_header
+b │ 14 files, 23 places · diff (press d for summary)
+b │   --- a/crates/writfold-core/src/native/batch.rs
+b │   +++ b/crates/writfold-core/src/native/batch.rs
+- │   - parse_header(buf);
++ │   + read_header(buf);
+b │
+b │ y  take it   d  summary   n  leave it
+b │   1. Yes    take it
+b │ ❯ 2. No     leave it
+b │   3. Other  leave it, and say what to do instead
+b ╰ esc no · enter sends No · ↑↓ move · y yes · d summary · n no · o other

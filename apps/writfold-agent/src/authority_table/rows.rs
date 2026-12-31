@@ -301,6 +301,7 @@ fn new_worktree() -> PlannedCommit {
         }),
         push: None,
         forward: None,
+        proposal: None,
     }
 }
 
@@ -325,6 +326,7 @@ fn others() -> Vec<Row> {
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     }));
     let mut worktree = row(
         "worktree",

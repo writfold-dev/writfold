@@ -10,6 +10,8 @@ pub mod bounds;
 pub mod builtins;
 pub mod guest;
 pub mod host;
+pub mod marker;
+pub mod proposal;
 pub mod value;
 pub mod worker;
 

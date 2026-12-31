@@ -213,6 +213,7 @@ impl Worktree {
             }),
             push: None,
             forward: None,
+            proposal: None,
         })
     }
 

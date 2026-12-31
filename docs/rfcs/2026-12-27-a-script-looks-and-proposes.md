@@ -2,10 +2,10 @@
 rfc: "2026-12-27-a-script-looks-and-proposes"
 title: "A script looks and proposes: `compose`, the coding mode"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors: [Fable]
 created: 2026-12-27
-updated: 2026-12-30
+updated: 2026-12-31
 issue: "https://github.com/writfold-dev/writfold/issues/459"
 milestone: "v0.6.0-dev.93.4"
 supersedes: ["2026-12-18-script-runtime"]
@@ -399,3 +399,10 @@ time), by the adapter (size of values, order), or repaired upstream.
   - Hermeticity: Starlark dialect with `load` disabled, no `while`, no `try`/`except`, no `class`, no clock/random/os/io, insertion-ordered dicts, and pointer-address rejection on any printed or returned value.
   **Ten-task trial (`compose::tests::ten_tasks`):** 10/10 repo-inspection scripts (caller counting, RFC frontmatter check, KB cross-reference, Cargo.toml audit, `unwrap(` scan outside tests, module line counts, `pub fn` extraction, TODO collection, KB checklist status, enum variant extraction) passed on the first attempt. All 14 forbidden non-look tools (`edit`, `run`, `mail`, `publish`, `report`, `skill`, `web`, `spawn`, `ask`, `commit`, `merge`, `worktree`, `task`, `compose`) emit exact `line N:` errors with actionable `next:` guidance so a second attempt succeeds cleanly.
   **Core impact:** none (zero changes to `crates/writfold-core` or `proofs/`; Step 1 steps looks one by one through `writfold-harness`'s pure driver/engine judge).
+- 2026-12-31: Step 2 (#1865) implemented.
+  - `edit(...)` in every form (`before`/`after`, `edits`, `create`, `write`, `delete`, `move`, `changes`) is now offered inside `compose`, applied strictly in memory against the host's text (never writing to disk while the script runs, refusing reserved paths, ambiguous/absent `before`, and second-pass edits on the same file at their Starlark line).
+  - Each `edit(...)` returns an opaque marker `planned #K` that may be held, placed in collections, and returned; AST-guided runtime guards (`compose::marker`) reject any truth test, comparison, attribute access, indexing, iteration, call, or arithmetic on a marker with the exact `line N:` RFC error while preserving original line numbers.
+  - A cleanly completed script with planned edits registers a session-scoped `change:N` in `ProposalStore` (dropped when the session ends); errors, stops, or bound hits propose nothing (`nothing changed; nothing proposed`). `read change:N` displays the full unified diff.
+  - `merge {"from": "change:N"}` takes the proposal whole as one `change`, checking EVERY edited file's preimage AND EVERY read-only file's digest recorded by the script via `native::change::cell::admit_cell` before writing a single byte (refusing whole and naming any moved file), writing with `/undo` preimage capture (`UndoStore`) and multi-file open-change journaling, reporting any mid-change stop/fault identically to `change` so `/undo` restores what landed, and marking `change:N` consumed once applied.
+  - `writfold-harness-view` renders the `merge · change:N, proposed by a script` confirmation box with exact files, place counts, inline `d` diff toggle, and `y`/`n` in modes that ask for edits (and opens no box in modes that do not ask for tree edits); `docs/design/src/decisions.txt` and rendered SVGs updated.
+  - **Core impact:** none (zero changes to `crates/writfold-core` or `proofs/`; reuses `native::splice::batch::apply_all` and `native::change::cell::admit_cell`).

@@ -10,6 +10,7 @@ mod grant;
 mod kept;
 mod long;
 mod properties;
+mod proposal;
 mod several;
 
 pub(super) fn ask(id: u64, subject: &str, argv: Option<&[&str]>) -> AskRow {

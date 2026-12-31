@@ -1,7 +1,9 @@
 //! A commit as it was planned (#853) in the journal, beside the call.
 use serde_json::{Value, json};
 use writfold_core::native::commit::Place;
-use writfold_harness::event::{NewTree, PlannedCommit, PlannedForward, PlannedPush};
+use writfold_harness::event::{
+    NewTree, PlannedCommit, PlannedForward, PlannedProposal, PlannedProposalFile, PlannedPush,
+};
 
 const PLACES: [(Place, &str); 4] = [
     (Place::Inside, "inside"),
@@ -32,11 +34,21 @@ pub(super) fn encode(plan: Option<&PlannedCommit>, call: &mut Value) {
         json!({"folder": f.folder, "branch": f.branch, "from": f.from, "to": f.to,
                "target": f.target, "commits": f.commits})
     });
+    let proposal = plan.proposal.as_ref().map(|p| {
+        let files: Vec<Value> = p
+            .files
+            .iter()
+            .map(|f| json!({"path": f.path, "places": f.places}))
+            .collect();
+        json!({"id": p.id, "why": p.why, "looks": p.looks, "total_places": p.total_places,
+               "files": files, "diff": p.diff})
+    });
     map.insert(
         "commit".into(),
         json!({"folder": plan.folder, "branch": plan.branch, "fresh": plan.fresh, "parent": plan.parent,
                "places": places, "files": plan.files, "hooks": plan.hooks,
-               "barred": plan.barred, "made": made, "push": push, "forward": forward}),
+               "barred": plan.barred, "made": made, "push": push, "forward": forward,
+               "proposal": proposal}),
     );
 }
 
@@ -79,6 +91,11 @@ fn one(value: &Value) -> Result<Box<PlannedCommit>, String> {
             .get("forward")
             .filter(|f| !f.is_null())
             .map(planned_forward)
+            .transpose()?,
+        proposal: value
+            .get("proposal")
+            .filter(|p| !p.is_null())
+            .map(planned_proposal)
             .transpose()?,
     }))
 }
@@ -139,6 +156,53 @@ fn planned_forward(value: &Value) -> Result<PlannedForward, String> {
     })
 }
 
+fn planned_proposal(value: &Value) -> Result<PlannedProposal, String> {
+    let text = |key: &str| {
+        (value.get(key).and_then(Value::as_str))
+            .map(str::to_owned)
+            .ok_or_else(|| format!("a planned proposal's {key}"))
+    };
+    let usize_v = |key: &str| {
+        value
+            .get(key)
+            .and_then(Value::as_u64)
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| format!("a planned proposal's {key}"))
+    };
+    let why: Option<String> =
+        serde_json::from_value(value.get("why").cloned().unwrap_or(Value::Null))
+            .map_err(|why| format!("a planned proposal's why: {why}"))?;
+    let diff: Vec<String> =
+        serde_json::from_value(value.get("diff").cloned().unwrap_or_else(|| json!([])))
+            .map_err(|why| format!("a planned proposal's diff: {why}"))?;
+    let raw_files = value
+        .get("files")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "a planned proposal's files".to_owned())?;
+    let mut files = Vec::with_capacity(raw_files.len());
+    for item in raw_files {
+        let path = item
+            .get("path")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "a planned proposal file's path".to_owned())?
+            .to_owned();
+        let places = item
+            .get("places")
+            .and_then(Value::as_u64)
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| "a planned proposal file's places".to_owned())?;
+        files.push(PlannedProposalFile { path, places });
+    }
+    Ok(PlannedProposal {
+        id: text("id")?,
+        why,
+        looks: usize_v("looks")?,
+        total_places: usize_v("total_places")?,
+        files,
+        diff,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,6 +248,7 @@ mod tests {
                 target: "main".into(),
                 commits: vec![("bbbbbbb".into(), "advance".into())],
             }),
+            proposal: None,
         };
         let mut call = json!({});
         encode(Some(&plan), &mut call);

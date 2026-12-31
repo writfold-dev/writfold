@@ -67,6 +67,7 @@ fn commit() -> Wanted {
         made: None,
         push: None,
         forward: None,
+        proposal: None,
     }));
     wanted
 }

@@ -1,12 +1,14 @@
 //! Confined Starlark worker subprocess (`--compose-worker`) and host supervisor
-//! (#1863, #1864).
+//! (#1863, #1864, #1865).
 //!
 //! The worker runs in an empty bubblewrap sandbox (`contain::empty_worker`)
 //! when available, with cleared environment and kernel resource limits
 //! (`RLIMIT_AS`, `RLIMIT_FSIZE=0`, `RLIMIT_CORE=0`, `RLIMIT_CPU`). Host and
 //! worker exchange single-line JSON messages over stdin/stdout pipes.
 use super::bounds::Bounds;
-use super::guest::{EvalOutcome, LookRequest, LookResponse, eval_script};
+use super::guest::{
+    EditRequest, EditResponse, EvalOutcome, LookRequest, LookResponse, eval_script_with_edits,
+};
 use serde_json::{Value as Json, json};
 use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
@@ -14,6 +16,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
 use std::sync::RwLock;
 #[cfg(test)]
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 /// Test hook proving replay never attempts to spawn a compose worker.
 #[cfg(test)]
@@ -54,6 +57,23 @@ fn write_line(out: &mut impl Write, v: &Json) -> io::Result<()> {
     out.flush()
 }
 
+struct IpcChannel {
+    reader: BufReader<io::Stdin>,
+    writer: BufWriter<io::Stdout>,
+}
+
+impl IpcChannel {
+    fn round_trip(&mut self, msg: &Json) -> Result<Json, String> {
+        write_line(&mut self.writer, msg).map_err(|_| "host disconnected".to_owned())?;
+        let mut line = String::new();
+        match self.reader.read_line(&mut line) {
+            Ok(0) | Err(_) => return Err("host disconnected".to_owned()),
+            Ok(_) => {}
+        }
+        serde_json::from_str(&line).map_err(|why| format!("bad host answer: {why}"))
+    }
+}
+
 /// Entry point for `--compose-worker`.
 pub fn run_worker() -> ExitCode {
     let mut reader = BufReader::new(io::stdin());
@@ -75,11 +95,23 @@ pub fn run_worker() -> ExitCode {
     let script = req["script"].as_str().unwrap_or_default().to_owned();
     let bounds = Bounds::from_json(&req["bounds"]);
     apply_worker_rlimits(bounds.worker_memory_bytes, bounds.wall_timeout_ms);
-    let outcome = eval_script(&script, bounds, move |look: LookRequest| {
-        ipc_look(&mut reader, &mut writer, look)
-    });
+    let ipc = Arc::new(Mutex::new(IpcChannel { reader, writer }));
+    let ipc_look_ch = ipc.clone();
+    let ipc_edit_ch = ipc;
+    let outcome = eval_script_with_edits(
+        &script,
+        bounds,
+        move |look: LookRequest| ipc_look(&ipc_look_ch, look),
+        move |edit: EditRequest| ipc_edit(&ipc_edit_ch, edit),
+    );
     let mut out = BufWriter::new(io::stdout().lock());
-    let final_msg = match outcome {
+    let final_msg = encode_outcome(outcome);
+    let _ = write_line(&mut out, &final_msg);
+    ExitCode::SUCCESS
+}
+
+fn encode_outcome(outcome: EvalOutcome) -> Json {
+    match outcome {
         EvalOutcome::Done {
             looks,
             result,
@@ -109,29 +141,23 @@ pub fn run_worker() -> ExitCode {
             "looks": looks,
             "reason": reason,
         }),
-    };
-    let _ = write_line(&mut out, &final_msg);
-    ExitCode::SUCCESS
+    }
 }
 
-fn ipc_look(reader: &mut impl BufRead, writer: &mut impl Write, look: LookRequest) -> LookResponse {
+fn ipc_look(ipc: &Arc<Mutex<IpcChannel>>, look: LookRequest) -> LookResponse {
+    let Ok(mut ch) = ipc.lock() else {
+        return LookResponse::Stopped("ipc lock poisoned".into());
+    };
     let msg = json!({
         "op": "look",
         "line": look.line,
         "tool": look.tool,
         "args": look.args,
     });
-    if write_line(writer, &msg).is_err() {
-        return LookResponse::Stopped("host disconnected".into());
-    }
-    let mut line = String::new();
-    match reader.read_line(&mut line) {
-        Ok(0) | Err(_) => return LookResponse::Stopped("host disconnected".into()),
-        Ok(_) => {}
-    }
-    let reply: Json = match serde_json::from_str(&line) {
+    let reply = match ch.round_trip(&msg) {
         Ok(v) => v,
-        Err(why) => return LookResponse::Error(format!("bad host answer: {why}")),
+        Err(reason) if reason == "host disconnected" => return LookResponse::Stopped(reason),
+        Err(why) => return LookResponse::Error(why),
     };
     if reply["stop"].as_bool() == Some(true) {
         let reason = reply["reason"]
@@ -154,10 +180,40 @@ fn ipc_look(reader: &mut impl BufRead, writer: &mut impl Write, look: LookReques
     LookResponse::Error(err)
 }
 
+fn ipc_edit(ipc: &Arc<Mutex<IpcChannel>>, edit: EditRequest) -> EditResponse {
+    let Ok(mut ch) = ipc.lock() else {
+        return EditResponse::Stopped("ipc lock poisoned".into());
+    };
+    let msg = json!({
+        "op": "edit",
+        "line": edit.line,
+        "args": edit.args,
+    });
+    let reply = match ch.round_trip(&msg) {
+        Ok(v) => v,
+        Err(reason) if reason == "host disconnected" => return EditResponse::Stopped(reason),
+        Err(why) => return EditResponse::Error(why),
+    };
+    if reply["stop"].as_bool() == Some(true) {
+        let reason = reply["reason"]
+            .as_str()
+            .unwrap_or("stopped by host")
+            .to_owned();
+        return EditResponse::Stopped(reason);
+    }
+    if reply["ok"].as_bool() == Some(true) {
+        let planned = reply["planned"].as_u64().unwrap_or(1);
+        return EditResponse::Planned(planned);
+    }
+    let err = reply["error"].as_str().unwrap_or("edit refused").to_owned();
+    EditResponse::Error(err)
+}
+
 /// One message emitted by the worker subprocess to the host supervisor.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum WorkerMsg {
     Look(LookRequest),
+    Edit(EditRequest),
     Done {
         looks: usize,
         result: Json,
@@ -275,47 +331,10 @@ impl WorkerProcess {
                 reason: "worker emitted malformed protocol frame".into(),
             };
         };
-        let u = |k: &str| {
-            v[k].as_u64()
-                .and_then(|n| usize::try_from(n).ok())
-                .unwrap_or(0)
-        };
-        match v["op"].as_str() {
-            Some("look") => WorkerMsg::Look(LookRequest {
-                line: v["line"]
-                    .as_u64()
-                    .and_then(|n| u32::try_from(n).ok())
-                    .unwrap_or(1),
-                tool: v["tool"].as_str().unwrap_or_default().to_owned(),
-                args: v["args"].clone(),
-            }),
-            Some("done") => WorkerMsg::Done {
-                looks: u("looks"),
-                result: v["result"].clone(),
-                result_text: v["result_text"].as_str().unwrap_or_default().to_owned(),
-                steps: v["steps"].as_u64().unwrap_or(0),
-                bytes: u("bytes"),
-            },
-            Some("error") => WorkerMsg::Error {
-                looks: u("looks"),
-                line: v["line"]
-                    .as_u64()
-                    .and_then(|n| u32::try_from(n).ok())
-                    .unwrap_or(1),
-                message: v["message"].as_str().unwrap_or("script error").to_owned(),
-            },
-            Some("stopped") => WorkerMsg::Stopped {
-                looks: u("looks"),
-                reason: v["reason"].as_str().unwrap_or("stopped").to_owned(),
-            },
-            _ => WorkerMsg::Stopped {
-                looks: 0,
-                reason: "worker emitted unknown opcode".into(),
-            },
-        }
+        decode_worker_msg(&v)
     }
 
-    /// Deliver one host look answer to the paused worker.
+    /// Deliver one host look or edit answer to the paused worker.
     pub fn send_answer(&mut self, msg: &Json) -> Result<(), String> {
         write_line(&mut self.stdin, msg).map_err(|e| format!("worker stdin write: {e}"))
     }
@@ -324,6 +343,51 @@ impl WorkerProcess {
     pub fn stop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+fn decode_worker_msg(v: &Json) -> WorkerMsg {
+    let u = |k: &str| {
+        v[k].as_u64()
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(0)
+    };
+    let line = || {
+        v["line"]
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(1)
+    };
+    match v["op"].as_str() {
+        Some("look") => WorkerMsg::Look(LookRequest {
+            line: line(),
+            tool: v["tool"].as_str().unwrap_or_default().to_owned(),
+            args: v["args"].clone(),
+        }),
+        Some("edit") => WorkerMsg::Edit(EditRequest {
+            line: line(),
+            args: v["args"].clone(),
+        }),
+        Some("done") => WorkerMsg::Done {
+            looks: u("looks"),
+            result: v["result"].clone(),
+            result_text: v["result_text"].as_str().unwrap_or_default().to_owned(),
+            steps: v["steps"].as_u64().unwrap_or(0),
+            bytes: u("bytes"),
+        },
+        Some("error") => WorkerMsg::Error {
+            looks: u("looks"),
+            line: line(),
+            message: v["message"].as_str().unwrap_or("script error").to_owned(),
+        },
+        Some("stopped") => WorkerMsg::Stopped {
+            looks: u("looks"),
+            reason: v["reason"].as_str().unwrap_or("stopped").to_owned(),
+        },
+        _ => WorkerMsg::Stopped {
+            looks: 0,
+            reason: "worker emitted unknown opcode".into(),
+        },
     }
 }
 

@@ -374,6 +374,12 @@ impl Engine {
         {
             return Some(fault);
         }
+        if call.tool == "merge"
+            && call.kind == crate::tool::Kind::Write
+            && let Some(barred) = call.commit.as_deref().and_then(|p| p.barred.as_deref())
+        {
+            return Some(refused(verdict, barred, "run compose again"));
+        }
         if call.kind == crate::tool::Kind::Worktree {
             return self.worktree_needed(call, verdict);
         }

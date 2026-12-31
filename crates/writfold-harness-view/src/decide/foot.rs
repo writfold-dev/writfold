@@ -53,6 +53,8 @@ pub struct Deciding {
     pub other: bool,
     /// Rows of the command are not read: `PgDn` shows them.
     pub more: bool,
+    /// Script-proposed change box: `Some(showing_diff)` toggles `d` (#1865).
+    pub diff: Option<bool>,
     /// Name `ctrl+g`, for `/help`: a box names it while it waits, and once a
     /// letter was dropped.
     pub back: bool,
@@ -73,6 +75,7 @@ impl Deciding {
         no: true,
         other: true,
         more: true,
+        diff: None,
         back: true,
     };
 }
@@ -128,6 +131,7 @@ impl Box {
             no: false,
             other: false,
             more: false,
+            diff: None,
             back: false,
         };
         if self.open == Tab::Review {
@@ -180,6 +184,7 @@ impl Box {
             no: true,
             other: !typing,
             more: !draft.seen_end,
+            diff: ask.detail.proposal().is_some().then_some(draft.show_diff),
             ..base
         }
     }

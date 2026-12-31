@@ -227,6 +227,7 @@ impl Push {
                 commits,
             }),
             forward: None,
+            proposal: None,
         })
     }
 

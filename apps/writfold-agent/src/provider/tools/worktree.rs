@@ -91,15 +91,15 @@ pub(super) fn merge_definition() -> Value {
     let text = |about: &str| json!({"type": "string", "description": about});
     function(
         "merge",
-        "Unified local merge with every hook off: `how: \"forward\"` fast-forwards the checked-out branch via atomic update-ref, `how: \"merge\"` performs a clean off-ref commit-tree + update-ref merge (refusing any conflict or moved tip without touching files), and `how: \"adopt\"` adopts a finished child's worktree changes. Fetches nothing and never rewrites history.",
+        "Unified local merge with every hook off: `from: \"change:N\"` takes a `compose`-proposed change whole (refusing whole if any edited or read file has moved; `/undo` takes it back), `how: \"forward\"` fast-forwards the checked-out branch via atomic update-ref, `how: \"merge\"` performs a clean off-ref commit-tree + update-ref merge (refusing any conflict or moved tip without touching files), and `how: \"adopt\"` adopts a finished child's worktree changes. Fetches nothing and never rewrites history.",
         &json!({
-            "how": {"type": "string", "enum": ["forward", "merge", "adopt"], "description": "how to integrate: forward, merge, or adopt"},
-            "from": text("source local ref/commit (for forward or merge) or child id (for adopt)"),
+            "how": {"type": "string", "enum": ["forward", "merge", "adopt", "change"], "description": "how to integrate: forward, merge, adopt, or change (optional when `from` is `change:N` or `agent:N`)"},
+            "from": text("source proposal (`change:N`), local ref/commit (for forward or merge), or child id (for adopt)"),
             "to": text("optional alias for `from` when `how` is `forward`"),
             "message": text("optional commit message when `how` is `merge`"),
             "repository": text("optional: full path of a work folder; left out, the work tree")
         }),
-        &["how"],
+        &[],
     )
 }
 
@@ -108,15 +108,26 @@ pub(super) fn merge_args(value: &Value) -> Result<(String, String), String> {
         None | Some(Value::Null) => Ok(None),
         Some(_) => string(value, key).map(Some),
     };
-    let how = string(value, "how")?;
-    if !matches!(how.as_str(), "forward" | "merge" | "adopt") {
-        return Err(format!(
-            "merge: `how` must be \"forward\", \"merge\", or \"adopt\", not {how:?}"
-        ));
-    }
     let from = optional("from")?
         .or(optional("to")?)
         .ok_or("merge: give `from` (or `to` for forward)")?;
+    let how = match optional("how")? {
+        Some(how) => {
+            if !matches!(how.as_str(), "forward" | "merge" | "adopt" | "change") {
+                return Err(format!(
+                    "merge: `how` must be \"forward\", \"merge\", \"adopt\", or \"change\", not {how:?}"
+                ));
+            }
+            how
+        }
+        None if from.starts_with("change:") => "change".to_owned(),
+        None if from.starts_with("agent:") => "adopt".to_owned(),
+        None => {
+            return Err(
+                "merge: give `how` (\"forward\", \"merge\", \"adopt\", or \"change\")".into(),
+            );
+        }
+    };
     let message = optional("message")?;
     let repository = optional("repository")?;
     let args = json!({"how": how, "from": from, "message": message, "repository": repository});

@@ -144,7 +144,7 @@ impl Box {
     /// of Review, has been on screen follows from it.
     pub fn laid(&mut self, asks: &[AskRow], room: Room) {
         if let Some(ask) = self.asked(asks) {
-            let total = permission::total_rows(ask, room);
+            let total = permission::total_rows(ask, self.draft(), room);
             let window = self.window(asks, room, total);
             let first = (self.draft_mut()).is_some_and(|draft| {
                 let was_laid = draft.total > 0;

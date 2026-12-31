@@ -32,7 +32,11 @@ pub(super) fn is_change_form(args: &serde_json::Value) -> bool {
 }
 
 /// Delete `file` only if its bytes still hash to `was`, then sync its parent.
-fn remove_checked(claimed: &Claimed, file: &Path, was: &[u8]) -> Result<(), String> {
+pub(in crate::tools) fn remove_checked(
+    claimed: &Claimed,
+    file: &Path,
+    was: &[u8],
+) -> Result<(), String> {
     claimed.of(Act::Write)?;
     let now = crate::tools::bytes_of(file).map_err(|why| why.to_string())?;
     if digest(&now) != was {
