@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::followed::GuidelineStatus]
-    Source: 'crates/writfold-core/src/followed.rs', lines 108:0-115:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 111:0-118:1
     Visibility: public -/
 structure followed.GuidelineStatus where
   matches_file : Bool
@@ -31,7 +31,7 @@ structure followed.GuidelineStatus where
   digest_matches : Bool
 
 /-- [writfold_core::followed::entry_way]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 120:0-143:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 123:0-146:1
     Visibility: public -/
 def followed.entry_way
   (explicit_none : Bool) (named : Bool) (open_run : Bool) (matched : Bool)
@@ -55,7 +55,7 @@ def followed.entry_way
           else ok followed.Entry.None
 
 /-- [writfold_core::followed::change_flow]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 147:0-158:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 150:0-161:1
     Visibility: public -/
 def followed.change_flow
   (active : Bool) (want_active : Bool) (actor : followed.Actor) :
@@ -89,7 +89,7 @@ def followed.change_flow
       else ok followed.Transition.Keep
 
 /-- [writfold_core::followed::step_holds]: loop body 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 164:4-182:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 167:4-185:1
     Visibility: public -/
 @[rust_loop_body]
 def followed.step_holds_loop.body
@@ -115,7 +115,7 @@ def followed.step_holds_loop.body
   else ok (done false)
 
 /-- [writfold_core::followed::step_holds]: loop 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 164:4-182:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 167:4-185:1
     Visibility: public -/
 @[rust_loop]
 def followed.step_holds_loop
@@ -127,7 +127,7 @@ def followed.step_holds_loop
     i
 
 /-- [writfold_core::followed::step_holds]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 162:0-182:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 165:0-185:1
     Visibility: public -/
 @[reducible]
 def followed.step_holds
@@ -135,7 +135,7 @@ def followed.step_holds
   followed.step_holds_loop step trace 0#usize
 
 /-- [writfold_core::followed::step_stands]: loop body 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 188:4-206:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 191:4-209:1
     Visibility: public -/
 @[rust_loop_body]
 def followed.step_stands_loop.body
@@ -162,7 +162,7 @@ def followed.step_stands_loop.body
   else ok (done false)
 
 /-- [writfold_core::followed::step_stands]: loop 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 188:4-206:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 191:4-209:1
     Visibility: public -/
 @[rust_loop]
 def followed.step_stands_loop
@@ -174,7 +174,7 @@ def followed.step_stands_loop
     i
 
 /-- [writfold_core::followed::step_stands]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 186:0-206:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 189:0-209:1
     Visibility: public -/
 @[reducible]
 def followed.step_stands
@@ -182,7 +182,7 @@ def followed.step_stands
   followed.step_stands_loop step trace 0#usize
 
 /-- [writfold_core::followed::all_hold]: loop body 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 211:4-218:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 214:4-221:1
     Visibility: public -/
 @[rust_loop_body]
 def followed.all_hold_loop.body
@@ -201,7 +201,7 @@ def followed.all_hold_loop.body
   else ok (done true)
 
 /-- [writfold_core::followed::all_hold]: loop 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 211:4-218:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 214:4-221:1
     Visibility: public -/
 @[rust_loop]
 def followed.all_hold_loop
@@ -213,7 +213,7 @@ def followed.all_hold_loop
     i
 
 /-- [writfold_core::followed::all_hold]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 209:0-218:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 212:0-221:1
     Visibility: public -/
 @[reducible]
 def followed.all_hold
@@ -221,7 +221,7 @@ def followed.all_hold
   followed.all_hold_loop owes trace 0#usize
 
 /-- [writfold_core::followed::admit_with_flow]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 222:0-224:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 225:0-227:1
     Visibility: public -/
 def followed.admit_with_flow
   (base_admit : Bool) (flow_owes : Slice Std.U32)
@@ -233,7 +233,7 @@ def followed.admit_with_flow
   else ok false
 
 /-- [writfold_core::followed::step_mark]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 229:0-238:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 232:0-241:1
     Visibility: public -/
 def followed.step_mark
   (step : Std.U32) (prior_all_met : Bool) (trace : Slice followed.StepEvent) :
@@ -248,7 +248,7 @@ def followed.step_mark
     else ok followed.StepMark.Pending
 
 /-- [writfold_core::followed::check_similar]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 242:0-282:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 245:0-285:1
     Visibility: public -/
 def followed.check_similar
   (kind : followed.SimilarKind) («exists» : Bool) (in_hits : Bool)
@@ -280,7 +280,7 @@ def followed.check_similar
     else ok followed.SimilarVerdict.Accepted
 
 /-- [writfold_core::followed::guideline_met]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 287:0-289:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 290:0-292:1
     Visibility: public -/
 def followed.guideline_met (g : followed.GuidelineStatus) : Result Bool := do
   if g.matches_file
@@ -290,7 +290,7 @@ def followed.guideline_met (g : followed.GuidelineStatus) : Result Bool := do
   else ok true
 
 /-- [writfold_core::followed::all_guidelines_met]: loop body 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 295:4-302:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 298:4-305:1
     Visibility: public -/
 @[rust_loop_body]
 def followed.all_guidelines_met_loop.body
@@ -309,7 +309,7 @@ def followed.all_guidelines_met_loop.body
   else ok (done true)
 
 /-- [writfold_core::followed::all_guidelines_met]: loop 0:
-    Source: 'crates/writfold-core/src/followed.rs', lines 295:4-302:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 298:4-305:1
     Visibility: public -/
 @[rust_loop]
 def followed.all_guidelines_met_loop
@@ -319,7 +319,7 @@ def followed.all_guidelines_met_loop
     i
 
 /-- [writfold_core::followed::all_guidelines_met]:
-    Source: 'crates/writfold-core/src/followed.rs', lines 293:0-302:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 296:0-305:1
     Visibility: public -/
 @[reducible]
 def followed.all_guidelines_met

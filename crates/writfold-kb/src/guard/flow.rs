@@ -28,6 +28,15 @@ const TOP: [&str; 6] = [
     "steps",
     "no_guideline_for",
 ];
+const STEP: [&str; 7] = [
+    "id",
+    "needs_flow",
+    "skill",
+    "gates",
+    "owes",
+    "reads",
+    "writes",
+];
 const BEFORE: [&str; 16] = [
     "id",
     "say",
@@ -75,6 +84,24 @@ pub struct Row {
     pub rule: Rule,
 }
 
+/// One declared step in a flow (`[[step]]`, #1886).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct StepDef {
+    pub id: String,
+    /// Sub-flow unfolded in place of this step (`needs_flow = "NAME"`).
+    pub needs_flow: Option<String>,
+    /// Skill loaded by the host when this step is current (`skill = "NAME"`).
+    pub skill: Option<String>,
+    /// Gates evaluated when this step ends or before a guarded act.
+    pub gates: Vec<String>,
+    /// Earlier steps this step owes.
+    pub owes: Vec<String>,
+    /// Subject path globs read/checked by this step.
+    pub reads: Vec<String>,
+    /// Subject path globs this step may write.
+    pub writes: Vec<String>,
+}
+
 /// One flow file, read.
 #[derive(Clone, Debug)]
 pub struct Flow {
@@ -85,6 +112,8 @@ pub struct Flow {
     pub words: Vec<String>,
     /// Ordered step IDs for the status-line pipeline (#1883).
     pub steps: Vec<String>,
+    /// Structured step definitions (`[[step]]`, #1886).
+    pub step_defs: Vec<StepDef>,
     /// File path globs exempt from the uncovered-guideline lint (#1885).
     pub no_guideline_for: Vec<String>,
     pub rows: Vec<Row>,
@@ -209,6 +238,39 @@ fn row(c: &mut Check<'_>, text: &str, (before, flow, path): (bool, &str, &str)) 
     })
 }
 
+fn step_def(c: &mut Check<'_>) -> Option<StepDef> {
+    c.unknown_keys(&STEP, &STEP, "not a flow step key");
+    let id = c.need_text("id", "id = \"name\"")?;
+    if !writfold_sources::defs::is_slug(id.str()) {
+        let why = format!("a step `id` is a slug, and {:?} is not", id.str());
+        c.error("value.form", Some(id.span), why);
+        return None;
+    }
+    let needs_flow = match c.text("needs_flow") {
+        Field::Got(s) => Some(s.str().trim().to_owned()),
+        Field::Absent => None,
+        Field::Bad => return None,
+    };
+    let skill = match c.text("skill") {
+        Field::Got(s) => Some(s.str().trim().to_owned()),
+        Field::Absent => None,
+        Field::Bad => return None,
+    };
+    let gates = optional_list(c, "gates")?;
+    let owes = optional_list(c, "owes")?;
+    let reads = optional_list(c, "reads")?;
+    let writes = optional_list(c, "writes")?;
+    Some(StepDef {
+        id: id.str().to_owned(),
+        needs_flow,
+        skill,
+        gates,
+        owes,
+        reads,
+        writes,
+    })
+}
+
 /// Read one flow file whose name is `<stem>.toml`, shown at `path`.
 pub fn read(text: &str, stem: &str, path: &str) -> Result<Flow, Report> {
     let mut c = Check::read_in(path, text, "a flow", Dialect::Rows);
@@ -225,24 +287,33 @@ pub fn read(text: &str, stem: &str, path: &str) -> Result<Flow, Report> {
     let steps = optional_list(&mut c, "steps");
     let no_guideline_for = optional_list(&mut c, "no_guideline_for");
     let mut rows: Vec<Row> = Vec::new();
-    let places: Vec<(usize, bool)> = c
-        .doc
-        .tables
-        .iter()
-        .enumerate()
-        .map(|(at, t)| {
-            (
-                at,
-                t.row && t.path.len() == 1 && t.path[0].value == "before",
-            )
-        })
-        .collect();
-    for (at, before) in places {
-        let (name, header) = (c.doc.tables[at].name(), c.doc.tables[at].header);
-        let stop = c.doc.tables[at].row && name == "stop";
-        if !before && !stop {
-            let why = format!("`[{name}]` is not a flow table: rows are [[before]] and [[stop]]");
+    let mut step_defs: Vec<StepDef> = Vec::new();
+    let table_count = c.doc.tables.len();
+    for at in 0..table_count {
+        let (name, header, is_row) = (
+            c.doc.tables[at].name(),
+            c.doc.tables[at].header,
+            c.doc.tables[at].row,
+        );
+        let before = is_row && name == "before";
+        let stop = is_row && name == "stop";
+        let step = is_row && name == "step";
+        if !before && !stop && !step {
+            let why = format!(
+                "`[{name}]` is not a flow table: rows are [[step]], [[before]] and [[stop]]"
+            );
             c.error("key.unknown", Some(header), why);
+            continue;
+        }
+        if step {
+            if let Some(found) = c.within(at, "a flow step", step_def).flatten() {
+                if step_defs.iter().any(|s| s.id == found.id) {
+                    let why = format!("step id {} is used twice", found.id);
+                    c.error("flow.step-twice", Some(header), why);
+                } else {
+                    step_defs.push(found);
+                }
+            }
             continue;
         }
         let flow = id.as_ref().map_or("flow", |i| i.str()).to_owned();
@@ -269,6 +340,7 @@ pub fn read(text: &str, stem: &str, path: &str) -> Result<Flow, Report> {
             path: path.to_owned(),
             words,
             steps,
+            step_defs,
             no_guideline_for,
             rows,
         });

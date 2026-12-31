@@ -47,6 +47,8 @@ public import Extracted.WritfoldCore.Find
 public import Extracted.WritfoldCore.Flow
 public import Extracted.WritfoldCore.Flow.Types
 public import Extracted.WritfoldCore.Followed
+public import Extracted.WritfoldCore.Followed.Compose
+public import Extracted.WritfoldCore.Followed.Compose.Types
 public import Extracted.WritfoldCore.Followed.Types
 public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Gate.Base

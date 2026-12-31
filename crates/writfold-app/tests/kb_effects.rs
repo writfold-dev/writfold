@@ -241,6 +241,7 @@ fn the_hooks_leave_head_and_the_work_tree_unchanged() -> TestResult {
         ("post-tool-use", "PostToolUse"),
         ("stop", "Stop"),
         ("session-end", "SessionEnd"),
+        ("interrupt", "Interrupt"),
     ] {
         let input = format!(
             "{{\"session_id\":\"effects\",\"cwd\":{cwd:?},\"hook_event_name\":\"{name}\",\"tool_name\":\"Bash\",\"tool_input\":{{\"command\":\"ls\"}}}}"

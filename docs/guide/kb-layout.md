@@ -607,6 +607,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `hook post-tool-use-failure` | never | yes | no | `writfold kb hook post-tool-use-failure` leaves `HEAD` and `git status` unchanged |
 | `hook subagent-start` | never | yes | no | `writfold kb hook subagent-start` leaves `HEAD` and `git status` unchanged |
 | `hook subagent-stop` | never | yes | no | `writfold kb hook subagent-stop` leaves `HEAD` and `git status` unchanged |
+| `hook interrupt` | never | yes | no | `writfold kb hook interrupt` leaves `HEAD` and `git status` unchanged |
 <!-- effects:end -->
 
 ## Migrating an existing KB (`kb migrate`)

@@ -123,6 +123,17 @@
           }
         ]
       }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v writfold >/dev/null 2>&1 || exit 0; exec writfold kb hook interrupt",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

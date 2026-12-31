@@ -143,3 +143,47 @@ pub fn guideline_coverage(kb: &Path, repo: &Path) -> Report {
     }
     sink.report()
 }
+
+/// Lint every declared flow for `needs_flow` cycles, missing sub-flows,
+/// non-earlier step dependencies (deadlock), and later steps writing a
+/// subject read by an earlier step (#1886).
+pub fn deadlock_and_cycles(kb: &Path, repo: Option<&Path>) -> Report {
+    let mut flows = Vec::new();
+    let kb_dir = kb.join(flow::DIR);
+    flows.extend(flow::load(&kb_dir, flow::DIR).0);
+    if let Some(top) = repo
+        && top != kb
+    {
+        let repo_dir = top.join(flow::DIR);
+        let name = top
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let shown = format!("{name}:{}", flow::DIR);
+        flows.extend(flow::load(&repo_dir, &shown).0);
+    }
+    if flows.is_empty() {
+        return Report::default();
+    }
+    let (gate_defs, _) = crate::gate::discover::all(kb, repo);
+    let mut gate_scopes = std::collections::BTreeMap::new();
+    for def in gate_defs {
+        let pats: Vec<String> = def.patterns().into_iter().map(str::to_owned).collect();
+        if !pats.is_empty() {
+            gate_scopes.insert(def.id, pats);
+        }
+    }
+    let mut report = Report::default();
+    for fl in &flows {
+        let findings = crate::guard::flow_compose::lint_flow(fl, &flows, &gate_scopes);
+        if findings.is_empty() {
+            continue;
+        }
+        let mut sink = writfold_sources::defs::Sink::new(&fl.path, "");
+        for finding in findings {
+            let d = sink.push(Severity::Error, finding.code, None, finding.message);
+            d.help = Some(finding.help);
+        }
+        report.extend(sink.report());
+    }
+    report
+}

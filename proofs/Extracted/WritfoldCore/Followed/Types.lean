@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::followed::Actor]
-    Source: 'crates/writfold-core/src/followed.rs', lines 35:0-39:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 38:0-42:1
     Visibility: public -/
 @[discriminant isize]
 inductive followed.Actor where
@@ -30,7 +30,7 @@ inductive followed.Actor where
 | Host : followed.Actor
 
 /-- [writfold_core::followed::Transition]
-    Source: 'crates/writfold-core/src/followed.rs', lines 43:0-52:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 46:0-55:1
     Visibility: public -/
 @[discriminant isize]
 inductive followed.Transition where
@@ -40,7 +40,7 @@ inductive followed.Transition where
 | Refused : followed.Transition
 
 /-- [writfold_core::followed::StepEvent]
-    Source: 'crates/writfold-core/src/followed.rs', lines 56:0-63:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 59:0-66:1
     Visibility: public -/
 @[discriminant isize]
 inductive followed.StepEvent where
@@ -49,7 +49,7 @@ inductive followed.StepEvent where
 | Cut : followed.StepEvent
 
 /-- [writfold_core::followed::StepMark]
-    Source: 'crates/writfold-core/src/followed.rs', lines 67:0-74:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 70:0-77:1
     Visibility: public -/
 @[discriminant isize]
 inductive followed.StepMark where
@@ -58,7 +58,7 @@ inductive followed.StepMark where
 | Pending : followed.StepMark
 
 /-- [writfold_core::followed::SimilarKind]
-    Source: 'crates/writfold-core/src/followed.rs', lines 78:0-85:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 81:0-88:1
     Visibility: public -/
 @[discriminant isize]
 inductive followed.SimilarKind where
@@ -67,7 +67,7 @@ inductive followed.SimilarKind where
 | NoneFound : followed.SimilarKind
 
 /-- [writfold_core::followed::SimilarVerdict]
-    Source: 'crates/writfold-core/src/followed.rs', lines 89:0-104:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 92:0-107:1
     Visibility: public -/
 @[discriminant isize]
 inductive followed.SimilarVerdict where

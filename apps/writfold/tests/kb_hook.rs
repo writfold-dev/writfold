@@ -209,6 +209,7 @@ fn plugin_commands_need_nothing_but_the_binary() -> Result {
     assert_eq!(
         names,
         [
+            "Interrupt",
             "PostCompact",
             "PostToolUse",
             "PostToolUseFailure",

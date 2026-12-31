@@ -53,6 +53,7 @@ fn world(dir: &Dir, skip: Option<&str>) -> Result<(PathBuf, PathBuf)> {
         ("SubagentStart", "subagent-start"),
         ("SubagentStop", "subagent-stop"),
         ("SessionEnd", "session-end"),
+        ("Interrupt", "interrupt"),
     ] {
         if skip == Some(name) {
             continue;

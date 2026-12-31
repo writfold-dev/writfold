@@ -130,6 +130,26 @@ fn changes<'a>(
     Ok(found)
 }
 
+/// Insert the references of `path` into an empty `refs` table during a
+/// fresh build (#945): skips reading existing rows and diffing.
+pub fn insert_fresh(
+    tx: &Transaction<'_>,
+    path: &str,
+    references: &[Reference],
+) -> rusqlite::Result<()> {
+    if references.is_empty() {
+        return Ok(());
+    }
+    let mut insert =
+        tx.prepare_cached("INSERT INTO refs VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")?;
+    for (ord, r) in references.iter().enumerate() {
+        insert.execute((
+            path, r.line, ord, &r.src, &r.rel, &r.token, r.origin, &r.status, r.cite,
+        ))?;
+    }
+    Ok(())
+}
+
 /// Make the rows of `path` those of `references`, in their order.
 pub fn replace(tx: &Transaction<'_>, path: &str, references: &[Reference]) -> rusqlite::Result<()> {
     let Changes { gone, moved, new } = changes(tx, path, references)?;

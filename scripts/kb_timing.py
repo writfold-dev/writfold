@@ -88,6 +88,39 @@ def generate(root: Path, records: int) -> None:
         subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
 
 
+def generate_runs(root: Path, files: int = 2240, bytes_per_file: int = 8192) -> int:
+    """A seeded KB with `files` markdown files under `runs/` (#945), committed.
+    Returns total text bytes written."""
+    rng = random.Random(42)
+    (root / "inventory/assets").mkdir(parents=True)
+    (root / "inventory/assets/synth-api.json").write_text(
+        '{"id": "synth-api", "kind": "service", "name": "Synth API"}\n')
+    (root / "synth").mkdir()
+    (root / "synth/README.md").write_text("# Synth\n")
+    vocab = [
+        "".join(rng.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(7))
+        + (f"-{i % 97}" if i % 10 == 0 else "")
+        for i in range(3000)
+    ]
+    total = 0
+    for i in range(files):
+        run_dir = root / f"runs/run-{i // 56:04d}"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        lines = [f"# Run note {i}", "", "## Summary", ""]
+        size = sum(len(line) + 1 for line in lines)
+        while size < bytes_per_file:
+            line = " ".join(rng.choice(vocab) for _ in range(12))
+            lines.append(line)
+            size += len(line) + 1
+        text = "\n".join(lines) + "\n"
+        total += len(text)
+        (run_dir / f"note-{i:04d}.md").write_text(text)
+    env = dict(os.environ, **GIT_ENV)
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "runs"]):
+        subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
+    return total
+
+
 def timed(args: list[str], stdin: str | None, env: dict[str, str], cwd: Path) -> float:
     """Milliseconds of one call, process start included. Exit 0 and 2 are answers."""
     start = time.perf_counter()
@@ -131,6 +164,18 @@ def measure(binary: str, root: Path, calls: int) -> dict[str, dict[str, float]]:
     return rows
 
 
+def measure_runs(binary: str, root: Path, calls: int = 3) -> dict[str, float]:
+    """Measure full index rebuild on the #945 runs/ fixture."""
+    env = dict(os.environ, WRITFOLD_KB=str(root), **GIT_ENV)
+    env.pop("CLAUDE_ENV_FILE", None)
+    args = [binary, "kb", "index", "rebuild"]
+    samples = []
+    for _ in range(max(1, calls)):
+        drop_index(root)
+        samples.append(timed(args, None, env, root))
+    return summary(samples)
+
+
 def judge(rows: dict[str, dict[str, float]], budget: dict[str, float]) -> list[str]:
     """One line per budgeted row past its budget; empty when all hold."""
     return [f"{name}: median {rows[name]['median']} ms is past the budget of {limit} ms"
@@ -151,6 +196,9 @@ def run(binary: str, records: int, calls: int, out: str | None) -> int:
         root = Path(scratch) / "kb"
         generate(root, records)
         rows = measure(binary, root, calls)
+        runs_root = Path(scratch) / "runs-kb"
+        generate_runs(runs_root)
+        rows["index-build runs"] = measure_runs(binary, runs_root, min(3, max(1, calls // 6)))
     print(f"{version}; {records} tickets; host {os.uname().nodename}")
     report(rows, BUDGET_MS)
     if out:

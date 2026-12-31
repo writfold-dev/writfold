@@ -20,6 +20,38 @@ pub fn apart(references: Vec<Reference>) -> (Vec<Reference>, Vec<(String, u32)>)
     (authored, candidates)
 }
 
+/// Insert the candidates of `file` into an empty `mentions` table during a
+/// fresh build (#945): skips reading existing rows and building a diff map,
+/// and batches 7 rows per SQLite step to cut per-row VDBE overhead.
+pub fn insert_fresh(
+    tx: &Transaction<'_>,
+    file: i64,
+    found: &[(String, u32)],
+) -> rusqlite::Result<()> {
+    if found.is_empty() {
+        return Ok(());
+    }
+    const BATCH_SQL: &str = "INSERT OR IGNORE INTO mentions VALUES \
+        (?2,?1,?3),(?4,?1,?5),(?6,?1,?7),(?8,?1,?9),(?10,?1,?11),(?12,?1,?13),(?14,?1,?15)";
+    let (chunks, rem) = found.as_chunks::<7>();
+    if !chunks.is_empty() {
+        let mut batch = tx.prepare_cached(BATCH_SQL)?;
+        for c in chunks {
+            batch.execute((
+                file, &c[0].0, c[0].1, &c[1].0, c[1].1, &c[2].0, c[2].1, &c[3].0, c[3].1, &c[4].0,
+                c[4].1, &c[5].0, c[5].1, &c[6].0, c[6].1,
+            ))?;
+        }
+    }
+    if !rem.is_empty() {
+        let mut insert = tx.prepare_cached("INSERT OR IGNORE INTO mentions VALUES (?1, ?2, ?3)")?;
+        for (token, line) in rem {
+            insert.execute((token, file, line))?;
+        }
+    }
+    Ok(())
+}
+
 /// Make the candidates of the file whose row in `names` is `file` those of
 /// `found`; whether any came, went or moved.
 pub fn replace(tx: &Transaction<'_>, file: i64, found: &[(String, u32)]) -> rusqlite::Result<bool> {

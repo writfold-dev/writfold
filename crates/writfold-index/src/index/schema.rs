@@ -18,7 +18,8 @@ pub const SCHEMA: &str = "12";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
-/// Every table but the two full-text ones.
+/// Every table without secondary indexes, so a fresh build can populate
+/// rows first and bulk-create secondary indexes in sorted order (#945).
 const TABLES: &str = "
 PRAGMA user_version = 12;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -29,13 +30,11 @@ CREATE TABLE run_sidecars(path TEXT PRIMARY KEY, state TEXT, unreadable INTEGER 
 CREATE TABLE claims(path TEXT PRIMARY KEY, id TEXT NOT NULL, kind TEXT NOT NULL,
                     line INTEGER NOT NULL, title TEXT, status TEXT, project TEXT,
                     created TEXT, updated TEXT, summary TEXT, extra TEXT NOT NULL);
-CREATE INDEX claims_id ON claims(id, path);
 CREATE TABLE claim_aliases(path TEXT NOT NULL, alias TEXT NOT NULL, source TEXT NOT NULL,
                            PRIMARY KEY(path, alias, source));
 CREATE TABLE records(id TEXT PRIMARY KEY, kind TEXT NOT NULL, path TEXT NOT NULL,
                      line INTEGER NOT NULL, title TEXT, status TEXT, project TEXT,
                      created TEXT, updated TEXT, summary TEXT, extra TEXT NOT NULL);
-CREATE INDEX records_path ON records(path);
 CREATE TABLE aliases(alias TEXT NOT NULL, record_id TEXT NOT NULL, source TEXT NOT NULL,
                      PRIMARY KEY(alias, record_id, source)) WITHOUT ROWID;
 CREATE TABLE dups(path TEXT PRIMARY KEY, id TEXT NOT NULL);
@@ -60,8 +59,6 @@ CREATE TABLE citations(path TEXT NOT NULL, ord INTEGER NOT NULL, line INTEGER NO
                        illustrative INTEGER NOT NULL, complete INTEGER NOT NULL,
                        malformed TEXT, fields TEXT NOT NULL, raw TEXT NOT NULL,
                        PRIMARY KEY(path, ord));
--- Checked-token fallback visits matching occurrences in preference order (#422).
-CREATE INDEX citations_raw ON citations(raw, path, ord);
 -- What an author wrote: fields, links and citations.
 CREATE TABLE refs(path TEXT NOT NULL, line INTEGER NOT NULL, ord INTEGER NOT NULL,
                   src TEXT NOT NULL, rel TEXT NOT NULL, token TEXT NOT NULL,
@@ -71,15 +68,6 @@ CREATE TABLE edges(src TEXT NOT NULL, rel TEXT NOT NULL, dst TEXT NOT NULL,
                    origin TEXT NOT NULL, status TEXT NOT NULL,
                    prov_path TEXT NOT NULL, prov_line INTEGER NOT NULL, cite_ord INTEGER,
                    PRIMARY KEY(src, rel, dst, origin, prov_path, prov_line)) WITHOUT ROWID;
--- Incoming edges in key order, so a page of a hub's referrers reads only
--- that page (#60).
-CREATE INDEX edges_dst ON edges(dst, src, rel, origin, prov_path, prov_line);
--- A refresh replaces the edges of the files whose references changed (#59).
-CREATE INDEX edges_prov ON edges(prov_path);
--- A key change finds the files whose tokens now resolve differently (#65).
-CREATE INDEX refs_token ON refs(token);
--- What `index status` reads to count the unresolved references (#1259).
-CREATE INDEX refs_authored ON refs(path, line, src, rel, origin);
 -- Every token of a file's prose that could be a record's ID
 -- (`parse::mention`), once for a file, with the line it first stands on
 -- (#1364). Nine in ten name nothing, so a candidate is no row of `refs`:
@@ -90,20 +78,42 @@ CREATE INDEX refs_authored ON refs(path, line, src, rel, origin);
 -- `mentions`, the origin `mention` and the status `inferred` gave.
 CREATE TABLE mentions(token TEXT NOT NULL, file INTEGER NOT NULL, line INTEGER NOT NULL,
                       PRIMARY KEY(token, file)) WITHOUT ROWID;
--- A file's candidates: a refresh replaces them where they differ, and
--- the edges of one file are made from them. It holds the whole row.
-CREATE INDEX mentions_file ON mentions(file, line);
 -- Commit-seal line provenance records and hunks (`writfold-provenance/1`, #1405).
 CREATE TABLE provenance_records(path TEXT PRIMARY KEY, commit_sha TEXT NOT NULL,
                                 repo TEXT, run_id TEXT, step_id TEXT, session_id TEXT,
                                 stands_for TEXT, truncated INTEGER NOT NULL);
-CREATE INDEX provenance_records_commit ON provenance_records(commit_sha, path);
 CREATE TABLE provenance_hunks(path TEXT NOT NULL, ord INTEGER NOT NULL,
                               commit_sha TEXT NOT NULL, file_path TEXT NOT NULL,
                               start_line INTEGER NOT NULL, end_line INTEGER NOT NULL,
                               digest TEXT NOT NULL, attribution TEXT NOT NULL,
                               calls TEXT NOT NULL, note TEXT,
                               PRIMARY KEY(path, ord));
+";
+
+/// Secondary indexes read during Phase B (`claims_id`, `records_path`).
+pub(super) const INDEXES_PHASE_B: &str = "
+CREATE INDEX claims_id ON claims(id, path);
+CREATE INDEX records_path ON records(path);
+";
+
+/// Secondary indexes built after Phase B so fresh builds bulk-sort them
+/// instead of maintaining every B-tree row-by-row during Phase A (#945).
+pub(super) const INDEXES_POST: &str = "
+-- Checked-token fallback visits matching occurrences in preference order (#422).
+CREATE INDEX citations_raw ON citations(raw, path, ord);
+-- Incoming edges in key order, so a page of a hub's referrers reads only
+-- that page (#60).
+CREATE INDEX edges_dst ON edges(dst, src, rel, origin, prov_path, prov_line);
+-- A refresh replaces the edges of the files whose references changed (#59).
+CREATE INDEX edges_prov ON edges(prov_path);
+-- A key change finds the files whose tokens now resolve differently (#65).
+CREATE INDEX refs_token ON refs(token);
+-- What `index status` reads to count the unresolved references (#1259).
+CREATE INDEX refs_authored ON refs(path, line, src, rel, origin);
+-- A file's candidates: a refresh replaces them where they differ, and
+-- the edges of one file are made from them. It holds the whole row.
+CREATE INDEX mentions_file ON mentions(file, line);
+CREATE INDEX provenance_records_commit ON provenance_records(commit_sha, path);
 CREATE INDEX provenance_hunks_commit_file ON provenance_hunks(commit_sha, file_path, start_line, end_line);
 CREATE INDEX provenance_hunks_digest ON provenance_hunks(digest, file_path);
 ";
@@ -147,6 +157,12 @@ pub const TRI_AT: &str = "tri_at";
 
 /// The schema, with full-text indexes or with plain tables in their place.
 pub fn ddl(full_text: bool) -> String {
+    let text = if full_text { FULL_TEXT } else { PLAIN_TEXT };
+    [TABLES, INDEXES_PHASE_B, INDEXES_POST, text, ACCESS].concat()
+}
+
+/// The tables without secondary indexes, for bulk population in [`super::build::build`].
+pub(super) fn ddl_tables(full_text: bool) -> String {
     let text = if full_text { FULL_TEXT } else { PLAIN_TEXT };
     [TABLES, text, ACCESS].concat()
 }

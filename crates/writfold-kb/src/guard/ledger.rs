@@ -277,6 +277,18 @@ pub fn cut_at_compact(ws: &Workspace, input: &Map<String, Value>, now: i64) -> O
     cut_session(ws, session, now, "compact", HOOK).err()
 }
 
+/// `kb hook interrupt`: when Claude Code reports an interrupt with
+/// `reason: "rewind"` (v2.1.335+, #1207), write a `rewind` cut line with
+/// no prompt number so all credit since the cut ends; any other reason
+/// writes nothing.
+pub fn cut_at_interrupt(ws: &Workspace, input: &Map<String, Value>, now: i64) -> Option<String> {
+    if input.get("reason").and_then(Value::as_str) != Some("rewind") {
+        return None;
+    }
+    let session = input.get("session_id").and_then(Value::as_str)?;
+    cut_session(ws, session, now, "rewind", HOOK).err()
+}
+
 /// Session start after a compaction or a clear: cut the ledger (best
 /// effort; it must not block the start).
 pub fn cut_at_start(ws: &Workspace, input: &Map<String, Value>, now: i64, source: Option<&str>) {

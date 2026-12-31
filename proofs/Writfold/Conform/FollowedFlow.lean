@@ -1,5 +1,6 @@
 import Calculus.FollowedFlow
 import Extracted.WritfoldCore.Followed
+import Extracted.WritfoldCore.Followed.Compose
 
 /-!
 # Followed flows conformance (#1883, #1884, #1885)
@@ -347,5 +348,309 @@ theorem followed_all_guidelines_met_implements (items : Slice followed.Guideline
       b = Calculus.FollowedFlow.allGuidelinesMet (items.val.map followedGuidelineOf) ⦄ := by
   unfold followed.all_guidelines_met
   simpa using followed_all_guidelines_met_loop_spec items 0#usize (by simp)
+
+def followedGateTriggerOf : followed.compose.GateTrigger → Calculus.FollowedFlow.GateTrigger
+  | .StepEnd => .stepEnd
+  | .BeforeAct => .beforeAct
+  | .AfterEdit => .afterEdit
+
+def followedEdgeKindOf : followed.compose.EdgeKind → Calculus.FollowedFlow.EdgeKind
+  | .Owes => .owes
+  | .Undoes => .undoes
+
+def followedStepEdgeOf (e : followed.compose.StepEdge) : Calculus.FollowedFlow.StepEdge :=
+  ⟨e.from.val, e.to.val, followedEdgeKindOf e.kind⟩
+
+def followedDeadlockVerdictOf :
+    followed.compose.DeadlockVerdict → Calculus.FollowedFlow.DeadlockVerdict
+  | .Stratified => .stratified
+  | .OwesNotEarlier => .owesNotEarlier
+  | .UndoesEarlier => .undoesEarlier
+
+theorem followed_host_gate_runs_implements (trigger : followed.compose.GateTrigger) :
+    followed.compose.host_gate_runs trigger ⦃ b =>
+      b = Calculus.FollowedFlow.hostGateRuns (followedGateTriggerOf trigger) ⦄ := by
+  unfold followed.compose.host_gate_runs Calculus.FollowedFlow.hostGateRuns
+  cases trigger <;> simp [WP.spec_ok, followedGateTriggerOf]
+
+theorem followed_flow_cycle_loop_spec
+    (flowId : U32) (stack : Slice U32) (i : Usize) (hi : i.val ≤ stack.val.length) :
+    followed.compose.flow_cycle_loop flowId stack i ⦃ b =>
+      b = Calculus.FollowedFlow.flowCycle flowId.val ((stack.val.drop i.val).map (·.val)) ⦄ := by
+  unfold followed.compose.flow_cycle_loop
+  apply loop.spec_decr_nat
+    (fun k : Usize => stack.val.length - k.val)
+    (fun k : Usize => k.val ≤ stack.val.length ∧
+      Calculus.FollowedFlow.flowCycle flowId.val ((stack.val.drop k.val).map (·.val)) =
+      Calculus.FollowedFlow.flowCycle flowId.val ((stack.val.drop i.val).map (·.val)))
+  · intro k ⟨hk, hinv⟩
+    unfold followed.compose.flow_cycle_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hklt : k.val < stack.val.length := by scalar_tac
+      have hdrop : stack.val.drop k.val = stack.val[k.val] :: stack.val.drop (k.val + 1) :=
+        list_drop_eq_cons_followed hklt
+      step as ⟨x, hx⟩
+      rw [hdrop, List.map_cons, ← hx] at hinv
+      simp only [Calculus.FollowedFlow.flowCycle] at hinv
+      by_cases heq : x = flowId
+      · have hv : x.val = flowId.val := by rw [heq]
+        simp only [heq, ite_true, WP.spec_ok]
+        simp only [hv, ite_true] at hinv
+        exact hinv
+      · have hv : x.val ≠ flowId.val := fun h => heq (UScalar.eq_of_val_eq h)
+        simp only [heq, ite_false]
+        step as ⟨k2, hk2⟩
+        have hk2v : k2.val = k.val + 1 := by scalar_tac
+        simp only [hv, ite_false] at hinv
+        exact ⟨by scalar_tac, by simpa [hk2v] using hinv, by scalar_tac⟩
+    · rename_i hge
+      have hkeq : k.val = stack.val.length := by scalar_tac
+      have hnil : stack.val.drop k.val = [] := by simp [hkeq]
+      rw [hnil, List.map_nil, Calculus.FollowedFlow.flowCycle] at hinv
+      simp only [WP.spec_ok]
+      exact hinv
+  · exact ⟨hi, rfl⟩
+
+theorem followed_flow_cycle_implements (flowId : U32) (stack : Slice U32) :
+    followed.compose.flow_cycle flowId stack ⦃ b =>
+      b = Calculus.FollowedFlow.flowCycle flowId.val (stack.val.map (·.val)) ⦄ := by
+  unfold followed.compose.flow_cycle
+  simpa using followed_flow_cycle_loop_spec flowId stack 0#usize (by simp)
+
+theorem followed_edge_ok_implements (e : followed.compose.StepEdge) :
+    followed.compose.edge_ok e ⦃ v =>
+      followedDeadlockVerdictOf v =
+        Calculus.FollowedFlow.edgeOk (followedStepEdgeOf e) ⦄ := by
+  unfold followed.compose.edge_ok Calculus.FollowedFlow.edgeOk followedStepEdgeOf
+  cases e with
+  | mk src dst kind =>
+    cases kind with
+    | Owes =>
+      simp only [followedEdgeKindOf]
+      by_cases hlt : dst < src
+      · have hnat : dst.val < src.val := by scalar_tac
+        simp [hlt, hnat, WP.spec_ok, followedDeadlockVerdictOf]
+      · have hnat : ¬(dst.val < src.val) := by scalar_tac
+        simp [hlt, hnat, WP.spec_ok, followedDeadlockVerdictOf]
+    | Undoes =>
+      simp only [followedEdgeKindOf]
+      by_cases hlt : dst < src
+      · have hnat : dst.val < src.val := by scalar_tac
+        simp [hlt, hnat, WP.spec_ok, followedDeadlockVerdictOf]
+      · have hnat : ¬(dst.val < src.val) := by scalar_tac
+        simp [hlt, hnat, WP.spec_ok, followedDeadlockVerdictOf]
+
+theorem followed_check_stratified_loop_spec
+    (edges : Slice followed.compose.StepEdge) (i : Usize) (hi : i.val ≤ edges.val.length) :
+    followed.compose.check_stratified_loop edges i ⦃ v =>
+      followedDeadlockVerdictOf v =
+        Calculus.FollowedFlow.checkStratified
+          ((edges.val.drop i.val).map followedStepEdgeOf) ⦄ := by
+  unfold followed.compose.check_stratified_loop
+  apply loop.spec_decr_nat
+    (fun k : Usize => edges.val.length - k.val)
+    (fun k : Usize => k.val ≤ edges.val.length ∧
+      Calculus.FollowedFlow.checkStratified ((edges.val.drop k.val).map followedStepEdgeOf) =
+      Calculus.FollowedFlow.checkStratified ((edges.val.drop i.val).map followedStepEdgeOf))
+  · intro k ⟨hk, hinv⟩
+    unfold followed.compose.check_stratified_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hklt : k.val < edges.val.length := by scalar_tac
+      have hdrop : edges.val.drop k.val = edges.val[k.val] :: edges.val.drop (k.val + 1) :=
+        list_drop_eq_cons_followed hklt
+      step as ⟨se, hse⟩
+      step with followed_edge_ok_implements se as ⟨v, hv⟩
+      rw [hdrop, List.map_cons, ← hse] at hinv
+      simp only [Calculus.FollowedFlow.checkStratified] at hinv
+      cases v with
+      | Stratified =>
+        have hst : Calculus.FollowedFlow.edgeOk (followedStepEdgeOf se) = .stratified := hv.symm
+        simp only [hst] at hinv
+        simp only [Std.bind_ok, ↓reduceIte]
+        step as ⟨k2, hk2⟩
+        have hk2v : k2.val = k.val + 1 := by scalar_tac
+        exact ⟨by scalar_tac, by simpa [hk2v] using hinv, by scalar_tac⟩
+      | OwesNotEarlier =>
+        have hst : Calculus.FollowedFlow.edgeOk (followedStepEdgeOf se) = .owesNotEarlier := hv.symm
+        simp only [hst] at hinv
+        simp only [Std.bind_ok, Bool.false_eq_true, ↓reduceIte, WP.spec_ok, followedDeadlockVerdictOf]
+        exact hinv
+      | UndoesEarlier =>
+        have hst : Calculus.FollowedFlow.edgeOk (followedStepEdgeOf se) = .undoesEarlier := hv.symm
+        simp only [hst] at hinv
+        simp only [Std.bind_ok, Bool.false_eq_true, ↓reduceIte, WP.spec_ok, followedDeadlockVerdictOf]
+        exact hinv
+    · rename_i hge
+      have hkeq : k.val = edges.val.length := by scalar_tac
+      have hnil : edges.val.drop k.val = [] := by simp [hkeq]
+      rw [hnil, List.map_nil, Calculus.FollowedFlow.checkStratified] at hinv
+      simp only [WP.spec_ok, followedDeadlockVerdictOf]
+      exact hinv
+  · exact ⟨hi, rfl⟩
+
+theorem followed_check_stratified_implements (edges : Slice followed.compose.StepEdge) :
+    followed.compose.check_stratified edges ⦃ v =>
+      followedDeadlockVerdictOf v =
+        Calculus.FollowedFlow.checkStratified (edges.val.map followedStepEdgeOf) ⦄ := by
+  unfold followed.compose.check_stratified
+  simpa using followed_check_stratified_loop_spec edges 0#usize (by simp)
+
+theorem followed_first_unmet_dep_loop_spec
+    (step : U32) (edges : Slice followed.compose.StepEdge) (trace : Slice followed.StepEvent)
+    (i : Usize) (hi : i.val ≤ edges.val.length) :
+    followed.compose.first_unmet_dep_loop step edges trace i ⦃ o =>
+      o.map (·.val) =
+        Calculus.FollowedFlow.firstUnmetDep step.val
+          ((edges.val.drop i.val).map followedStepEdgeOf)
+          (trace.val.map followedEventOf) ⦄ := by
+  unfold followed.compose.first_unmet_dep_loop
+  apply loop.spec_decr_nat
+    (fun k : Usize => edges.val.length - k.val)
+    (fun k : Usize => k.val ≤ edges.val.length ∧
+      Calculus.FollowedFlow.firstUnmetDep step.val
+        ((edges.val.drop k.val).map followedStepEdgeOf) (trace.val.map followedEventOf) =
+      Calculus.FollowedFlow.firstUnmetDep step.val
+        ((edges.val.drop i.val).map followedStepEdgeOf) (trace.val.map followedEventOf))
+  · intro k ⟨hk, hinv⟩
+    unfold followed.compose.first_unmet_dep_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hklt : k.val < edges.val.length := by scalar_tac
+      have hdrop : edges.val.drop k.val = edges.val[k.val] :: edges.val.drop (k.val + 1) :=
+        list_drop_eq_cons_followed hklt
+      step as ⟨e, he⟩
+      rw [hdrop, List.map_cons, ← he] at hinv
+      simp only [Calculus.FollowedFlow.firstUnmetDep, followedStepEdgeOf] at hinv
+      cases hkind : e.kind with
+      | Undoes =>
+        simp only [hkind, followedEdgeKindOf] at hinv
+        simp only [Std.bind_ok, Bool.false_eq_true, ↓reduceIte]
+        step as ⟨k2, hk2⟩
+        have hk2v : k2.val = k.val + 1 := by scalar_tac
+        exact ⟨by scalar_tac, by simpa [hk2v] using hinv, by scalar_tac⟩
+      | Owes =>
+        simp only [hkind, followedEdgeKindOf] at hinv
+        simp only [Std.bind_ok, ↓reduceIte]
+        by_cases hsrc : e.from = step
+        · have hv : e.from.val = step.val := by rw [hsrc]
+          simp only [hsrc, ite_true]
+          simp only [hv, ite_true] at hinv
+          step with followed_step_holds_implements e.to trace as ⟨b1, hb1⟩
+          cases b1 with
+          | true =>
+            simp only [ite_true]
+            step as ⟨k2, hk2⟩
+            have hk2v : k2.val = k.val + 1 := by scalar_tac
+            have hh : Calculus.FollowedFlow.stepHolds e.to.val (trace.val.map followedEventOf) = true := hb1.symm
+            simp only [hh, ite_true] at hinv
+            exact ⟨by scalar_tac, by simpa [hk2v] using hinv, by scalar_tac⟩
+          | false =>
+            simp only [Bool.false_eq_true, ite_false, WP.spec_ok, Option.map_some]
+            have hh : Calculus.FollowedFlow.stepHolds e.to.val (trace.val.map followedEventOf) = false := hb1.symm
+            simp only [hh, Bool.false_eq_true, ite_false] at hinv
+            exact hinv
+        · have hv : e.from.val ≠ step.val := fun h => hsrc (UScalar.eq_of_val_eq h)
+          simp only [hsrc, ite_false]
+          simp only [hv, ite_false] at hinv
+          step as ⟨k2, hk2⟩
+          have hk2v : k2.val = k.val + 1 := by scalar_tac
+          exact ⟨by scalar_tac, by simpa [hk2v] using hinv, by scalar_tac⟩
+    · rename_i hge
+      have hkeq : k.val = edges.val.length := by scalar_tac
+      have hnil : edges.val.drop k.val = [] := by simp [hkeq]
+      rw [hnil, List.map_nil, Calculus.FollowedFlow.firstUnmetDep] at hinv
+      simp only [WP.spec_ok, Option.map_none]
+      exact hinv
+  · exact ⟨hi, rfl⟩
+
+theorem followed_first_unmet_dep_implements
+    (step : U32) (edges : Slice followed.compose.StepEdge) (trace : Slice followed.StepEvent) :
+    followed.compose.first_unmet_dep step edges trace ⦃ o =>
+      o.map (·.val) =
+        Calculus.FollowedFlow.firstUnmetDep step.val
+          (edges.val.map followedStepEdgeOf)
+          (trace.val.map followedEventOf) ⦄ := by
+  unfold followed.compose.first_unmet_dep
+  simpa using followed_first_unmet_dep_loop_spec step edges trace 0#usize (by simp)
+
+theorem followed_next_allowed_step_loop_spec
+    (edges : Slice followed.compose.StepEdge) (trace : Slice followed.StepEvent)
+    (cur fuel : U32) :
+    followed.compose.next_allowed_step_loop edges trace cur fuel ⦃ o =>
+      o.map (·.val) =
+        Calculus.FollowedFlow.nextAllowedWalk
+          (edges.val.map followedStepEdgeOf)
+          (trace.val.map followedEventOf)
+          cur.val fuel.val ⦄ := by
+  unfold followed.compose.next_allowed_step_loop
+  apply loop.spec_decr_nat
+    (fun p : U32 × U32 => p.2.val)
+    (fun p : U32 × U32 =>
+      Calculus.FollowedFlow.nextAllowedWalk
+        (edges.val.map followedStepEdgeOf) (trace.val.map followedEventOf) p.1.val p.2.val =
+      Calculus.FollowedFlow.nextAllowedWalk
+        (edges.val.map followedStepEdgeOf) (trace.val.map followedEventOf) cur.val fuel.val)
+  · rintro ⟨c, rem⟩ hinv
+    unfold followed.compose.next_allowed_step_loop.body
+    dsimp only at hinv ⊢
+    split
+    · rename_i hpos
+      have hgt : rem.val > 0 := by scalar_tac
+      obtain ⟨rem', hrem'⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp hgt)
+      rw [hrem', Calculus.FollowedFlow.nextAllowedWalk] at hinv
+      step with followed_first_unmet_dep_implements c edges trace as ⟨o, ho⟩
+      cases o with
+      | none =>
+        simp only [Option.map_none] at ho
+        rw [← ho] at hinv
+        simp only [WP.spec_ok, Option.map_some]
+        exact hinv
+      | some deeper =>
+        simp only [Option.map_some] at ho
+        rw [← ho] at hinv
+        step as ⟨rem1, hrem1⟩
+        have hrem1v : rem1.val = rem' := by scalar_tac
+        exact ⟨by rw [hrem1v]; exact hinv, by omega⟩
+    · rename_i hzero
+      have hz : rem.val = 0 := by scalar_tac
+      rw [hz, Calculus.FollowedFlow.nextAllowedWalk] at hinv
+      step with followed_first_unmet_dep_implements c edges trace as ⟨o, ho⟩
+      cases o with
+      | none =>
+        simp only [Option.map_none] at ho
+        rw [← ho] at hinv
+        simp only [WP.spec_ok, Option.map_some]
+        exact hinv
+      | some _ =>
+        simp only [Option.map_some] at ho
+        rw [← ho] at hinv
+        simp only [WP.spec_ok, Option.map_none]
+        exact hinv
+  · rfl
+
+theorem followed_next_allowed_step_implements
+    (target : U32) (edges : Slice followed.compose.StepEdge)
+    (trace : Slice followed.StepEvent) (fuel : U32) :
+    followed.compose.next_allowed_step target edges trace fuel ⦃ o =>
+      o.map (·.val) =
+        Calculus.FollowedFlow.nextAllowedStep target.val
+          (edges.val.map followedStepEdgeOf)
+          (trace.val.map followedEventOf)
+          fuel.val ⦄ := by
+  unfold followed.compose.next_allowed_step Calculus.FollowedFlow.nextAllowedStep
+  step with followed_first_unmet_dep_implements target edges trace as ⟨o, ho⟩
+  cases o with
+  | none =>
+    simp only [Option.map_none] at ho
+    simp [WP.spec_ok, ho.symm]
+  | some t =>
+    simp only [Option.map_some] at ho
+    simp only [ho.symm]
+    exact followed_next_allowed_step_loop_spec edges trace t fuel
 
 end Writfold.Core.Conform

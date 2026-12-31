@@ -29,6 +29,9 @@
 //! - `session-end` records the end reason (no Git spawn: the budget is
 //!   1.5 s). With no draft yet it makes one for any end but a settled
 //!   one, so an interrupt before any stop or cut still leaves a note.
+//! - `interrupt` (Claude Code v2.1.335+, #1207) writes a `rewind` cut line
+//!   to the session ledger when `reason` is `"rewind"`, ending credit since
+//!   the last cut; any other reason writes nothing.
 //! - `pre-tool-use` is the optional delivery guard and the guard rules
 //!   ([`crate::guard`]): silent unless the KB or the repository configures
 //!   them, and then it may print a denial or a question.
@@ -68,7 +71,7 @@ use writfold_core::site::Posture;
 /// index, all its waits together (#1270, [`crate::index::wait`]).
 const GUARDS: [&str; 3] = ["pre-tool-use", "stop", "subagent-stop"];
 
-pub const EVENTS: [&str; 11] = [
+pub const EVENTS: [&str; 12] = [
     "session-start",
     "user-prompt-submit",
     "pre-tool-use",
@@ -80,6 +83,7 @@ pub const EVENTS: [&str; 11] = [
     "subagent-start",
     "subagent-stop",
     "session-end",
+    "interrupt",
 ];
 
 /// Where the hook runs: the KB override (the plugin's `kb_root` option),
@@ -244,6 +248,10 @@ fn dispatch_event(
             sync::maybe_trigger_sync(ws, event);
             out
         }
+        "interrupt" => {
+            let noted = crate::guard::ledger::cut_at_interrupt(ws, input, now);
+            Ok(HookOutput::default().noting(noted))
+        }
         _ => record(event, ws, input, cwd, now),
     }
 }
@@ -269,6 +277,7 @@ fn after_call(
 ) -> Result<HookOutput, String> {
     crate::guard::seen::mark(ws, input, cwd, ("post", ""));
     let noted = crate::guard::ledger::after_call(ws, input, cwd, now);
+    crate::guard::flow_site::after_write(ws, input, cwd);
     let said = crate::guard::after::end(ws, input, cwd, now);
     crate::guard::delivery::post_tool_use(ws, input, cwd, now).map(|o| o.noting(noted).said(&said))
 }

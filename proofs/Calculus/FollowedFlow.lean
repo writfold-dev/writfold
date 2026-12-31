@@ -254,4 +254,270 @@ theorem all_guidelines_met_iff (items : List GuidelineStatus) :
       | false => exact Or.inl rfl
       | true => exact Or.inr (hg hm)
 
+/-- When the host considers running step gates (#1886). -/
+inductive GateTrigger where
+  | stepEnd | beforeAct | afterEdit
+  deriving DecidableEq
+
+/-- Kind of dependency or subject-undo edge between two unfolded steps (#1886). -/
+inductive EdgeKind where
+  | owes | undoes
+  deriving DecidableEq
+
+/-- One directed edge between two step indices in an unfolded flow (#1886). -/
+structure StepEdge where
+  src : Nat
+  dst : Nat
+  kind : EdgeKind
+  deriving DecidableEq
+
+/-- Verdict of the flow deadlock and subject-undo lint (#1886). -/
+inductive DeadlockVerdict where
+  | stratified | owesNotEarlier | undoesEarlier
+  deriving DecidableEq
+
+/-- Whether the host runs step gates at `trigger`: when a step ends or before a guarded act,
+never after each edit (#1886). -/
+def hostGateRuns : GateTrigger → Bool
+  | .stepEnd => true
+  | .beforeAct => true
+  | .afterEdit => false
+
+/-- Step gates run when a step ends (#1886). -/
+theorem host_gate_runs_at_step_end : hostGateRuns .stepEnd = true := rfl
+
+/-- Step gates run before a guarded act (#1886). -/
+theorem host_gate_runs_before_act : hostGateRuns .beforeAct = true := rfl
+
+/-- Step gates never run automatically after each edit (#1886). -/
+theorem host_gate_never_runs_after_edit : hostGateRuns .afterEdit = false := rfl
+
+/-- Whether `flowId` is already on the active unfolding stack (a flow cycle, #1886). -/
+def flowCycle (flowId : Nat) : List Nat → Bool
+  | [] => false
+  | x :: rest => if x = flowId then true else flowCycle flowId rest
+
+/-- `flowCycle` detects membership in the active unfolding stack exactly (#1886). -/
+theorem flow_cycle_iff (flowId : Nat) (stack : List Nat) :
+    flowCycle flowId stack = true ↔ flowId ∈ stack := by
+  induction stack with
+  | nil => simp [flowCycle]
+  | cons x rest ih =>
+    simp only [flowCycle, List.mem_cons]
+    by_cases h : x = flowId
+    · subst h; simp
+    · have hne : flowId ≠ x := Ne.symm h
+      simp [h, hne, ih]
+
+/-- Check whether one edge obeys stratification: `owes` requires `dst < src`;
+`undoes` forbids `dst < src` (#1886). -/
+def edgeOk (e : StepEdge) : DeadlockVerdict :=
+  match e.kind with
+  | .owes => if e.dst < e.src then .stratified else .owesNotEarlier
+  | .undoes => if e.dst < e.src then .undoesEarlier else .stratified
+
+/-- An edge is stratified iff an `owes` edge points strictly earlier and an `undoes` edge does not (#1886). -/
+theorem edge_ok_stratified_iff (e : StepEdge) :
+    edgeOk e = .stratified ↔
+      (e.kind = .owes → e.dst < e.src) ∧ (e.kind = .undoes → ¬(e.dst < e.src)) := by
+  cases e with
+  | mk src dst kind =>
+    cases kind with
+    | owes =>
+      by_cases h : dst < src <;> simp [edgeOk, h]
+    | undoes =>
+      by_cases h : dst < src <;> simp [edgeOk, h]
+
+/-- A step that owes itself is rejected as `owesNotEarlier` (#1886). -/
+theorem self_owes_rejected (s : Nat) :
+    edgeOk ⟨s, s, .owes⟩ = .owesNotEarlier := by
+  simp [edgeOk]
+
+/-- A later step writing an earlier step's subject is rejected as `undoesEarlier` (#1886). -/
+theorem later_undoes_earlier_rejected (s t : Nat) (h : t < s) :
+    edgeOk ⟨s, t, .undoes⟩ = .undoesEarlier := by
+  simp [edgeOk, h]
+
+/-- Check all edges of an unfolded flow for deadlock or subject undo (#1886). -/
+def checkStratified : List StepEdge → DeadlockVerdict
+  | [] => .stratified
+  | e :: rest =>
+    match edgeOk e with
+    | .stratified => checkStratified rest
+    | v => v
+
+/-- An unfolded flow is stratified iff every edge passes `edgeOk` (#1886). -/
+theorem check_stratified_iff (edges : List StepEdge) :
+    checkStratified edges = .stratified ↔ ∀ e ∈ edges, edgeOk e = .stratified := by
+  induction edges with
+  | nil => simp [checkStratified]
+  | cons e rest ih =>
+    simp only [checkStratified, List.mem_cons, forall_eq_or_imp]
+    cases hv : edgeOk e with
+    | stratified => simpa using ih
+    | owesNotEarlier => simp
+    | undoesEarlier => simp
+
+/-- First unmet `owes` dependency of `step` in `edges` under `trace` (#1886). -/
+def firstUnmetDep (step : Nat) (edges : List StepEdge) (trace : List StepEvent) : Option Nat :=
+  match edges with
+  | [] => none
+  | e :: rest =>
+    match e.kind with
+    | .owes =>
+      if e.src = step then
+        if stepHolds e.dst trace then firstUnmetDep step rest trace else some e.dst
+      else firstUnmetDep step rest trace
+    | .undoes => firstUnmetDep step rest trace
+
+/-- `firstUnmetDep` is `none` iff every `owes` dependency of `step` holds in `trace` (#1886). -/
+theorem first_unmet_dep_none_iff (step : Nat) (edges : List StepEdge) (trace : List StepEvent) :
+    firstUnmetDep step edges trace = none ↔
+      ∀ e ∈ edges, e.kind = .owes → e.src = step → stepHolds e.dst trace = true := by
+  induction edges with
+  | nil => simp [firstUnmetDep]
+  | cons e rest ih =>
+    simp only [firstUnmetDep, List.mem_cons, forall_eq_or_imp]
+    cases hk : e.kind with
+    | undoes => simpa [hk] using ih
+    | owes =>
+      by_cases hs : e.src = step
+      · cases hh : stepHolds e.dst trace with
+        | true => simpa [hs, hh] using ih
+        | false => simp [hs]
+      · simp [hs, ih]
+
+/-- Any step returned by `firstUnmetDep` is an unmet `owes` dependency of `step` (#1886). -/
+theorem first_unmet_dep_some (step : Nat) (edges : List StepEdge) (trace : List StepEvent) (t : Nat)
+    (h : firstUnmetDep step edges trace = some t) :
+    ∃ e ∈ edges, e.kind = .owes ∧ e.src = step ∧ e.dst = t ∧ stepHolds t trace = false := by
+  induction edges with
+  | nil => simp [firstUnmetDep] at h
+  | cons e rest ih =>
+    simp only [firstUnmetDep] at h
+    cases hk : e.kind with
+    | undoes =>
+      simp only [hk] at h
+      obtain ⟨e', hm, hk', hs', hd', hh'⟩ := ih h
+      exact ⟨e', List.mem_cons_of_mem e hm, hk', hs', hd', hh'⟩
+    | owes =>
+      simp only [hk] at h
+      by_cases hs : e.src = step
+      · simp only [hs, ite_true] at h
+        cases hh : stepHolds e.dst trace with
+        | true =>
+          simp only [hh, ite_true] at h
+          obtain ⟨e', hm, hk', hs', hd', hh'⟩ := ih h
+          exact ⟨e', List.mem_cons_of_mem e hm, hk', hs', hd', hh'⟩
+        | false =>
+          simp only [hh, Bool.false_eq_true, ite_false, Option.some.injEq] at h
+          subst h
+          exact ⟨e, List.mem_cons_self, hk, hs, rfl, hh⟩
+      · simp only [hs, ite_false] at h
+        obtain ⟨e', hm, hk', hs', hd', hh'⟩ := ih h
+        exact ⟨e', List.mem_cons_of_mem e hm, hk', hs', hd', hh'⟩
+
+/-- Bounded walk from an unmet step `cur` to an unmet step whose own `owes` dependencies all hold (#1886). -/
+def nextAllowedWalk (edges : List StepEdge) (trace : List StepEvent) : Nat → Nat → Option Nat
+  | cur, 0 =>
+    match firstUnmetDep cur edges trace with
+    | none => some cur
+    | some _ => none
+  | cur, fuel + 1 =>
+    match firstUnmetDep cur edges trace with
+    | none => some cur
+    | some deeper => nextAllowedWalk edges trace deeper fuel
+
+/-- The next step a refusal of `target` names: walks down unmet `owes` edges until reaching
+an unmet step that is itself allowed (#1886). -/
+def nextAllowedStep (target : Nat) (edges : List StepEdge) (trace : List StepEvent) (fuel : Nat) :
+    Option Nat :=
+  match firstUnmetDep target edges trace with
+  | none => none
+  | some t => nextAllowedWalk edges trace t fuel
+
+private theorem nextAllowedWalk_sound (edges : List StepEdge) (trace : List StepEvent) :
+    ∀ fuel cur u,
+      stepHolds cur trace = false →
+      nextAllowedWalk edges trace cur fuel = some u →
+      stepHolds u trace = false ∧ firstUnmetDep u edges trace = none
+  | 0, cur, u, hcur, hw => by
+    simp only [nextAllowedWalk] at hw
+    cases hm : firstUnmetDep cur edges trace with
+    | none =>
+      simp only [hm, Option.some.injEq] at hw
+      subst hw
+      exact ⟨hcur, hm⟩
+    | some _ => simp [hm] at hw
+  | fuel + 1, cur, u, hcur, hw => by
+    simp only [nextAllowedWalk] at hw
+    cases hm : firstUnmetDep cur edges trace with
+    | none =>
+      simp only [hm, Option.some.injEq] at hw
+      subst hw
+      exact ⟨hcur, hm⟩
+    | some deeper =>
+      simp only [hm] at hw
+      obtain ⟨_, _, _, _, _, hdeeper⟩ := first_unmet_dep_some cur edges trace deeper hm
+      exact nextAllowedWalk_sound edges trace fuel deeper u hdeeper hw
+
+/-- Soundness: whenever `nextAllowedStep` names a step `u`, `u` is unmet and every `owes`
+dependency of `u` already holds in `trace`, so `u` is itself allowed (#1886). -/
+theorem next_allowed_step_is_allowed
+    (target : Nat) (edges : List StepEdge) (trace : List StepEvent) (fuel u : Nat)
+    (h : nextAllowedStep target edges trace fuel = some u) :
+    stepHolds u trace = false ∧ firstUnmetDep u edges trace = none := by
+  simp only [nextAllowedStep] at h
+  cases hm : firstUnmetDep target edges trace with
+  | none => simp [hm] at h
+  | some t =>
+    simp only [hm] at h
+    obtain ⟨_, _, _, _, _, ht⟩ := first_unmet_dep_some target edges trace t hm
+    exact nextAllowedWalk_sound edges trace fuel t u ht h
+
+private theorem nextAllowedWalk_complete (edges : List StepEdge) (trace : List StepEvent)
+    (hstrat : ∀ e ∈ edges, edgeOk e = .stratified) :
+    ∀ fuel cur, cur ≤ fuel → stepHolds cur trace = false →
+      ∃ u, nextAllowedWalk edges trace cur fuel = some u ∧ u ≤ cur ∧
+        stepHolds u trace = false ∧ firstUnmetDep u edges trace = none
+  | 0, cur, hle, hcur => by
+    have h0 : cur = 0 := Nat.eq_zero_of_le_zero hle
+    subst h0
+    cases hm : firstUnmetDep 0 edges trace with
+    | none => exact ⟨0, by simp [nextAllowedWalk, hm], Nat.le_refl 0, hcur, hm⟩
+    | some deeper =>
+      obtain ⟨e, he_mem, hk, hs, hd, _⟩ := first_unmet_dep_some 0 edges trace deeper hm
+      have hlt : e.dst < e.src := ((edge_ok_stratified_iff e).mp (hstrat e he_mem)).1 hk
+      rw [hs, hd] at hlt
+      exact absurd hlt (Nat.not_lt_zero deeper)
+  | fuel + 1, cur, hle, hcur => by
+    cases hm : firstUnmetDep cur edges trace with
+    | none => exact ⟨cur, by simp [nextAllowedWalk, hm], Nat.le_refl cur, hcur, hm⟩
+    | some deeper =>
+      obtain ⟨e, he_mem, hk, hs, hd, hdeeper⟩ := first_unmet_dep_some cur edges trace deeper hm
+      have hlt : deeper < cur := by
+        have := ((edge_ok_stratified_iff e).mp (hstrat e he_mem)).1 hk
+        simpa [hs, hd] using this
+      have hdf : deeper ≤ fuel := Nat.le_of_lt_succ (Nat.lt_of_lt_of_le hlt hle)
+      obtain ⟨u, hw, hule, huh, hunone⟩ := nextAllowedWalk_complete edges trace hstrat fuel deeper hdf hdeeper
+      exact ⟨u, by simp [nextAllowedWalk, hm, hw], Nat.le_trans hule (Nat.le_of_lt hlt), huh, hunone⟩
+
+/-- Completeness under stratification: when `edges` is stratified and `target` has an unmet
+dependency `t ≤ fuel`, `nextAllowedStep` always names an earlier step `u < target` that is
+unmet and itself allowed right now (#1886). -/
+theorem next_allowed_step_stratified_complete
+    (target : Nat) (edges : List StepEdge) (trace : List StepEvent) (fuel t : Nat)
+    (hstrat : checkStratified edges = .stratified)
+    (hunmet : firstUnmetDep target edges trace = some t)
+    (hfuel : t ≤ fuel) :
+    ∃ u, nextAllowedStep target edges trace fuel = some u ∧ u < target ∧
+      stepHolds u trace = false ∧ firstUnmetDep u edges trace = none := by
+  have hall := (check_stratified_iff edges).mp hstrat
+  obtain ⟨e, he_mem, hk, hs, hd, ht⟩ := first_unmet_dep_some target edges trace t hunmet
+  have hlt : t < target := by
+    have := ((edge_ok_stratified_iff e).mp (hall e he_mem)).1 hk
+    simpa [hs, hd] using this
+  obtain ⟨u, hw, hule, huh, hunone⟩ := nextAllowedWalk_complete edges trace hall fuel t hfuel ht
+  exact ⟨u, by simp [nextAllowedStep, hunmet, hw], Nat.lt_of_le_of_lt hule hlt, huh, hunone⟩
+
 end Calculus.FollowedFlow

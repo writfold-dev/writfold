@@ -19,10 +19,14 @@ pub struct DerivedStep {
     pub stands: bool,
 }
 
-/// Ordered step list of a flow: explicit `steps`, else row IDs in order.
+/// Ordered step list of a flow: explicit `steps`, else `[[step]]` IDs, else
+/// row IDs in order.
 pub fn flow_steps(flow: &Flow) -> Vec<String> {
     if !flow.steps.is_empty() {
         return flow.steps.clone();
+    }
+    if !flow.step_defs.is_empty() {
+        return flow.step_defs.iter().map(|s| s.id.clone()).collect();
     }
     flow.rows.iter().map(|r| r.id.clone()).collect()
 }

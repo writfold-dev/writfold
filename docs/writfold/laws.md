@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=592 declared_out=427 remainder=0 of 1019`
+`LAW_COVERAGE judged=598 declared_out=427 remainder=0 of 1025`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -18658,6 +18658,138 @@ all_guidelines_met_iff (items : List GuidelineStatus) : allGuidelinesMet items =
 - Implemented by: `followed.all_guidelines_met`
 - Caught by: `followed-law-all-guidelines-ignores-head`
 
+### `Calculus.FollowedFlow.host_gate_runs_at_step_end`
+
+Step gates run when a step ends (#1886).
+
+```lean
+host_gate_runs_at_step_end : hostGateRuns .stepEnd = true
+```
+
+- Implemented by: `followed.compose.host_gate_runs`
+- Caught by: `followed-law-gate-skips-step-end`
+
+### `Calculus.FollowedFlow.host_gate_runs_before_act`
+
+Step gates run before a guarded act (#1886).
+
+```lean
+host_gate_runs_before_act : hostGateRuns .beforeAct = true
+```
+
+- Implemented by: `followed.compose.host_gate_runs`
+- Caught by: `followed-law-gate-skips-before-act`
+
+### `Calculus.FollowedFlow.host_gate_never_runs_after_edit`
+
+Step gates never run automatically after each edit (#1886).
+
+```lean
+host_gate_never_runs_after_edit : hostGateRuns .afterEdit = false
+```
+
+- Implemented by: `followed.compose.host_gate_runs`
+- Caught by: `followed-law-gate-runs-after-edit`
+
+### `Calculus.FollowedFlow.flow_cycle_iff`
+
+`flowCycle` detects membership in the active unfolding stack exactly (#1886).
+
+```lean
+flow_cycle_iff (flowId : Nat) (stack : List Nat) : flowCycle flowId stack = true ↔ flowId ∈ stack
+```
+
+- Implemented by: `followed.compose.flow_cycle`
+- Caught by: `followed-law-cycle-ignores-head`
+
+### `Calculus.FollowedFlow.edge_ok_stratified_iff`
+
+An edge is stratified iff an `owes` edge points strictly earlier and an `undoes` edge does not (#1886).
+
+```lean
+edge_ok_stratified_iff (e : StepEdge) : edgeOk e = .stratified ↔ (e.kind = .owes → e.dst < e.src) ∧ (e.kind = .undoes → ¬(e.dst < e.src))
+```
+
+- Implemented by: `followed.compose.edge_ok`
+- Caught by: `followed-law-owes-allows-self`, `followed-law-undoes-allows-earlier`
+
+### `Calculus.FollowedFlow.self_owes_rejected`
+
+A step that owes itself is rejected as `owesNotEarlier` (#1886).
+
+```lean
+self_owes_rejected (s : Nat) : edgeOk ⟨s, s, .owes⟩ = .owesNotEarlier
+```
+
+- Implemented by: `followed.compose.edge_ok`
+- Caught by: `followed-law-owes-allows-self`
+
+### `Calculus.FollowedFlow.later_undoes_earlier_rejected`
+
+A later step writing an earlier step's subject is rejected as `undoesEarlier` (#1886).
+
+```lean
+later_undoes_earlier_rejected (s t : Nat) (h : t < s) : edgeOk ⟨s, t, .undoes⟩ = .undoesEarlier
+```
+
+- Implemented by: `followed.compose.edge_ok`
+- Caught by: `followed-law-undoes-allows-earlier`
+
+### `Calculus.FollowedFlow.check_stratified_iff`
+
+An unfolded flow is stratified iff every edge passes `edgeOk` (#1886).
+
+```lean
+check_stratified_iff (edges : List StepEdge) : checkStratified edges = .stratified ↔ ∀ e ∈ edges, edgeOk e = .stratified
+```
+
+- Implemented by: `followed.compose.check_stratified`
+- Caught by: `followed-law-stratified-ignores-head`
+
+### `Calculus.FollowedFlow.first_unmet_dep_none_iff`
+
+`firstUnmetDep` is `none` iff every `owes` dependency of `step` holds in `trace` (#1886).
+
+```lean
+first_unmet_dep_none_iff (step : Nat) (edges : List StepEdge) (trace : List StepEvent) : firstUnmetDep step edges trace = none ↔ ∀ e ∈ edges, e.kind = .owes → e.src = step → stepHolds e.dst trace = true
+```
+
+- Implemented by: `followed.compose.first_unmet_dep`
+- Caught by: `followed-law-first-unmet-inverted`
+
+### `Calculus.FollowedFlow.first_unmet_dep_some`
+
+Any step returned by `firstUnmetDep` is an unmet `owes` dependency of `step` (#1886).
+
+```lean
+first_unmet_dep_some (step : Nat) (edges : List StepEdge) (trace : List StepEvent) (t : Nat) (h : firstUnmetDep step edges trace = some t) : ∃ e ∈ edges, e.kind = .owes ∧ e.src = step ∧ e.dst = t ∧ stepHolds t trace = false
+```
+
+- Implemented by: `followed.compose.first_unmet_dep`
+- Caught by: `followed-law-first-unmet-inverted`
+
+### `Calculus.FollowedFlow.next_allowed_step_is_allowed`
+
+Soundness: whenever `nextAllowedStep` names a step `u`, `u` is unmet and every `owes` dependency of `u` already holds in `trace`, so `u` is itself allowed (#1886).
+
+```lean
+next_allowed_step_is_allowed (target : Nat) (edges : List StepEdge) (trace : List StepEvent) (fuel u : Nat) (h : nextAllowedStep target edges trace fuel = some u) : stepHolds u trace = false ∧ firstUnmetDep u edges trace = none
+```
+
+- Implemented by: `followed.compose.next_allowed_step`
+- Caught by: `followed-law-next-step-returns-target`
+
+### `Calculus.FollowedFlow.next_allowed_step_stratified_complete`
+
+Completeness under stratification: when `edges` is stratified and `target` has an unmet dependency `t ≤ fuel`, `nextAllowedStep` always names an earlier step `u < target` that is unmet and itself allowed right now (#1886).
+
+```lean
+next_allowed_step_stratified_complete (target : Nat) (edges : List StepEdge) (trace : List StepEvent) (fuel t : Nat) (hstrat : checkStratified edges = .stratified) (hunmet : firstUnmetDep target edges trace = some t) (hfuel : t ≤ fuel) : ∃ u, nextAllowedStep target edges trace fuel = some u ∧ u < target ∧ stepHolds u trace = false ∧ firstUnmetDep u edges trace = none
+```
+
+- Implemented by: `followed.compose.next_allowed_step`
+- Caught by: `followed-law-next-step-always-none`
+
 ## Sealed gates: check integrity voiding modified passes, honest local caught-share weak-gate floor, retry disclosure, and held-out verdict hiding (#1889)
 
 From `proofs/Calculus/SealedGate.lean`.
@@ -19145,6 +19277,12 @@ kernel that runs, or it goes.
 | `followed.all_hold` | `Calculus.FollowedFlow.allHold` | `Writfold.Core.Conform.followed_all_hold_implements` |
 | `followed.change_flow` | `Calculus.FollowedFlow.changeFlow` | `Writfold.Core.Conform.followed_change_flow_implements` |
 | `followed.check_similar` | `Calculus.FollowedFlow.checkSimilar` | `Writfold.Core.Conform.followed_check_similar_implements` |
+| `followed.compose.check_stratified` | `Calculus.FollowedFlow.checkStratified` | `Writfold.Core.Conform.followed_check_stratified_implements` |
+| `followed.compose.edge_ok` | `Calculus.FollowedFlow.edgeOk` | `Writfold.Core.Conform.followed_edge_ok_implements` |
+| `followed.compose.first_unmet_dep` | `Calculus.FollowedFlow.firstUnmetDep` | `Writfold.Core.Conform.followed_first_unmet_dep_implements` |
+| `followed.compose.flow_cycle` | `Calculus.FollowedFlow.flowCycle` | `Writfold.Core.Conform.followed_flow_cycle_implements` |
+| `followed.compose.host_gate_runs` | `Calculus.FollowedFlow.hostGateRuns` | `Writfold.Core.Conform.followed_host_gate_runs_implements` |
+| `followed.compose.next_allowed_step` | `Calculus.FollowedFlow.nextAllowedStep` | `Writfold.Core.Conform.followed_next_allowed_step_implements` |
 | `followed.entry_way` | `Calculus.FollowedFlow.entryWay` | `Writfold.Core.Conform.followed_entry_way_implements` |
 | `followed.guideline_met` | `Calculus.FollowedFlow.guidelineMet` | `Writfold.Core.Conform.followed_guideline_met_implements` |
 | `followed.step_holds` | `Calculus.FollowedFlow.stepHolds` | `Writfold.Core.Conform.followed_step_holds_implements` |

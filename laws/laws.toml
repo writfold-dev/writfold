@@ -1700,6 +1700,68 @@ type = "followed.Entry"
 why = "how a session entered a flow (#1883), not a KB sort; followedEntryOf maps all five"
 
 [[link]]
+function = "followed.compose.host_gate_runs"
+implements = "Calculus.FollowedFlow.hostGateRuns"
+theorem = "Writfold.Core.Conform.followed_host_gate_runs_implements"
+laws = [
+  "Calculus.FollowedFlow.host_gate_runs_at_step_end",
+  "Calculus.FollowedFlow.host_gate_runs_before_act",
+  "Calculus.FollowedFlow.host_gate_never_runs_after_edit",
+]
+
+[[link]]
+function = "followed.compose.flow_cycle"
+implements = "Calculus.FollowedFlow.flowCycle"
+theorem = "Writfold.Core.Conform.followed_flow_cycle_implements"
+laws = ["Calculus.FollowedFlow.flow_cycle_iff"]
+
+[[link]]
+function = "followed.compose.edge_ok"
+implements = "Calculus.FollowedFlow.edgeOk"
+theorem = "Writfold.Core.Conform.followed_edge_ok_implements"
+laws = [
+  "Calculus.FollowedFlow.edge_ok_stratified_iff",
+  "Calculus.FollowedFlow.self_owes_rejected",
+  "Calculus.FollowedFlow.later_undoes_earlier_rejected",
+]
+
+[[link]]
+function = "followed.compose.check_stratified"
+implements = "Calculus.FollowedFlow.checkStratified"
+theorem = "Writfold.Core.Conform.followed_check_stratified_implements"
+laws = ["Calculus.FollowedFlow.check_stratified_iff"]
+
+[[link]]
+function = "followed.compose.first_unmet_dep"
+implements = "Calculus.FollowedFlow.firstUnmetDep"
+theorem = "Writfold.Core.Conform.followed_first_unmet_dep_implements"
+laws = [
+  "Calculus.FollowedFlow.first_unmet_dep_none_iff",
+  "Calculus.FollowedFlow.first_unmet_dep_some",
+]
+
+[[link]]
+function = "followed.compose.next_allowed_step"
+implements = "Calculus.FollowedFlow.nextAllowedStep"
+theorem = "Writfold.Core.Conform.followed_next_allowed_step_implements"
+laws = [
+  "Calculus.FollowedFlow.next_allowed_step_is_allowed",
+  "Calculus.FollowedFlow.next_allowed_step_stratified_complete",
+]
+
+[[local]]
+type = "followed.compose.GateTrigger"
+why = "host step gate evaluation trigger (#1886), not a KB sort; followedGateTriggerOf maps all three"
+
+[[local]]
+type = "followed.compose.EdgeKind"
+why = "flow stratification edge kind (#1886), not a KB sort; followedEdgeKindOf maps both"
+
+[[local]]
+type = "followed.compose.DeadlockVerdict"
+why = "flow deadlock lint verdict (#1886), not a KB sort; followedDeadlockVerdictOf maps all three"
+
+[[link]]
 function = "gate.sealed.seal_verdict"
 implements = "Calculus.SealedGate.sealVerdict"
 theorem = "Writfold.Core.Conform.gate_seal_verdict_implements"

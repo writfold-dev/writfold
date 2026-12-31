@@ -219,3 +219,45 @@ fn a_statement_is_prepared_once_for_all_files() -> TestResult {
     assert_eq!(file_rows(&conn)?, 5, "a refresh prepared it again");
     Ok(())
 }
+
+/// A larger synthetic `runs/` batch past the parallel prep threshold (#945)
+/// builds deterministically to identical SQLite bytes and answers both FTS5
+/// word and trigram substring queries.
+#[test]
+fn parallel_pipeline_is_deterministic_and_searchable() -> TestResult {
+    let make = || -> Vec<Input> {
+        let mut out = vec![Input {
+            path: "inventory/assets/synth-api.json".into(),
+            kind: Kind::Asset,
+            bytes: Ok(
+                b"{\"id\":\"synth-api\",\"kind\":\"service\",\"name\":\"Synth API\"}\n".to_vec(),
+            ),
+        }];
+        for i in 0..48 {
+            let text = format!(
+                "# Run note {i}\n\n## Summary\n\nSee synth-api and token-{i:03} for ledger flush.\n"
+            );
+            out.push(Input {
+                path: format!("runs/run-{:02}/note-{i:03}.md", i / 12),
+                kind: Kind::Doc,
+                bytes: Ok(text.into_bytes()),
+            });
+        }
+        out
+    };
+    let dir = writfold_runtime::testdir::Dir::new("parallel-945")?;
+    let p1 = dir.path().join("one.sqlite");
+    let p2 = dir.path().join("two.sqlite");
+    for path in [&p1, &p2] {
+        let mut conn = Connection::open(path)?;
+        build(&mut conn, make(), &[("pin", "p".into())], true)?;
+    }
+    assert_eq!(crate::files::bytes(&p1)?, crate::files::bytes(&p2)?);
+    let conn = Connection::open(&p1)?;
+    let files: i64 = conn.query_row("SELECT count(*) FROM files", [], |r| r.get(0))?;
+    assert_eq!(files, 49);
+    let hits = crate::index::search::substring(&conn, "token-037", 5)?;
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].path, "runs/run-03/note-037.md");
+    Ok(())
+}

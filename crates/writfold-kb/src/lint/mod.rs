@@ -316,6 +316,7 @@ pub fn execute(
     report.sort();
     if !records && paths.is_empty() {
         extend_kb_checks(kb, &mut report);
+        report.extend(flow::deadlock_and_cycles(kb, repo.as_deref()));
         if let Some(top) = &repo {
             report.extend(flow::guideline_coverage(kb, top));
         }

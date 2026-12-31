@@ -14,6 +14,9 @@
 //! - Guideline `applies_to` coverage (`guideline_met`, `all_guidelines_met`,
 //!   #1885): a guarded write needs every matching live guideline at its
 //!   present digest.
+//! - Step 4 composition, host steps, and deadlock lint ([`compose`], #1886).
+
+pub mod compose;
 
 /// How a session entered its active flow (#1883).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

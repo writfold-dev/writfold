@@ -242,7 +242,7 @@ inductive flow.Act where
 | Block : flow.Act
 
 /-- [writfold_core::followed::Entry]
-    Source: 'crates/writfold-core/src/followed.rs', lines 20:0-31:1
+    Source: 'crates/writfold-core/src/followed.rs', lines 23:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive followed.Entry where

@@ -138,7 +138,8 @@ hook pre-tool-use | never | yes | no | hook pre-tool-use
 hook post-tool-use | never | yes | no | hook post-tool-use
 hook post-tool-use-failure | never | yes | no | hook post-tool-use-failure
 hook subagent-start | never | yes | no | hook subagent-start
-hook subagent-stop | never | yes | no | hook subagent-stop";
+hook subagent-stop | never | yes | no | hook subagent-stop
+hook interrupt | never | yes | no | hook interrupt";
 
 /// One row of [`EFFECTS`].
 #[derive(Clone, Debug, PartialEq, Eq)]
