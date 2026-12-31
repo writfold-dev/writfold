@@ -1,82 +1,82 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail   x stop                                                                                          rows 1–10 of 10, following
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd    ddddd                                                                                          dddddddddddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail   x stop                                                                                              rows 1–10 of 10, following
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd    ddddd                                                                                              dddddddddddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail   x stop                                                  rows 1–10 of 10, following
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd    ddddd                                                  dddddddddddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail   x stop                                                      rows 1–10 of 10, following
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd    ddddd                                                      dddddddddddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail   x stop         rows 1–10 of 10, following
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd    ddddd         dddddddddddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail   x stop             rows 1–10 of 10, following
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd    ddddd             dddddddddddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail   x stop       rows 1–10 of 10, following
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd    ddddd       dddddddddddddddddddddddddd
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail   x stop           rows 1–10 of 10, following
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd    ddddd           dddddddddddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail   x stop              1–10 of 10
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd    ddddd              dddddddddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail   x stop                  1–10 of 10
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd    ddddd                  dddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail   1–10 of 10
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd   dddddddddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail       1–10 of 10
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd       dddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    AUTO                    WK    38%
- :  ddddddSSSSSS                                    gggg                    dd
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child           1–10 of 10
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd           dddddddddd
+ |  ~/src/harbor                                    AUTO                                WK    38%
+ :  ddddddSSSSSS                                    gggg                                dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail      1–10 of 10
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd      dddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc back       ↑↓ scroll   tab next agent                1–10 of 10
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC back       ↑↓ scroll   TAB next agent                1–10 of 10
  :     ddddd         ddddddd      ddddddddddd                dddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
- :  ddddddSSSSSS                       dd                      dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
- |  esc back       ↑↓ scroll   tab next agent                  1–10 of 10
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK    38%
+ :  ddddddSSSSSS                       dd                               dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
+ |  ESC back       ↑↓ scroll   TAB next agent                  1–10 of 10
  :     ddddd         ddddddd      ddddddddddd                  dddddddddd
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc back       ↑↓ scroll                1–10 of 10
+ |  harbor  fix/timeout-default  2Δ                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC back       ↑↓ scroll                1–10 of 10
  :     ddddd         ddddddd                dddddddddd
 ######## 59
 == status (3 rows)
@@ -84,7 +84,7 @@
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc back       ↑↓ scroll               1–10 of 10
+ |  ESC back       ↑↓ scroll               1–10 of 10
  :     ddddd         ddddddd               dddddddddd
 ######## 40
 == status (3 rows)
@@ -92,45 +92,45 @@
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc back            1–10 of 10
+ |  ESC back            1–10 of 10
  :     ddddd            dddddddddd
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc back       up/down scroll   tab next agent   ctrl+t next child   m mail   x stop    rows 1-10 of 10, following
- :     ddddd              ddddddd      ddddddddddd         ddddddddddd    ddddd    ddddd    dddddddddddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC back       up/down scroll   TAB next agent   ^T next child   m mail   x stop        rows 1-10 of 10, following
+ :     ddddd              ddddddd      ddddddddddd     ddddddddddd    ddddd    ddddd        dddddddddddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc back       up/down scroll   tab next agent           1-10 of 10
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC back       up/down scroll   TAB next agent           1-10 of 10
  :     ddddd              ddddddd      ddddddddddd           dddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc back       up/down scroll           1-10 of 10
+ |  harbor  fix/timeout-default  2d                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC back       up/down scroll           1-10 of 10
  :     ddddd              ddddddd           dddddddddd
 ######## 119x12
 == status (1 rows)
- |  AUTO     esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail         rows 1–10 of 10, following
- :  gggg        ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd         dddddddddddddddddddddddddd
+ |  AUTO     ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail   x stop    rows 1–10 of 10, following
+ :  gggg        ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd    ddddd    dddddddddddddddddddddddddd
 ######## 80x12
 == status (1 rows)
- |  AUTO     esc back       ↑↓ scroll   tab next agent       1–10 of 10
+ |  AUTO     ESC back       ↑↓ scroll   TAB next agent       1–10 of 10
  :  gggg        ddddd         ddddddd      ddddddddddd       dddddddddd
 ######## 48x12
 == status (1 rows)
- |  AUTO     esc back           1–10 of 10
+ |  AUTO     ESC back           1–10 of 10
  :  gggg        ddddd           dddddddddd
 ######## 80x12 ascii
 == status (1 rows)
- |  AUTO     esc back       up/down scroll                   1-10 of 10
+ |  AUTO     ESC back       up/down scroll                   1-10 of 10
  :  gggg        ddddd              ddddddd                   dddddddddd

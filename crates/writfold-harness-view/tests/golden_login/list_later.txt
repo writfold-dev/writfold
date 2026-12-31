@@ -2,7 +2,7 @@
   Login
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ! sign-in ended   Alpha plan    a…@example.com
+  ▸ Alpha        ! sign-in ended   Alpha plan    a…@example.com
     expired on 21 Dec, and Alpha did not renew it · enter signs in again
 
     Beta Code    ● signed in       API key       …7f3a                               month 9% left
@@ -22,12 +22,12 @@
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                                    login
 ######## 80
   Login
 ────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ! sign-in ended   Alpha plan
+  ▸ Alpha        ! sign-in ended   Alpha plan
     a…@example.com · expired on 21 Dec, and Alpha did not renew it
 
     Beta Code    ● signed in       API key                       month 9% left
@@ -47,12 +47,12 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                login
 ######## 60
   Login
 ────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ! sign-in ended
+  ▸ Alpha        ! sign-in ended
     Alpha plan · a…@example.com
 
     Beta Code    ● signed in                 month 9% left
@@ -72,4 +72,4 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · esc back
+  ESC back   ↑↓ move   ENTER or a click opens          login

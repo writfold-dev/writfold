@@ -1,5 +1,5 @@
 ######## 100x30
-  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage     ▸ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -28,9 +28,9 @@
                                          133 of 170                  4.4M
                                          days with use               busiest day, 16 Dec
 
-  esc back       ←→ tab                                                        usage · overview
+  ESC back       ←→ tab                                                        usage · overview
 ######## 140x30
-  Usage     ❯ Overview     Session     Models                                                           gpt-6.3-astra · Using ChatGPT plan
+  Usage     ▸ Overview     Session     Models                                                           gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -59,9 +59,9 @@
 
 
 
-  esc back       ←→ tab                                                                                        usage · overview
+  ESC back       ←→ tab                                                                                        usage · overview
 ######## 60x50
-  Usage     ❯ Overview     Session     Models
+  Usage     ▸ Overview     Session     Models
 ────────────────────────────────────────────────────────────
 
   What is left
@@ -110,9 +110,9 @@
 
 
 
-  esc back       ←→ tab                   usage · overview
+  ESC back       ←→ tab                   usage · overview
 ######## 100x30
-  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage     ▸ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -141,7 +141,7 @@
                                          133 of 170                  4.4M
                                          days with use               busiest day, 16 Dec
 
-  esc back       ←→ tab                                                        usage · overview
+  ESC back       ←→ tab                                                        usage · overview
 ######## 100x30 ascii
   Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -172,9 +172,9 @@
                                          133 of 170                  4.4M
                                          days with use               busiest day, 16 Dec
 
-  esc back       left/right tab                                                usage - overview
+  ESC back       left/right tab                                                usage - overview
 ######## 100x30
-  Usage     ❯ Overview     Session     Models                       gpt-6.3-astra · OpenAI API key
+  Usage     ▸ Overview     Session     Models                       gpt-6.3-astra · OpenAI API key
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -203,9 +203,9 @@
 
                                          133 of 170                  4.4M
                                          days with use               busiest day, 16 Dec
-  esc back       ←→ tab                                                        usage · overview
+  ESC back       ←→ tab                                                        usage · overview
 ######## 60x20
-  Usage     ❯ Overview     Session     Models
+  Usage     ▸ Overview     Session     Models
 ────────────────────────────────────────────────────────────
 
   What is left
@@ -224,4 +224,4 @@
         ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
   Wed   ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
         ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
-  esc back       ←→ tab   ↑↓ scroll       rows 1–17 of 40
+  ESC back       ←→ tab   ↑↓ scroll       rows 1–17 of 40

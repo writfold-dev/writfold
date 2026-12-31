@@ -2,9 +2,9 @@
 <title>A long command, not all of it read: The window is as tall as the screen allows. The Yes row says why it is off. ↑ and ↓ move between the choices; PgDn, PgUp, Space and the wheel page the command, and y, 1 and Enter on Yes show the next rows too. The row that brings the last one answers nothing.</title>
 <rect width="876" height="498" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
-<rect x="43.2" y="18" width="168.0" height="22" fill="#F05D3B"/>
+<rect x="43.2" y="18" width="109.2" height="22" fill="#F4586A"/>
 <rect x="12.0" y="392" width="852.0" height="22" rx="4" fill="#23262E"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! main · outside  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#F4586A">┌─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! OUTSIDE  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F5F6F9" font-weight="700">main wants to run outside the sandbox</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
@@ -18,12 +18,12 @@
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">print(&#x27;one page changed&#x27;)</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">rows 1-8 of 42</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">reaches  </tspan><tspan x="118.8" fill="#E5E7EC">everything this account can</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">REACHES  </tspan><tspan x="118.8" fill="#E5E7EC">everything this account can</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#EAB642">Yes     </tspan><tspan x="152.4" fill="#EAB642">after the last row · PgDn shows 8 more of 42</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">2</tspan><tspan x="85.2" fill="#F4586A">No      </tspan><tspan x="152.4" fill="#F5F6F9">do not run it</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">3</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Other   </tspan><tspan x="152.4" fill="#858B98">do not run it, and say what to do instead</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">[2]</tspan><tspan x="93.6" fill="#F4586A">NO      </tspan><tspan x="160.8" fill="#F5F6F9">do not run it</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[3]</tspan><tspan x="93.6" fill="#F5F6F9" font-weight="700">OTHER   </tspan><tspan x="160.8" fill="#858B98">do not run it, and say what to do instead</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · pgdn more · enter sends No · n no · o other · ctrl+o in the pager · esc no</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · pgdn more · enter sends No · n no · o other · ctrl+o in the pager · esc no</tspan></text>
 </g>
 </svg>

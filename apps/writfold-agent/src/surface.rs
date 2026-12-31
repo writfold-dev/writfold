@@ -282,9 +282,9 @@ impl Surface {
     fn prompt(&self, room: Room, status: &[Line], to: Option<&str>) -> (Vec<Line>, (usize, usize)) {
         let (width, measure) = (room.width, room.measure);
         // `❯ To main │ ` while agent rows show; the bare `❯ ` otherwise.
-        let (lead, rest) = match to {
-            Some(name) => (format!("To {name} │ "), format!("To {name} │ ")),
-            None => (String::new(), String::new()),
+        let rest = match to {
+            Some(name) => format!("To {name} │ "),
+            None => String::new(),
         };
         let gutter: usize = (2_usize).saturating_add(cells(&rest, measure));
         let inner = width.saturating_sub(gutter);
@@ -292,8 +292,14 @@ impl Surface {
             Some((text, cursor, pastes)) => (text.as_str(), *cursor, pastes),
             None => (self.draft.as_str(), self.cursor, &self.pastes),
         };
-        // The rows are of the draft as drawn; the cursor and the paths are
-        // at their places in that.
+        // The rows are of the draft as drawn; the cursor, picked `@paths`, and
+        // acting `/commands` are tracked separately so paths paint `Tone::Host`
+        // and acting commands/skills paint `Tone::Accent` (#1917).
+        let path_marks = if self.mail.is_some() {
+            0
+        } else {
+            self.paths.len().saturating_mul(2)
+        };
         let mut asked: Vec<usize> = if self.mail.is_some() {
             vec![at]
         } else {
@@ -314,7 +320,9 @@ impl Surface {
         asked.extend(composed.words.iter().flat_map(|&(a, b, _)| [a, b]));
         let shown = drawn::prompt(&composed.text, &asked);
         let at = shown.at.first().copied().unwrap_or_default();
-        let paths = pairs(shown.at.get(1..places).unwrap_or_default());
+        let path_end = (1_usize).saturating_add(path_marks).min(places);
+        let paths = pairs(shown.at.get(1..path_end).unwrap_or_default());
+        let acts = pairs(shown.at.get(path_end..places).unwrap_or_default());
         let words = pairs(shown.at.get(places..).unwrap_or_default());
         let draft = shown.text.as_str();
         let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure, &words);
@@ -326,8 +334,11 @@ impl Surface {
         let mut laid = Vec::new();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
             let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });
-            if index == 0 && !lead.is_empty() {
-                line.push(Tone::Dim, &lead);
+            if index == 0
+                && let Some(name) = to
+            {
+                line.push(Tone::Amber, &format!("To {name}"));
+                line.push(Tone::Faint, " │ ");
             } else {
                 line.push(Tone::Plain, &" ".repeat(cells(&rest, measure)));
             }
@@ -338,6 +349,7 @@ impl Surface {
         // Mail to an agent brings nothing: its words are not toned.
         if self.mail.is_none() {
             places::tone(&mut laid, draft, &paths, Tone::Host);
+            places::tone(&mut laid, draft, &acts, Tone::Accent);
         }
         places::tone(&mut laid, draft, &shown.named, Tone::Warn);
         for (&word, &(_, _, on)) in words.iter().zip(&composed.words) {

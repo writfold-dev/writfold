@@ -91,7 +91,7 @@ def binary(position):
     return os.path.abspath(sys.argv[position])
 
 
-KEYS_ROW = re.compile(r'^  (ESC×2 |ESC |esc |\[esc|alt\+enter |shift\+enter |ctrl\+[oc] |\^O |Stop )')
+KEYS_ROW = re.compile(r'^  (ESC×2 |ESC |\[ESC|A-ENTER |S-ENTER |\^O |\^C |Stop )')
 
 
 def keys_row(rows):
@@ -130,7 +130,7 @@ def kill_server(sock):
 
 # The last row of a box that does not have the keyboard: until it is gone
 # every key goes to the prompt.
-WAITS = 'ctrl+g to answer'
+WAITS = '^G to answer'
 
 
 def box_takes_keys(shown, seconds=15):

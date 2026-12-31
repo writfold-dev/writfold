@@ -151,13 +151,13 @@ def count(text):
 def idle(after):
     """The turn whose rows follow the last `after` ended with the goal open."""
     until(lambda: after in screen() and 'a prompt goes on' in screen().rsplit(after, 1)[1]
-          and 'esc interrupt' not in shown(), f'the turn after {after!r} ended with the goal open')
+          and 'ESC stop' not in shown(), f'the turn after {after!r} ended with the goal open')
 
 
 def start(session, width=110):
     tmux('new-session', '-d', '-s', 'u', '-x', str(width), '-y', '50', '-c', KB, 'sh', '-c',
          f'"{AGENT}" --kb "{KB}" --session {session} --model openai; echo "exit=$?"; sleep 120')
-    until(lambda: 'esc esc' in shown() or '❯' in shown(), 'at the prompt')
+    until(lambda: 'ESC×2' in shown() or '❯' in shown(), 'at the prompt')
 
 
 def box(what):
@@ -189,7 +189,7 @@ check('Work until the goal is reached: merge all four' in screen(), 'the approva
 check('early end 1 of 2' in screen() and 'early end 2 of 2' in screen(), 'two early ends')
 check('did not ask you whether the goal is reached' in screen(), 'and why')
 check(len(goal_row()) == 1, 'the goal has its row')
-check('❯ 2  No, go on' in shown() and 'No, because' in shown(), 'the box opens on No')
+check('▸ [2] No, go on' in shown() and 'No, because' in shown(), 'the box opens on No')
 keys('Enter')
 idle('Work until the goal is reached')
 check('Goal reached' not in screen() and goal_row(), 'enter alone leaves the goal open')
@@ -201,7 +201,7 @@ line('which of them touches the docs?')
 box('Is the goal reached?')
 keys('-l', '1')
 time.sleep(1.5)
-until(lambda: '❯ 1  Yes, it is reached' in shown(), '1 moves to the yes')
+until(lambda: '▸ [1] Yes, it is reached' in shown(), '1 moves to the yes')
 check('Is the goal reached?' in shown() and 'Goal reached' not in screen(), '1 alone ends nothing')
 tmux('set-buffer', '1\n')
 tmux('paste-buffer', '-p', '-t', 'u')
@@ -233,7 +233,7 @@ time.sleep(1.5)
 keys('Enter')
 until(lambda: 'Goal reached: merge all four' in screen(), 'yes ends the goal')
 check('you said so' in screen(), 'by whom')
-until(lambda: not goal_row() and 'esc interrupt' not in shown(), 'its row leaves')
+until(lambda: not goal_row() and 'ESC stop' not in shown(), 'its row leaves')
 
 # A second goal, what /goal says, and drop.
 ANSWERS.extend([TEXT, TEXT, TEXT])
@@ -324,13 +324,13 @@ box('Hold this session to a goal?')
 keys('Enter')
 box('Is the goal reached?')
 keys('Escape')
-until(lambda: len(ASKED) == asked + 2 and 'esc interrupt' in shown()
+until(lambda: len(ASKED) == asked + 2 and 'ESC stop' in shown()
       and 'Is the goal reached?' not in shown(), 'esc is no answer, and the turn goes on')
 check('unanswered' in screen() and 'Stopped by you' not in screen(),
       'nothing was stopped')
 time.sleep(1.5)
 keys('Escape')
-until(lambda: 'esc interrupt' not in shown(), 'a second esc stops the turn')
+until(lambda: 'ESC stop' not in shown(), 'a second esc stops the turn')
 check('Stopped by you' in screen(), 'and says so')
 held.set()
 time.sleep(1)

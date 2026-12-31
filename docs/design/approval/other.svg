@@ -4,7 +4,7 @@
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <rect x="43.2" y="18" width="176.4" height="22" fill="#F05D3B"/>
 <rect x="12.0" y="194" width="852.0" height="22" rx="4" fill="#23262E"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ? main · question  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ? main · question  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F5F6F9" font-weight="700">main asks: which default should the loader fall back to?</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">Pick one.</tspan></text>
@@ -12,8 +12,8 @@
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">5 ms everywhere           </tspan><tspan x="303.6" fill="#858B98">tests/slow.rs gets its own TIMEOUT_MS</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">2</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">5 ms, and 50 ms in tests  </tspan><tspan x="303.6" fill="#858B98">keeps the fixture; adds a second constant</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">3</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Leave 50 ms               </tspan><tspan x="303.6" fill="#858B98">and record why</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">4</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Other                     </tspan><tspan x="303.6" fill="#F5F6F9">5 ms, and give the slow fixture its own 50 ms</tspan><tspan x="681.6" fill="#F05D3B">█</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">4</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Other                     </tspan><tspan x="303.6" fill="#F5F6F9">5 ms, and give the slow fixture its own 50 ms</tspan><tspan x="681.6" fill="#F05D3B">█</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">typing · enter sends this answer · ↑ back to the choices · esc dismiss</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">typing · enter sends this answer · ↑ back to the choices · esc dismiss</tspan></text>
 </g>
 </svg>

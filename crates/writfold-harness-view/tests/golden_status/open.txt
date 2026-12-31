@@ -1,81 +1,81 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    OPEN     no sandbox, nothing is asked                                                                    WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                   MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww                                                                    dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    OPEN     no sandbox, nothing is asked                                                                            WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                   MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww                                                                            dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                                                                     dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    OPEN     no sandbox, nothing is asked                            WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                   MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww                            dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    OPEN     no sandbox, nothing is asked                                    WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                   MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww                                    dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                             dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   OPEN     no sandbox, nothing is asked    WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                  MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww    dd         mmmmffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   OPEN     no sandbox, nothing is asked            WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                  MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww            dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 OPEN     no sandbox, nothing is asked    WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww    dd         mmmmffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                 OPEN     no sandbox, nothing is asked            WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww            dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                  Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                  dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         OPEN     no sandbox, nothing is asked   WK    38%
- :  ddddddSSSSSS                                        MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww   dd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                                         OPEN     no sandbox, nothing is asked               WK    38%
+ :  ddddddSSSSSS                                        MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww               dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                         Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                         dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     OPEN     no sandbox, nothing is asked   WK    38%
- :  ddddddSSSSSS                    MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww   dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                     OPEN     no sandbox, nothing is asked               WK    38%
+ :  ddddddSSSSSS                    MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww               dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                     dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    OPEN     no sandbox     WK    38%
- :  ddddddSSSSSS                                   MMMMMM    wwwwwwwwww     dd
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                                    OPEN     no sandbox                 WK    38%
+ :  ddddddSSSSSS                                   MMMMMM    wwwwwwwwww                 dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                    dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     OPEN     no sandbox     WK    38%
- :  ddddddSSSSSS                    MMMMMM    wwwwwwwwww     dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                     OPEN     no sandbox                 WK    38%
+ :  ddddddSSSSSS                    MMMMMM    wwwwwwwwww                 dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
- :  ddddddSSSSSS                       dd                      dd
- |  OPEN     gpt-6.3-astra  medium                             CTX   74%
- : MMMMMM    SSSSSSSSSSSSS                                     ddd
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK    38%
+ :  ddddddSSSSSS                       dd                               dd
+ |  OPEN     gpt-6.3-astra  medium                                      CTX   74%
+ : MMMMMM    SSSSSSSSSSSSS                                              ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                       no sandbox
  :       ddddddd        ddddd     dddddd                       wwwwwwwwww
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK    38%
- :  SSSSSS                       dd         dd
- |  OPEN     gpt-6.3-astra  medium          CTX   74%
- : MMMMMM    SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2Δ                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  OPEN     gpt-6.3-astra  medium                   CTX   74%
+ : MMMMMM    SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    no sandbox
  :       ddddddd        ddddd     dddddd    wwwwwwwwww
 ######## 59
@@ -96,26 +96,26 @@
  :       ddddddd        wwwwwwwwww
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                  [OPEN]    no sandbox, nothing is asked    WK    38%  ####......
- :  ddddddSSSSSS                                  MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww    dd         mmmmffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                  [OPEN]    no sandbox, nothing is asked            WK    38%  ####......
+ :  ddddddSSSSSS                                  MMMMMM    wwwwwwwwwwwwwwwwwwwwwwwwwwww            dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                    [OPEN]    no sandbox     WK    38%
- :  ddddddSSSSSS                    MMMMMM    wwwwwwwwww     dd
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                    [OPEN]    no sandbox                 WK    38%
+ :  ddddddSSSSSS                    MMMMMM    wwwwwwwwww                 dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK    38%
- :  SSSSSS                       dd         dd
- | [OPEN]    gpt-6.3-astra  medium          CTX   74%
- : MMMMMM    SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2d                  WK    38%
+ :  SSSSSS                       dd                  dd
+ | [OPEN]    gpt-6.3-astra  medium                   CTX   74%
+ : MMMMMM    SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    no sandbox
  :       ddddddd        ddddd     dddddd    wwwwwwwwww
 ######## 119x12

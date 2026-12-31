@@ -230,7 +230,7 @@ fn multiline_operator_mail_shows_all_lines_in_opened_child_transcript() {
     );
     assert!(
         bar.last()
-            .is_some_and(|l| l.text.contains("shift+enter a new line")),
+            .is_some_and(|l| l.text.contains("S-ENTER a new line")),
         "{bar:?}"
     );
 }

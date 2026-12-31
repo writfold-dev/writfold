@@ -27,9 +27,9 @@ B|❯ push it
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ▸ 4  [x] This command  starts with `git push`, with the same reach
- :fffaadddaaaaSSSSSSSSSSSSSS
- |└─ esc no         enter unticks   ↑↓ move   space untick   [ ] change the words   y yes   n no
+F|│  ▸ [4] [x] This command  starts with `git push`, with the same reach
+ :fffaaddddaaaaSSSSSSSSSSSSSS
+ |└─ ESC no         ENTER unticks   ↑↓ move   SPACE untick   [ ] change the words   y yes   n no
  :fff   ddd              dddddddd     ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
 == pager (2 rows)
 B|❯ push it
@@ -69,11 +69,11 @@ B|❯ push it
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
-F|│  ▸ 4  [x] This command  starts with `git push`, with the
- :fffaadddaaaaSSSSSSSSSSSSSS
- |│                         same reach
+F|│  ▸ [4] [x] This command  starts with `git push`, with the
+ :fffaaddddaaaaSSSSSSSSSSSSSS
+ |│                          same reach
  :fff
- |└─ esc no         enter unticks   ↑↓ move   space untick
+ |└─ ESC no         ENTER unticks   ↑↓ move   SPACE untick
  :fff   ddd              dddddddd     ddddd        ddddddd
 == pager (2 rows)
 B|❯ push it
@@ -109,9 +109,9 @@ B|> push it
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F||  > 4  [x] This command  starts with `git push`, with the same reach
- :fffaadddaaaaSSSSSSSSSSSSSS
- |+- esc no         enter unticks   up/down move   space untick   [ ] change the words   y yes   n no
+F||  > [4] [x] This command  starts with `git push`, with the same reach
+ :fffaaddddaaaaSSSSSSSSSSSSSS
+ |+- ESC no         ENTER unticks   up/down move   SPACE untick   [ ] change the words   y yes   n no
  :fff   ddd              dddddddd          ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
 == pager (2 rows)
 B|> push it

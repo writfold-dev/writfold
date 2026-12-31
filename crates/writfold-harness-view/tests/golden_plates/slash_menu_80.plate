@@ -1,0 +1,7 @@
+format=writfold-plate/1 width=80 rows=2
+=== GLYPHS ===
+  commands · enter runs · esc closes
+▸ /help  the commands and the keys
+=== TOKENS ===
+00: dim/none*36
+01: accent/focus*7 plain/focus*2 dim/focus*25

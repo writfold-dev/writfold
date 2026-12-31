@@ -5,16 +5,16 @@
 <rect x="12.0" y="128" width="852.0" height="22" rx="4" fill="#23262E"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> The fixture in tests/slow.rs waits 20 ms, so a 5 ms default fails it. There are two ways to go.</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Ask</tspan><tspan x="60.0" fill="#E5E7EC">(Which default should the loader fall back to?)</tspan></text>
-<text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#F05D3B">? main asks</tspan><tspan x="807.6" fill="#858B98">1 of 1</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#F05D3B">? main asks</tspan><tspan x="807.6" fill="#858B98">1 of 1</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">Which default should the loader fall back to?</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#F5F6F9"> 5 ms everywhere</tspan><tspan x="211.2" fill="#858B98">            what D-014 says; tests/slow.rs gets an explicit TIMEOUT_MS</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#F5F6F9"> 5 ms everywhere</tspan><tspan x="211.2" fill="#858B98">            what D-014 says; tests/slow.rs gets an explicit TIMEOUT_MS</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">2.</tspan><tspan x="76.8" fill="#E5E7EC"> 5 ms, and 50 ms in tests</tspan><tspan x="286.8" fill="#858B98">   keeps the fixture as it is; adds a second constant</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">3.</tspan><tspan x="76.8" fill="#E5E7EC"> Leave 50 ms</tspan><tspan x="177.6" fill="#858B98">                and record a decision that replaces D-014</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">4.</tspan><tspan x="76.8" fill="#E5E7EC"> Something else:</tspan><tspan x="211.2" fill="#858B98">            type an answer</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · 1–4 pick · enter confirm · tab type · esc dismiss</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan><tspan x="740.4" fill="#505562">session 7f3a9c</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">fable-5.2</tspan><tspan x="118.8" fill="#505562"> · </tspan><tspan x="144.0" fill="#858B98">ctx 21% </tspan><tspan x="211.2" fill="#D4A366">▪▪</tspan><tspan x="228.0" fill="#505562">▫▫▫▫▫▫</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» waiting for the operator</tspan><tspan x="261.6" fill="#858B98"> · esc dismiss · ctrl+o output</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · 1–4 pick · enter confirm · tab type · esc dismiss</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#E5E7EC">~/work/harbor</tspan><tspan x="160.8" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#858B98">2 changed</tspan><tspan x="740.4" fill="#858B98">session 7f3a9c</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">fable-5.2</tspan><tspan x="110.4" fill="#858B98">  CTX 21% </tspan><tspan x="194.4" fill="#D4A366">▪▪</tspan><tspan x="211.2" fill="#505562">▫▫▫▫▫▫</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#858B98">waiting for the operator</tspan><tspan x="236.4" fill="#858B98">   esc dismiss   ctrl+o output</tspan></text>
 </g>
 </svg>

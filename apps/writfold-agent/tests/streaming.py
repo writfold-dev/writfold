@@ -208,7 +208,7 @@ tmux('send-keys', 'Enter')
 wait_for('Line 92')
 if has('to 50.'):
     fail('the whole reply was there at the first word')
-if not has('writing') and not has('esc interrupt'):
+if not has('writing') and not has('ESC stop'):
     fail('the turn was not shown as running')
 print('ok   main\'s first words are painted before its response ends')
 wait_for('to 50.')

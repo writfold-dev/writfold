@@ -1,82 +1,82 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
- |  esc back       enter open   ↑↓ move   m mail   x stop                                                                                                                    Using ChatGPT plan
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop                                                                                                                    Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd                                                                                                                    dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
- |  esc back       enter open   ↑↓ move   m mail   x stop                                                                            Using ChatGPT plan
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop                                                                            Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd                                                                            dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc back       enter open   ↑↓ move   m mail   x stop                                   Using ChatGPT plan
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop                                   Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd                                   dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc back       enter open   ↑↓ move   m mail   x stop                                 Using ChatGPT plan
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop                                 Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd                                 dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
- |  esc back       enter open   ↑↓ move   m mail   x stop                                        Using ChatGPT plan
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop                                        Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd                                        dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
- |  esc back       enter open   ↑↓ move   m mail   x stop                    Using ChatGPT plan
+ |  ~/src/harbor                     AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop                    Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd                    dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    AUTO                    WK    38%
- :  ddddddSSSSSS                                    gggg                    dd
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
- |  esc back       enter open   ↑↓ move   m mail   x stop                   Using ChatGPT plan
+ |  ~/src/harbor                                    AUTO                                WK    38%
+ :  ddddddSSSSSS                                    gggg                                dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop                   Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd                   dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc back       enter open   ↑↓ move   m mail   x stop    Using ChatGPT plan
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop    Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd    dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
- :  ddddddSSSSSS                       dd                      dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
- |  esc back       enter open   ↑↓ move   m mail   x stop      Using ChatGPT plan
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK    38%
+ :  ddddddSSSSSS                       dd                               dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
+ |  ESC back       ENTER open   ↑↓ move   m mail   x stop      Using ChatGPT plan
  :     ddddd            ddddd     ddddd    ddddd    ddddd      dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc back       enter open   ↑↓ move     Using ChatGPT plan
+ |  harbor  fix/timeout-default  2Δ                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC back       ENTER open   ↑↓ move     Using ChatGPT plan
  :     ddddd            ddddd     ddddd     dddddddddddddddddd
 ######## 59
 == status (3 rows)
@@ -84,7 +84,7 @@
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc back       enter open   ↑↓ move    Using ChatGPT plan
+ |  ESC back       ENTER open   ↑↓ move    Using ChatGPT plan
  :     ddddd            ddddd     ddddd    dddddddddddddddddd
 ######## 40
 == status (3 rows)
@@ -92,45 +92,45 @@
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc back            Using ChatGPT plan
+ |  ESC back            Using ChatGPT plan
  :     ddddd            dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc back       enter open   up/down move   m mail   x stop                              Using ChatGPT plan
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC back       ENTER open   up/down move   m mail   x stop                              Using ChatGPT plan
  :     ddddd            ddddd          ddddd    ddddd    ddddd                              dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc back       enter open   up/down move   m mail        Using ChatGPT plan
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC back       ENTER open   up/down move   m mail        Using ChatGPT plan
  :     ddddd            ddddd          ddddd    ddddd        dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc back       enter open               Using ChatGPT plan
+ |  harbor  fix/timeout-default  2d                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC back       ENTER open               Using ChatGPT plan
  :     ddddd            ddddd               dddddddddddddddddd
 ######## 119x12
 == status (1 rows)
- |  AUTO     esc back       enter open   ↑↓ move   m mail   x stop                          Using ChatGPT plan
+ |  AUTO     ESC back       ENTER open   ↑↓ move   m mail   x stop                          Using ChatGPT plan
  :  gggg        ddddd            ddddd     ddddd    ddddd    ddddd                          dddddddddddddddddd
 ######## 80x12
 == status (1 rows)
- |  AUTO     esc back       enter open   ↑↓ move   m mail    Using ChatGPT plan
+ |  AUTO     ESC back       ENTER open   ↑↓ move   m mail    Using ChatGPT plan
  :  gggg        ddddd            ddddd     ddddd    ddddd    dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  AUTO     esc back           Using ChatGPT plan
+ |  AUTO     ESC back           Using ChatGPT plan
  :  gggg        ddddd           dddddddddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
- |  AUTO     esc back       enter open   up/down move        Using ChatGPT plan
+ |  AUTO     ESC back       ENTER open   up/down move        Using ChatGPT plan
  :  gggg        ddddd            ddddd          ddddd        dddddddddddddddddd

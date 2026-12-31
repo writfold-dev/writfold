@@ -1,81 +1,81 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    AUTO                    WK    38%
- :  ddddddSSSSSS                                    gggg                    dd
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                                    AUTO                                WK    38%
+ :  ddddddSSSSSS                                    gggg                                dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
- :  ddddddSSSSSS                       dd                      dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK    38%
+ :  ddddddSSSSSS                       dd                               dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
  |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2Δ                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ✗ not copied: no clipboard program
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 ######## 59
@@ -96,26 +96,26 @@
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  x not copied: no clipboard program - shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  x not copied: no clipboard program - shift+drag selects in the terminal
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2d                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  x not copied: no clipboard program
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 ######## 119x12

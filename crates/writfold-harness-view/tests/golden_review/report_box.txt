@@ -1,11 +1,11 @@
-== 100 (37 rows)
+== 100 (38 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |┌─ you asked
- :ffffffffffff
+ |┌─  REPORT 
+ :fffOOOOOOOO
  |│  report: post this as a public issue on writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│  title       search: a second call returns fewer rows than its receipt says
+ |│  TITLE       search: a second call returns fewer rows than its receipt says
  :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
  :f
@@ -55,34 +55,36 @@
  :fffff
  |│
  :f
- |│  sends       the title and the text above and nothing else, as you, through gh, outside the
+ |│  SENDS       the title and the text above and nothing else, as you, through gh, outside the
  :fffdddddddddddd
  |│              sandbox with the network
  :fffdddddddddddd
- |│  first       the tracker is searched for the fingerprint; a match is not posted again
+ |│  FIRST       the tracker is searched for the fingerprint; a match is not posted again
  :fffdddddddddddd
- |│  without it  the draft stays on this machine
+ |│  WITHOUT IT  the draft stays on this machine
  :fffdddddddddddd
- |│    1. Yes, post this report
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
-F|│  ▸ 2. No, keep the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSS
- |│    3. No, and drop the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    4. No, and edit it first
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |└─
- :ff
-== 59 (42 rows)
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] Yes, post this report
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+F|│  ▸ [2] No, keep the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSS
+ |│    [3] No, and drop the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSS
+ |│    [4] No, and edit it first
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+ |└─ ESC keeps the draft   ENTER answers   ↑↓ move
+ :fff   ddddddddddddddddddd     ddddddddddd  ddddd
+== 59 (43 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |┌─ you asked
- :ffffffffffff
+ |┌─  REPORT 
+ :fffOOOOOOOO
  |│  report: post this as a public issue on
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSS
- |│  title       search: a second call returns fewer rows tha
+ |│  TITLE       search: a second call returns fewer rows tha
  :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│              n its receipt says
  :fffddddddddddddSSSSSSSSSSSSSSSSSS
@@ -136,36 +138,38 @@ F|│  ▸ 2. No, keep the draft
  :fffff
  |│
  :f
- |│  sends       the title and the text above and nothing
+ |│  SENDS       the title and the text above and nothing
  :fffdddddddddddd
  |│              else, as you, through gh, outside the
  :fffdddddddddddd
  |│              sandbox with the network
  :fffdddddddddddd
- |│  first       the tracker is searched for the fingerprint;
+ |│  FIRST       the tracker is searched for the fingerprint;
  :fffdddddddddddd
  |│              a match is not posted again
  :fffdddddddddddd
- |│  without it  the draft stays on this machine
+ |│  WITHOUT IT  the draft stays on this machine
  :fffdddddddddddd
- |│    1. Yes, post this report
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
-F|│  ▸ 2. No, keep the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSS
- |│    3. No, and drop the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    4. No, and edit it first
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |└─
- :ff
-== 100 ascii (37 rows)
+ |├──────────────────────────────────────────────────────────
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] Yes, post this report
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+F|│  ▸ [2] No, keep the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSS
+ |│    [3] No, and drop the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSS
+ |│    [4] No, and edit it first
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+ |└─ ESC keeps the draft   ENTER answers   ↑↓ move
+ :fff   ddddddddddddddddddd     ddddddddddd  ddddd
+== 100 ascii (38 rows)
  |* Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |+- you asked
- :ffffffffffff
+ |+-  REPORT 
+ :fffOOOOOOOO
  ||  report: post this as a public issue on writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||  title       search: a second call returns fewer rows than its receipt says
+ ||  TITLE       search: a second call returns fewer rows than its receipt says
  :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||
  :f
@@ -215,21 +219,23 @@ F|│  ▸ 2. No, keep the draft
  :fffff
  ||
  :f
- ||  sends       the title and the text above and nothing else, as you, through gh, outside the
+ ||  SENDS       the title and the text above and nothing else, as you, through gh, outside the
  :fffdddddddddddd
  ||              sandbox with the network
  :fffdddddddddddd
- ||  first       the tracker is searched for the fingerprint; a match is not posted again
+ ||  FIRST       the tracker is searched for the fingerprint; a match is not posted again
  :fffdddddddddddd
- ||  without it  the draft stays on this machine
+ ||  WITHOUT IT  the draft stays on this machine
  :fffdddddddddddd
- ||    1. Yes, post this report
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
-F||  > 2. No, keep the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSS
- ||    3. No, and drop the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
- ||    4. No, and edit it first
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |+-
- :ff
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] Yes, post this report
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+F||  > [2] No, keep the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSS
+ ||    [3] No, and drop the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSS
+ ||    [4] No, and edit it first
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+ |+- ESC keeps the draft   ENTER answers   up/down move
+ :fff   ddddddddddddddddddd     ddddddddddd       ddddd

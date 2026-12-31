@@ -23,9 +23,8 @@
 <text y="253" xml:space="preserve"><tspan x="43.2" fill="#4EC07A"> complete · L92 · ledger:edit:src/config.rs</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E5E7EC">(reviewer)</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="34.8" fill="#D4A366">To main</tspan><tspan x="93.6" fill="#505562"> │ </tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">scripted mock model</tspan><tspan x="202.8" fill="#505562"> · </tspan><tspan x="228.0" fill="#858B98">auto</tspan><tspan x="261.6" fill="#505562"> · </tspan><tspan x="286.8" fill="#EAB642">owes: kb gate run unit</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» waiting on reviewer</tspan><tspan x="219.6" fill="#858B98"> · ↑↓ move · enter open · m mail</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">scripted mock model</tspan><tspan x="211.2" fill="#4EC07A">AUTO</tspan><tspan x="261.6" fill="#EAB642">owes: kb gate run unit</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#858B98">waiting on reviewer</tspan><tspan x="194.4" fill="#858B98">   ↑↓ move   enter open   m mail</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="34.8" fill="#4EC07A">●</tspan><tspan x="51.6" fill="#F5F6F9" font-weight="700">main</tspan><tspan x="169.2" fill="#858B98">waiting on rev…</tspan><tspan x="379.2" fill="#858B98">14s</tspan><tspan x="404.4" fill="#505562"> · </tspan><tspan x="429.6" fill="#858B98">4.1k tokens</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="51.6" fill="#505562">○</tspan><tspan x="68.4" fill="#D4A366">reviewer</tspan><tspan x="169.2" fill="#858B98">Read(src/conf…</tspan><tspan x="320.4" fill="#858B98">1/20</tspan><tspan x="354.0" fill="#505562"> · </tspan><tspan x="379.2" fill="#858B98"> 9s</tspan><tspan x="404.4" fill="#505562"> · </tspan><tspan x="429.6" fill="#858B98">1.2k tokens</tspan></text>
 </g>

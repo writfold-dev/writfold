@@ -18,8 +18,8 @@
 <path d="M38.2 174v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
 <text y="187" xml:space="preserve"><tspan x="43.2" fill="#4EC07A"> complete · nothing was posted · the draft is marked with the issue</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> █</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">Using ChatGPT plan</tspan><tspan x="328.8" fill="#505562"> · </tspan><tspan x="354.0" fill="#858B98">auto</tspan><tspan x="387.6" fill="#505562"> · </tspan><tspan x="412.8" fill="#858B98">ctx 9% </tspan><tspan x="471.6" fill="#D4A366">▪</tspan><tspan x="480.0" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» idle</tspan><tspan x="93.6" fill="#858B98"> · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#E5E7EC">~/work/harbor</tspan><tspan x="160.8" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#858B98">2 changed</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">gpt-6.3-astra</tspan><tspan x="144.0" fill="#858B98">  Using ChatGPT plan  </tspan><tspan x="328.8" fill="#4EC07A">AUTO</tspan><tspan x="362.4" fill="#858B98">  CTX 9% </tspan><tspan x="438.0" fill="#D4A366">▪</tspan><tspan x="446.4" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#858B98">idle</tspan><tspan x="68.4" fill="#858B98">   esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode</tspan></text>
 </g>
 </svg>

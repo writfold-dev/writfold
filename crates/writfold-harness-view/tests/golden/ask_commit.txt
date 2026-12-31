@@ -41,9 +41,9 @@ F|│  ▸ [2] NO     do not run it
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [x] This branch  commits on fix/timeout-default
- :fffaadddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
- |└─ esc no         enter sends No   ↑↓ move   y yes   n no   o other
+ |│    [4] [x] This branch  commits on fix/timeout-default
+ :fffaaddddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER sends No   ↑↓ move   y yes   n no   o other
  :fff   ddd              ddddddddd     ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
@@ -103,9 +103,9 @@ F|│  ▸ [2] NO     do not run it
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [x] This branch  commits on fix/timeout-default
- :fffaadddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
- |└─ esc no         enter sends No   ↑↓ move   y yes   n no
+ |│    [4] [x] This branch  commits on fix/timeout-default
+ :fffaaddddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER sends No   ↑↓ move   y yes   n no
  :fff   ddd              ddddddddd     ddddd    dddd    ddd
 == pager (2 rows)
 B|❯ push it
@@ -155,9 +155,9 @@ F||  > [2] NO     do not run it
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- ||    4  [x] This branch  commits on fix/timeout-default
- :fffaadddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
- |+- esc no         enter sends No   up/down move   y yes   n no   o other
+ ||    [4] [x] This branch  commits on fix/timeout-default
+ :fffaaddddaaaaSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
+ |+- ESC no         ENTER sends No   up/down move   y yes   n no   o other
  :fff   ddd              ddddddddd          ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|> push it

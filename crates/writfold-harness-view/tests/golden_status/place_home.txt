@@ -1,81 +1,81 @@
 ######## 200
 == status (3 rows)
- |  ~                                                               AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  S                                                               gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  your home folder, not a project                                 gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                 SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ~                                                               AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  S                                                               gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  your home folder, not a project                                 gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                 SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                                                                     dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~                                                               AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  S                                                               gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  your home folder, not a project                                 gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                 SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ~                                                               AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  S                                                               gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  your home folder, not a project                                 gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                 SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                             dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~                                              AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  S                                              gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  your home folder, not a project                gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~                                              AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  S                                              gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  your home folder, not a project                gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~                                            AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  S                                            gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  your home folder, not a project              gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww              SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~                                            AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  S                                            gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  your home folder, not a project              gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww              SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                  Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                  dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~                                                    AUTO     asks beyond the work tree      WK    38%
- :  S                                                    gggg     ddddddddddddddddddddddddd      dd
- |  your home folder, not a project                      gpt-6.3-astra  medium                   CTX   74%
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                      SSSSSSSSSSSSS                           ddd
+ |  ~                                                    AUTO     asks beyond the work tree                  WK    38%
+ :  S                                                    gggg     ddddddddddddddddddddddddd                  dd
+ |  your home folder, not a project                      gpt-6.3-astra  medium                               CTX   74%
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                      SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                         Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                         dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~                                AUTO     asks beyond the work tree      WK    38%
- :  S                                gggg     ddddddddddddddddddddddddd      dd
- |  your home folder, not a proje…   gpt-6.3-astra  medium                   CTX   74%
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS                           ddd
+ |  ~                                AUTO     asks beyond the work tree                  WK    38%
+ :  S                                gggg     ddddddddddddddddddddddddd                  dd
+ |  your home folder, not a proje…   gpt-6.3-astra  medium                               CTX   74%
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                     dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~                                               AUTO                    WK    38%
- :  S                                               gggg                    dd
- |  your home folder, not a project                 gpt-6.3-astra  medium   CTX   74%
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                 SSSSSSSSSSSSS           ddd
+ |  ~                                               AUTO                                WK    38%
+ :  S                                               gggg                                dd
+ |  your home folder, not a project                 gpt-6.3-astra  medium               CTX   74%
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                 SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                    dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~                                AUTO                    WK    38%
- :  S                                gggg                    dd
- |  your home folder, not a proje…   gpt-6.3-astra  medium   CTX   74%
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS           ddd
+ |  ~                                AUTO                                WK    38%
+ :  S                                gggg                                dd
+ |  your home folder, not a proje…   gpt-6.3-astra  medium               CTX   74%
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~  your home folder, not a project                         WK    38%
- :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                         dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ~  your home folder, not a project                                  WK    38%
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                  dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                       Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                       dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |  ~  your home folder, not a project      WK    38%
- :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww      dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ~  your home folder, not a project               WK    38%
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww               dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 59
@@ -96,26 +96,26 @@
  :       ddddddd        dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
- |  ~                                              AUTO     asks beyond the work tree       WK    38%  ####......
- :  S                                              gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  your home folder, not a project                gpt-6.3-astra  medium                    CTX   74%  #######...
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~                                              AUTO     asks beyond the work tree               WK    38%  ####......
+ :  S                                              gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  your home folder, not a project                gpt-6.3-astra  medium                            CTX   74%  #######...
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~                                AUTO                    WK    38%
- :  S                                gggg                    dd
- |  your home folder, not a proje~   gpt-6.3-astra  medium   CTX   74%
- :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS           ddd
+ |  ~                                AUTO                                WK    38%
+ :  S                                gggg                                dd
+ |  your home folder, not a proje~   gpt-6.3-astra  medium               CTX   74%
+ :  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww   SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  ~  your home folder, not a project      WK    38%
- :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww      dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ~  your home folder, not a project               WK    38%
+ :  S  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww               dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 119x12

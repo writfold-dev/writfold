@@ -10,14 +10,14 @@ pub enum Tone {
     Plain,
     /// Secondary text: tool output, hints, statuses.
     Dim,
-    /// Chrome: gutters, rules, the status box's corners.
+    /// Chrome: gutters, rules, square box corners, idle meter cells.
     Faint,
-    /// The harness's own colour: the text bullet, the model's name.
+    /// The harness's own voice: `❯`, the text chevron `▸`, focus `▸`, acting `/commands`, `PLAN`.
     Accent,
     Good,
     Bad,
     Warn,
-    /// Something the harness did itself rather than the model (`◆`).
+    /// What the harness did itself (`◆`), picked `@paths`, `CONFIRM`.
     Host,
     /// A child agent's name, a call still running.
     Amber,

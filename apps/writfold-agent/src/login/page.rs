@@ -24,7 +24,7 @@ fn keys(card: &str, rest: &str) -> Vec<String> {
     ]
 }
 
-const CHOOSE: &str = "↑↓ move · enter choose · esc back";
+const CHOOSE: &str = "ESC back · ENTER choose · ↑↓ move";
 
 impl Dialog {
     /// The screen as it stands.
@@ -100,7 +100,7 @@ impl Dialog {
                 typed: self.typed,
             },
         ]);
-        page.keys = keys(name, "enter finishes · ctrl+u clears · esc gives up");
+        page.keys = keys(name, "ESC gives up · ENTER finishes · ^U clears");
     }
 
     fn forbidden_page(&self, page: &mut Page, name: &str, (code, said, base): (u16, &str, &str)) {
@@ -123,7 +123,7 @@ impl Dialog {
         let sends = if self.focus == 0 { "No" } else { "Yes" };
         page.keys = keys(
             name,
-            &format!("↑↓ move · enter sends {sends} · y yes · n no · esc no"),
+            &format!("ESC no · ENTER sends {sends} · ↑↓ move · y yes · n no"),
         );
     }
 
@@ -138,8 +138,8 @@ impl Dialog {
         ));
         let stored = |card: &Card| matches!(card.held, Held::Plan | Held::Key);
         let out = self.cards.iter().any(stored);
-        let full = "login · ↑↓ move · enter or a click opens · x signs out · esc back";
-        let short = "login · ↑↓ move · enter or a click opens · esc back";
+        let full = "login · ESC back · ENTER or a click opens · ↑↓ move · x signs out";
+        let short = "login · ESC back · ENTER or a click opens · ↑↓ move";
         page.keys = [out.then_some(full), Some(short)]
             .into_iter()
             .flatten()
@@ -193,10 +193,7 @@ impl Dialog {
                 .into_iter()
                 .map(|said| say(Tone::Dim, said)),
         );
-        page.keys = keys(
-            &card.row.name,
-            "enter checks it · ctrl+u clears · esc gives up",
-        );
+        page.keys = keys(&card.row.name, "ESC gives up · ENTER checks it · ^U clears");
     }
 
     fn works_page(&self, page: &mut Page, card: &Card, models: &[String]) {
@@ -252,7 +249,7 @@ impl Dialog {
         let sends = if self.focus == 0 { "No" } else { "Yes" };
         page.keys = keys(
             name,
-            &format!("↑↓ move · enter sends {sends} · y yes · n no · esc no"),
+            &format!("ESC no · ENTER sends {sends} · ↑↓ move · y yes · n no"),
         );
     }
 }
@@ -267,14 +264,14 @@ fn place_page(page: &mut Page, card: &Card, way: usize) {
 }
 
 fn wait_page(page: &mut Page, name: &str, what: &str) {
-    page.items.push(say(Tone::Amber, format!("✻ {what}")));
+    page.items.push(say(Tone::Accent, format!("✻ {what}")));
     if what.starts_with("checking") {
         page.items.push(say(
             Tone::Dim,
             "one request for its list of models; it spends nothing",
         ));
     }
-    page.keys = keys(name, "esc gives up");
+    page.keys = keys(name, "ESC gives up");
 }
 
 fn silent_page(page: &mut Page, card: &Card, why: &str) {
@@ -344,7 +341,7 @@ fn notice_page(page: &mut Page, card: &Card, way: usize) {
         "Use my plan key anyway",
         "the key is asked for next",
     ));
-    page.keys = keys(&card.row.name, "↑↓ move · enter choose · esc not now");
+    page.keys = keys(&card.row.name, "ESC not now · ENTER choose · ↑↓ move");
 }
 
 fn browser_page(page: &mut Page, name: &str, (link, url, opened): (&str, &str, bool)) {
@@ -358,7 +355,7 @@ fn browser_page(page: &mut Page, name: &str, (link, url, opened): (&str, &str, b
     page.items.extend([
         say(Tone::Plain, first),
         Item::Gap,
-        say(Tone::Amber, "✻ waiting for the browser…"),
+        say(Tone::Accent, "✻ waiting for the browser…"),
         Item::Gap,
         say(Tone::Dim, "If no page opened, use this link:"),
         Item::Link(url.to_owned()),
@@ -374,6 +371,6 @@ fn browser_page(page: &mut Page, name: &str, (link, url, opened): (&str, &str, b
     ]);
     page.keys = keys(
         name,
-        "↑↓ move · enter choose · esc gives up, and nothing is changed",
+        "ESC gives up, and nothing is changed · ENTER choose · ↑↓ move",
     );
 }

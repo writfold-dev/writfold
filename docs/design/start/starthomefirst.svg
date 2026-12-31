@@ -13,7 +13,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#EAB642">    next: type the folder of a project, or leave and start inside one: cd FOLDER &amp;&amp; writfold</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> ~/work/har█</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#858B98">  folders · tab completes · enter starts there · esc leaves</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#F5F6F9"> ~/work/harbor/</tspan><tspan x="152.4" fill="#858B98">         a repository · main</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">▸</tspan><tspan x="26.4" fill="#F5F6F9"> ~/work/harbor/</tspan><tspan x="152.4" fill="#858B98">         a repository · main</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ~/work/harbor-retry/</tspan><tspan x="202.8" fill="#858B98">   a repository · feature/retry-budget</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ~/work/hardware-notes/ not a repository</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="34.8" fill="#E5E7EC"> ~</tspan><tspan x="51.6" fill="#505562"> · </tspan><tspan x="76.8" fill="#EAB642">your home folder, not a project</tspan></text>

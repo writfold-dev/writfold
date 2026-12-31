@@ -133,14 +133,14 @@ fn the_right_cell_goes_first_and_a_row_that_is_off_still_says_why() {
         at(60)[1..],
         [
             "  a  what a is  defined twice".to_owned(),
-            "❯ b  what b is  in use".to_owned()
+            "▸ b  what b is  in use".to_owned()
         ]
     );
     assert_eq!(
         at(24)[1..],
-        ["  a  defined twice".to_owned(), "❯ b  what b is".to_owned()]
+        ["  a  defined twice".to_owned(), "▸ b  what b is".to_owned()]
     );
-    assert_eq!(at(12)[2], "❯ b  what b…");
+    assert_eq!(at(12)[2], "▸ b  what b…");
 }
 
 #[test]
@@ -167,9 +167,9 @@ fn matched_letters_are_accented_on_whole_characters_at_60_and_120_columns() {
         let drawn = List::default().lines(&rows, AROUND, room(width));
         assert_eq!(drawn.len(), 3);
         let first = &drawn[1];
-        assert!(first.text.starts_with("❯ /show-plan"), "{}", first.text);
-        // `❯ ` is 4 UTF-8 bytes (`❯` = 3 bytes + ` ` = 1 byte).
-        let lane = "❯ ".len();
+        assert!(first.text.starts_with("▸ /show-plan"), "{}", first.text);
+        // `▸ ` is 4 UTF-8 bytes (`▸` = 3 bytes + ` ` = 1 byte).
+        let lane = "▸ ".len();
         assert!(
             first.marks.contains(&(lane + 6, Tone::Accent)),
             "{:?}",

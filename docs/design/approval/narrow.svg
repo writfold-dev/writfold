@@ -3,28 +3,28 @@
 <rect width="540" height="454" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <rect x="43.2" y="18" width="84.0" height="22" fill="#163022"/>
-<rect x="135.6" y="18" width="184.8" height="22" fill="#F05D3B"/>
-<rect x="328.8" y="18" width="84.0" height="22" fill="#24272F"/>
-<rect x="421.2" y="18" width="84.0" height="22" fill="#24272F"/>
+<rect x="135.6" y="18" width="109.2" height="22" fill="#F05D3B"/>
+<rect x="253.2" y="18" width="84.0" height="22" fill="#24272F"/>
+<rect x="345.6" y="18" width="84.0" height="22" fill="#24272F"/>
 <rect x="12.0" y="348" width="516.0" height="22" rx="4" fill="#23262E"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#C3F0D4">  ✓ main  </tspan><tspan x="135.6" fill="#131417" font-weight="700">  ! tester · network  </tspan><tspan x="328.8" fill="#D5D8E0">  ? docs  </tspan><tspan x="421.2" fill="#D5D8E0">  Review  </tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#C3F0D4">  ✓ main  </tspan><tspan x="135.6" fill="#131417" font-weight="700">  ! NETWORK  </tspan><tspan x="253.2" fill="#D5D8E0">  ? docs  </tspan><tspan x="345.6" fill="#D5D8E0">  REVIEW  </tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#D4A366">main/tester</tspan><tspan x="135.6" fill="#F5F6F9" font-weight="700"> wants to run a command with the network</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">$</tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">curl -sS https://fixtures.example.org/slow.json | tee</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#505562">┆</tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">tests/slow.json</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">reaches  </tspan><tspan x="118.8" fill="#E5E7EC">the network, any host · writes in the work</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">REACHES  </tspan><tspan x="118.8" fill="#E5E7EC">the network, any host · writes in the work</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="118.8" fill="#E5E7EC">tree only</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">why      </tspan><tspan x="118.8" fill="#E5E7EC">&quot;the slow fixture is not in the repository&quot;</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">WHY      </tspan><tspan x="118.8" fill="#E5E7EC">&quot;the slow fixture is not in the repository&quot;</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="118.8" fill="#858B98">the agent&#x27;s words</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">without  </tspan><tspan x="118.8" fill="#E5E7EC">it runs with no network, and curl fails</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">scope    </tspan><tspan x="118.8" fill="#858B98">only once: it has a pipe</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#4EC07A">Yes     </tspan><tspan x="152.4" fill="#858B98">run this call, once</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">2</tspan><tspan x="85.2" fill="#F4586A">No      </tspan><tspan x="152.4" fill="#F5F6F9">do not run it</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">3</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Other   </tspan><tspan x="152.4" fill="#858B98">do not run it, and say what to do instead</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">WITHOUT  </tspan><tspan x="118.8" fill="#E5E7EC">it runs with no network, and curl fails</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">SCOPE    </tspan><tspan x="118.8" fill="#858B98">only once: it has a pipe</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">├───────────────────────────────────────────────────────────</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[1]</tspan><tspan x="93.6" fill="#4EC07A">YES     </tspan><tspan x="160.8" fill="#858B98">run this call, once</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">[2]</tspan><tspan x="93.6" fill="#F4586A">NO      </tspan><tspan x="160.8" fill="#F5F6F9">do not run it</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[3]</tspan><tspan x="93.6" fill="#F5F6F9" font-weight="700">OTHER   </tspan><tspan x="160.8" fill="#858B98">do not run it, and say what to do instead</tspan></text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">←→ request · ↑↓ move · enter keeps No · y yes · n no</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">←→ request · ↑↓ move · enter keeps No · y yes · n no</tspan></text>
 </g>
 </svg>

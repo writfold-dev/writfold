@@ -163,6 +163,20 @@ impl Columns {
     pub fn news(self) -> usize {
         self.edge().saturating_sub(self.right)
     }
+
+    /// Where a compact right-aligned share (`WK`, `CTX`, `5H`) starts (#1918).
+    /// Depends only on `form` and `width`, never on the share's value.
+    pub fn share_at(self) -> usize {
+        let span = match self.form {
+            Form::Wide => LABEL
+                .saturating_add(1)
+                .saturating_add(NUMBER)
+                .saturating_add(BEFORE_METER)
+                .saturating_add(METER),
+            _ => LABEL.saturating_add(1).saturating_add(NUMBER),
+        };
+        self.edge().saturating_sub(span).max(self.right)
+    }
 }
 
 /// How low a share is.

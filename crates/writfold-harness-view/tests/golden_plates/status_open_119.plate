@@ -1,0 +1,9 @@
+format=writfold-plate/1 width=119 rows=3
+=== GLYPHS ===
+  ~/src/harbor                                   OPEN     no sandbox, nothing is asked            WK    38%  ▪▪▪▪▫▫▫▫▫▫
+  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+=== TOKENS ===
+00: plain/none*2 dim/none*6 strong/none*6 plain/none*34 mode_open/none*6 plain/none*4 warn/none*28 plain/none*12 dim/none*2 plain/none*9 amber/none*4 faint/none*6
+01: plain/none*23 dim/none*2 plain/none*24 strong/none*13 plain/none*36 dim/none*3 plain/none*8 amber/none*7 faint/none*3
+02: plain/none*7 dim/none*7 plain/none*8 dim/none*5 plain/none*5 dim/none*6 plain/none*52 dim/none*18

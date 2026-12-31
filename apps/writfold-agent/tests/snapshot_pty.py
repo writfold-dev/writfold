@@ -141,7 +141,7 @@ def start(kb, run, session):
          f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
          f'"{AGENT}" --kb "{kb}" --run {run} --session {session} --model openai; '
          'echo "exit=$?"; sleep 120')
-    wait_until('the status line', lambda: 'shift+tab' in shown())
+    wait_until('the status line', lambda: 'S-TAB' in shown())
 
 
 def ask(words):
@@ -246,7 +246,7 @@ class Case:
              f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
              f'"{AGENT}" --kb "{self.kb}" --run {self.run} --session {session or "s-" + self.name} --model openai --open {flags}; '
              'echo "exit=$?"; sleep 120')
-        wait_until('the status line', lambda: 'shift+tab' in shown())
+        wait_until('the status line', lambda: 'S-TAB' in shown())
         ask('PARENT-ASK')
         want = len(script['PARENT-ASK'])
         wait_until('the parent done', lambda: any(

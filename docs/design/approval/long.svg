@@ -2,9 +2,9 @@
 <title>A long command: The command wraps inside the box and is never cut. The faint ┆ marks a row that goes on from the one above; it is not part of the command. If the command is taller than the terminal it is paged, and Yes stays off until its last row has been shown.</title>
 <rect width="876" height="520" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
-<rect x="43.2" y="18" width="168.0" height="22" fill="#F05D3B"/>
+<rect x="43.2" y="18" width="109.2" height="22" fill="#F05D3B"/>
 <rect x="12.0" y="348" width="852.0" height="22" rx="4" fill="#23262E"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! main · network  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! NETWORK  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F5F6F9" font-weight="700">main wants to run a command with the network</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
@@ -14,17 +14,17 @@
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#505562">┆</tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">--samples 200 --compare /fixtures/baseline-2026-12.json --fail-over 5% --report /out/r.json</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">4 rows · all shown</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">reaches  </tspan><tspan x="118.8" fill="#E5E7EC">the network, any host · writes to ./target/bench</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">why      </tspan><tspan x="118.8" fill="#E5E7EC">&quot;compare the 5 ms default with the December baseline&quot;  </tspan><tspan x="580.8" fill="#858B98">the agent&#x27;s words</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">without  </tspan><tspan x="118.8" fill="#E5E7EC">it runs with no network, and the image cannot be pulled</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#4EC07A">Yes     </tspan><tspan x="152.4" fill="#858B98">run this call, once</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">2</tspan><tspan x="85.2" fill="#F4586A">No      </tspan><tspan x="152.4" fill="#F5F6F9">do not run it</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">3</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Other   </tspan><tspan x="152.4" fill="#858B98">do not run it, and say what to do instead</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">REACHES  </tspan><tspan x="118.8" fill="#E5E7EC">the network, any host · writes to ./target/bench</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">WHY      </tspan><tspan x="118.8" fill="#E5E7EC">&quot;compare the 5 ms default with the December baseline&quot;  </tspan><tspan x="580.8" fill="#858B98">the agent&#x27;s words</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">WITHOUT  </tspan><tspan x="118.8" fill="#E5E7EC">it runs with no network, and the image cannot be pulled</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">├───────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[1]</tspan><tspan x="93.6" fill="#4EC07A">YES     </tspan><tspan x="160.8" fill="#858B98">run this call, once</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">[2]</tspan><tspan x="93.6" fill="#F4586A">NO      </tspan><tspan x="160.8" fill="#F5F6F9">do not run it</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[3]</tspan><tspan x="93.6" fill="#F5F6F9" font-weight="700">OTHER   </tspan><tspan x="160.8" fill="#858B98">do not run it, and say what to do instead</tspan></text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#EAB642">Wider than this call</tspan><tspan x="211.2" fill="#858B98"> · until the session ends · sent only with Yes</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">4</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">This command  </tspan><tspan x="236.4" fill="#858B98">starts with `docker run`, with the same reach</tspan></text>
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · enter sends No · y yes · n no · o other · ctrl+o in the pager · esc no</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · enter sends No · y yes · n no · o other · ctrl+o in the pager · esc no</tspan></text>
 </g>
 </svg>

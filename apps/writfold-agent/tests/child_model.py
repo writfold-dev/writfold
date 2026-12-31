@@ -242,7 +242,7 @@ def list_models():
 # Down the list until the cursor is on `model`.
 def move_to(model):
     for _ in range(40):
-        if any(f'❯ {model}' in line for line in screen().splitlines()):
+        if any(f'▸ {model}' in line for line in screen().splitlines()):
             return
         key('Down')
         time.sleep(0.2)

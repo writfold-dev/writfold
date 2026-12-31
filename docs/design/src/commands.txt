@@ -4,7 +4,7 @@ Typing / opens the list. More text filters it, ↑ ↓ move, Enter runs, Esc clo
 p ❯ /
 =
 d   commands · enter runs · esc closes
-l ❯ /help         the commands and the keys
+l ▸ /help         the commands and the keys
 l   /status       sign-in, model, session, run, policy, sandbox
 l   /usage        what the session used, on a screen of its own
 l   /diff         the work tree against HEAD
@@ -44,7 +44,7 @@ p ❯ /skills
 d   skills · enter loads for main · ctrl+o reads · esc closes
 l - release        defined twice: cannot be loaded
 l   review         ~/kb/.writfold/skills/review.toml    91aa…0f3e
-l ❯ rust · loaded  .writfold/skills/rust.toml           5be1…c20a
+l ▸ rust · loaded  .writfold/skills/rust.toml           5be1…c20a
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter load · ctrl+o read · esc close
@@ -55,7 +55,7 @@ On a ChatGPT plan the rows are the account's own catalogue, read once when the l
 p ❯ /model
 =
 d   models your plan offers · enter chooses · ctrl+s subagents · esc closes
-l ❯ gpt-6.3-astra       1.05M window · low to max · now medium   in use
+l ▸ gpt-6.3-astra       1.05M window · low to max · now medium   in use
 l   another-model       128k window
 l   a-third-model       window not known
 d   subagents use the session's model · ctrl+s allows another for them
@@ -83,7 +83,7 @@ p ❯ /model
 =
 d   models your plan offers · enter chooses · ctrl+s subagents · esc closes
 l   gpt-6.3-astra       1.05M window · low to max · now medium   in use
-l ❯ another-model       128k window                              subagents
+l ▸ another-model       128k window                              subagents
 l   a-third-model       window not known                         removed by the project
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · effort medium · Using ChatGPT plan · auto · ctx 4%
@@ -95,7 +95,7 @@ The list is the journal directory, read when it opens. A session that cannot be 
 p ❯ /resume
 =
 d   sessions of this work tree · enter resumes · esc closes
-l ❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
+l ▸ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
 l   c41d07aa  21 Dec 09:40   3 prompts  1 uncertain call  (by a program) Why does the loader…
 l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add a test for the override
 l - 9d2f31b0  open in another terminal
@@ -111,7 +111,7 @@ The right cell goes first, then the middle is cut. The label stays and no row wr
 p ❯ /resume
 =
 d   sessions of this work tree · enter resumes
-l ❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
+l ▸ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
 l   c41d07aa  21 Dec 09:40   3 prompts  1 uncertain call  Why…
 l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add…
 l - 9d2f31b0  open in another terminal
@@ -124,7 +124,7 @@ t idle · ↑↓ move · enter resume · esc close
 ## tree | /tree | planned | The session's prompts as the tree they are: #855.
 Esc Esc and /tree open the same list. A rewind leaves a branch, and Enter continues from before any prompt, on this branch or one that was left. The work tree is not rewound, and the model is told which files changed since.
 c ❯ Show me the commit that changed it
-p ● a41c9e2, the loader rewrite, changed the fallback from 5 to 50.
+p ▸ a41c9e2, the loader rewrite, changed the fallback from 5 to 50.
 =
 p ❯ /tree
 =
@@ -132,7 +132,7 @@ d   prompts of this session · enter continues from before one · the work tree 
 l   1 Restore the 5 ms default in src/config.rs
 l   2 ├ Does an explicit override still win?            left 21 Dec 14:02 · 2 prompts
 l   3 │ └ Add a test for the override
-l ❯ 4 └ Why did the loader change it?
+l ▸ 4 └ Why did the loader change it?
 l   5   └ Show me the commit that changed it          here
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
@@ -174,7 +174,7 @@ t idle · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 ## commitbox | Permission: a commit | built | The host makes the commit; the box shows exactly what it will hold: #853, laws #852.
 The message whole, the files, the parent and the hooks that will not run. It starts on No. The session answer holds commits on this branch only.
 w ● Commit(Restore the 5 ms default)
-b ╭─   ! main · commit                                                                 1 request
+b ┌─   ! main · commit                                                                 1 request
 b │
 b │  main wants to make one local commit on fix/timeout-default
 b │
@@ -189,12 +189,12 @@ b │  hooks    not run: pre-commit
 b │  without  the changes stay in the work tree, uncommitted
 b │
 b │    1  Yes     run this call, once
-b │  ❯ 2  No      do not run it
+b │  ▸ 2  No      do not run it
 b │    3  Other   do not run it, and say what to do instead
 b │
 b │  Wider than this call · until the session ends · sent only with Yes
 b │    4  [ ] This branch  commits on fix/timeout-default
-b ╰─ ↑↓ move · enter confirm · y yes · n no · o other · esc no
+b └─ ↑↓ move · enter confirm · y yes · n no · o other · esc no
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 16%
 t Commit(Restore the 5 ms default) · waiting for you
@@ -207,7 +207,7 @@ d   ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
 d   ⎿ hooks not run: pre-commit
 d   ⎿ on fix/timeout-default · parent 4f2a91c
 g   ⎿ complete · commit:77b2e10 · #32
-p ● Committed on fix/timeout-default. Pushing is yours, or ask me to.
+p ▸ Committed on fix/timeout-default. Pushing is yours, or ask me to.
 =
 p ❯ █
 =
@@ -241,7 +241,7 @@ c ● Report(search · bug)
 d   ⎿ A second call returns fewer rows than its receipt says
 d   ⎿ draft 3fa9c1d2 · seen 2 times · replaced: 2 paths, your home folder
 g   ⎿ complete · kept on this machine, not sent · /reports · #41
-p ● I noted the mismatch as a draft report. I will count the rows myself and go on.
+p ▸ I noted the mismatch as a draft report. I will count the rows myself and go on.
 =
 p ❯ █
 =
@@ -255,7 +255,7 @@ Enter opens the box that shows one whole. Ctrl+O reads it in the pager. A draft 
 p ❯ /reports
 =
 d   reports drafted here · enter reviews one · ctrl+o reads it whole · esc closes
-l ❯ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns too few rows        twice
+l ▸ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns too few rows        twice
 l   81c07be4a9913c55  22 Dec 13:40  run     friction  A next: line names a flag run has not
 l   c2d90a161fd0b0c1  22 Dec 11:05  edit    bug       The tool returned an internal error       host
 l - 0b77e2aa5c1d9e02  21 Dec 18:12  sent as #1204
@@ -267,7 +267,7 @@ t idle · ↑↓ move · enter review · ctrl+o read · esc close
 ## reportbox | Permission: send a report | built  | The operator reads the exact text before it leaves this machine: #890. The law of sending: #886.
 The title and the body, line for line as they would be posted, then what happens. It starts on No, and Yes waits until the last line was on the screen. The answer names the digest of these bytes, so it approves no other text.
 w ● Report(send 3fa9c1d2e07b44aa)
-b ╭─ you asked
+b ┌─ you asked
 b │  report: post this as a public issue on writfold-dev/writfold?
 b │  title       search: a second call returns fewer rows than its receipt says
 b │
@@ -299,10 +299,10 @@ b │              sandbox with the network
 b │  first       the tracker is searched for the fingerprint; a match is not posted again
 b │  without it  the draft stays on this machine
 b │    1. Yes, post this report
-b │  ❯ 2. No, keep the draft
+b │  ▸ 2. No, keep the draft
 b │    3. No, and drop the draft
 b │    4. No, and edit it first
-b ╰─
+b └─
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t Report(send 3fa9c1d2e07b44aa) · ↑↓ move · enter confirm · y yes · n no · ctrl+o whole · esc no
@@ -327,7 +327,7 @@ t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shif
 ## reportbox60 | The report box at sixty columns | built  | The box's narrow rule holds for a report: #890. | 60
 A row wraps inside the box's left edge and is never cut, and a row that only goes on says so: the operator must see all of what will be posted.
 w ● Report(send 3fa9c1d2e07b44aa)
-b ╭─ you asked
+b ┌─ you asked
 b │  report: post this as a public issue on
 b │  writfold-dev/writfold?
 b │  title       search: a second call returns fewer rows tha
@@ -364,10 +364,10 @@ b │  first       the tracker is searched for the fingerprint;
 b │              a match is not posted again
 b │  without it  the draft stays on this machine
 b │    1. Yes, post this report
-b │  ❯ 2. No, keep the draft
+b │  ▸ 2. No, keep the draft
 b │    3. No, and drop the draft
 b │    4. No, and edit it first
-b ╰─
+b └─
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%-
 t Report(send 3fa9c1d2e07b44aa) · enter confirm · esc no

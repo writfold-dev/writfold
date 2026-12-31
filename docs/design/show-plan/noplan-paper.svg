@@ -10,11 +10,11 @@
 <text y="33" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="950.4" fill="#5C6370">no plan</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">This run has no plan:</tspan><tspan x="211.2" fill="#16181D"> it owes every gate defined for the repository.</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="34.8" fill="#5C6370">Plans defined here</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#C83918">❯</tspan><tspan x="34.8" fill="#16181D" font-weight="700">change</tspan><tspan x="85.2" fill="#16181D">       7 steps    a change of the code, from the question to the lesson</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#BD3212">❯</tspan><tspan x="34.8" fill="#16181D" font-weight="700">change</tspan><tspan x="85.2" fill="#16181D">       7 steps    a change of the code, from the question to the lesson</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="135.6" fill="#5C6370">research, design, implement, review, docs, deliver, reflect</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#16181D">  fix          3 steps    </tspan><tspan x="236.4" fill="#5C6370">reproduce, repair in rounds, deliver</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#16181D">  migrate     25 steps    </tspan><tspan x="236.4" fill="#5C6370">move every caller, then remove the old store</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="34.8" fill="#946400">next:</tspan><tspan x="76.8" fill="#16181D"> writfold kb plan set change</tspan><tspan x="312.0" fill="#5C6370">   in a shell, or ask the agent for it</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#865A00">next:</tspan><tspan x="76.8" fill="#16181D"> writfold kb plan set change</tspan><tspan x="312.0" fill="#5C6370">   in a shell, or ask the agent for it</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#16181D">  esc</tspan><tspan x="60.0" fill="#5C6370"> back</tspan><tspan x="102.0" fill="#16181D">   enter</tspan><tspan x="169.2" fill="#5C6370"> template</tspan><tspan x="244.8" fill="#16181D">   ↑↓</tspan><tspan x="286.8" fill="#5C6370"> move</tspan><tspan x="883.2" fill="#5C6370">3 plans defined</tspan></text>
 <text x="43.2" y="407" fill="#5C6370" font-style="italic">no plan and no template</text>
 <text y="429" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">This run has no plan:</tspan><tspan x="211.2" fill="#16181D"> it owes every gate defined for the repository. No plan is defined here.</tspan></text>

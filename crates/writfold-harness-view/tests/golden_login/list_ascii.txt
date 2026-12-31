@@ -22,7 +22,7 @@
 
 
 
-login - up/down move - enter or a click opens - x signs out - esc back
+  ESC back   up/down move   ENTER or a click opens   x signs out                               login
 ######## 60 ascii
   Login
 ------------------------------------------------------------
@@ -47,4 +47,4 @@ login - up/down move - enter or a click opens - x signs out - esc back
 
 
 
-login - up/down move - enter or a click opens - esc back
+  ESC back   up/down move   ENTER or a click opens     login

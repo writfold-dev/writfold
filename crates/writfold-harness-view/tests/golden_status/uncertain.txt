@@ -1,81 +1,81 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     ! 2 uncertain calls  /status
  :       ddddddd        ddddd     dddddd                                                                                                                                     wwwwwwwwwwwwwwwwwwwddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             ! 2 uncertain calls  /status
  :       ddddddd        ddddd     dddddd                                                                                             wwwwwwwwwwwwwwwwwwwddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    ! 2 uncertain calls  /status
  :       ddddddd        ddddd     dddddd                                                    wwwwwwwwwwwwwwwwwwwddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                  ! 2 uncertain calls  /status
  :       ddddddd        ddddd     dddddd                                                  wwwwwwwwwwwwwwwwwwwddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                         ! 2 uncertain
  :       ddddddd        ddddd     dddddd                                                         wwwwwwwwwwwww
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                     ! 2 uncertain
  :       ddddddd        ddddd     dddddd                                     wwwwwwwwwwwww
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    AUTO                    WK    38%
- :  ddddddSSSSSS                                    gggg                    dd
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                                    AUTO                                WK    38%
+ :  ddddddSSSSSS                                    gggg                                dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                    ! 2 uncertain
  :       ddddddd        ddddd     dddddd                                    wwwwwwwwwwwww
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     ! 2 uncertain
  :       ddddddd        ddddd     dddddd                     wwwwwwwwwwwww
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
- :  ddddddSSSSSS                       dd                      dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK    38%
+ :  ddddddSSSSSS                       dd                               dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                       ! 2 uncertain
  :       ddddddd        ddddd     dddddd                       wwwwwwwwwwwww
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2Δ                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    ! 2 uncertain
  :       ddddddd        ddddd     dddddd    wwwwwwwwwwwww
 ######## 59
@@ -96,26 +96,26 @@
  :       ddddddd        wwwwwwwwwwwww
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    ! 2 uncertain calls  /status
  :       ddddddd        ddddd     dddddd                                                    wwwwwwwwwwwwwwwwwwwddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     ! 2 uncertain
  :       ddddddd        ddddd     dddddd                     wwwwwwwwwwwww
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2d                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    ! 2 uncertain
  :       ddddddd        ddddd     dddddd    wwwwwwwwwwwww
 ######## 119x12

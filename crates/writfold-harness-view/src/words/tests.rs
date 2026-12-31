@@ -190,8 +190,8 @@ fn the_list_is_skills_first_and_says_where_a_command_goes() -> Result<(), &'stat
         drawn(&list, 80),
         [
             "  skills · enter picks · esc closes",
-            "❯ review       .writfold/skills/review.toml       5be1…c20a",
-            "  deep-review  .writfold/skills/deep-review.toml  5be1…c20a",
+            "▸ /review       .writfold/skills/review.toml       5be1…c20a",
+            "  /deep-review  .writfold/skills/deep-review.toml  5be1…c20a",
             "  /resume  at the start of a prompt",
             "  /reports  at the start of a prompt",
         ]

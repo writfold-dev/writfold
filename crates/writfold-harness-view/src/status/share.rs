@@ -47,28 +47,46 @@ impl Share {
             false => (Tone::Plain, Tone::Dim, Tone::Amber),
         };
         let label = short_label(&self.label);
-        let at = columns.right;
+        let at = columns.share_at();
         if self.alone
             && let Some(words) = &self.instead
         {
-            // Beside the label where both fit; else alone, a cell into the
-            // gutter where the column is one short.
+            // Flush-right beside the label where both fit in the right column;
+            // else alone, flush-right into the gutter where the column is short.
             let cells = wide(words, room.measure);
-            if columns.news() >= cells::LABEL.saturating_add(cells) {
-                row.to(at);
+            let with_label = cells::LABEL.saturating_add(cells);
+            if columns.news() >= with_label {
+                let start = columns.edge().saturating_sub(with_label).max(columns.right);
+                row.to(start);
                 row.push(Tone::Dim, &cut(&label, cells::LABEL, room.measure));
-                row.to(at.saturating_add(cells::LABEL));
+                row.to(start.saturating_add(cells::LABEL));
             } else {
-                row.to(at.min(columns.edge().saturating_sub(cells)));
+                let start = columns.edge().saturating_sub(cells);
+                row.to(columns.right.min(start));
             }
             row.push(word, words);
             return;
         }
+        let wide_form = columns.form == Form::Wide;
+        let zero_words = self
+            .instead
+            .as_deref()
+            .filter(|_| self.left == 0 && wide_form);
         row.to(at);
         row.push(Tone::Dim, &cut(&label, cells::LABEL, room.measure));
         row.to(at.saturating_add(cells::LABEL));
         if low {
             row.push(number, "!");
+        }
+        if let Some(words) = zero_words {
+            row.push(number, "0%");
+            let used = cells::LABEL
+                .saturating_add(1)
+                .saturating_add(2)
+                .saturating_add(1);
+            let budget = columns.edge().saturating_sub(at.saturating_add(used));
+            row.push(word, &format!(" {}", cut(words, budget, room.measure)));
+            return;
         }
         let percent = format!("{}%", self.left.min(100));
         let end = at
@@ -79,14 +97,6 @@ impl Share {
         // right-aligned in its cells.
         row.to(end.saturating_sub(wide(&percent, room.measure)));
         row.push(number, &percent);
-        let wide_form = columns.form == Form::Wide;
-        if self.left == 0
-            && wide_form
-            && let Some(words) = &self.instead
-        {
-            row.push(word, &format!(" {words}"));
-            return;
-        }
         if wide_form {
             let full = cells::lit(self.left);
             row.to(end.saturating_add(cells::BEFORE_METER));

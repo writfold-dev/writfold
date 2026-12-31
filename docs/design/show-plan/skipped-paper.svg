@@ -8,7 +8,7 @@
 <text x="43.2" y="33" fill="#5C6370" font-style="italic">closed</text>
 <text y="55" xml:space="preserve"><tspan x="34.8" fill="#5C6370">–</tspan><tspan x="51.6" fill="#5C6370"> 2</tspan><tspan x="85.2" fill="#5C6370">design</tspan><tspan x="270.0" fill="#5C6370">skipped</tspan><tspan x="387.6" fill="#5C6370">“no interface changes” · by you</tspan></text>
 <text x="43.2" y="99" fill="#5C6370" font-style="italic">open</text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#C83918">❯</tspan><tspan x="34.8" fill="#5C6370">–</tspan><tspan x="51.6" fill="#5C6370"> 2</tspan><tspan x="85.2" fill="#5C6370">design</tspan><tspan x="270.0" fill="#5C6370">skipped</tspan><tspan x="328.8" fill="#16181D">       not done</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#BD3212">❯</tspan><tspan x="34.8" fill="#5C6370">–</tspan><tspan x="51.6" fill="#5C6370"> 2</tspan><tspan x="85.2" fill="#5C6370">design</tspan><tspan x="270.0" fill="#5C6370">skipped</tspan><tspan x="328.8" fill="#16181D">       not done</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="34.8" fill="#979EAB">│</tspan><tspan x="85.2" fill="#5C6370">why</tspan><tspan x="110.4" fill="#16181D">         no interface changes, so there is nothing to decide</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#979EAB">│</tspan><tspan x="85.2" fill="#5C6370">by</tspan><tspan x="102.0" fill="#16181D">          you · 11:20</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#979EAB">│</tspan><tspan x="85.2" fill="#5C6370">gates</tspan><tspan x="186.0" fill="#979EAB">·</tspan><tspan x="202.8" fill="#5C6370">design-review · not judged</tspan></text>

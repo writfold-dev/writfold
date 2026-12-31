@@ -17,15 +17,15 @@ B|❯ pick it
  :fffddddddddd
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |│    1  1 ms                      as fast as the clock allows
- :fffaadddSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
- |│    2  5 ms, and 50 ms in tests  the old default
- :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
- |│    3  50 ms                     slow, and safe on a busy host
- :fffaadddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ▸ 4  Other                     use 7 ms█
- :fffaadddSSSSS
- |└─ esc dismiss    enter sends this answer   ↑ back to the choices
+ |│    [1] 1 ms                      as fast as the clock allows
+ :fffaaddddSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    [2] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ |│    [3] 50 ms                     slow, and safe on a busy host
+ :fffaaddddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
+F|│  ▸ [4] Other                     use 7 ms█
+ :fffaaddddSSSSS
+ |└─ ESC dismiss    ENTER sends this answer   ↑ back to the choices
  :fff   dddddddd         dddddddddddddddddd    dddddddddddddddddddd
 == pager (2 rows)
 B|❯ pick it
@@ -53,19 +53,19 @@ B|❯ pick it
  :fffddddddddd
  |├───────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |│    1  1 ms                      as fast as the clock
- :fffaadddSSSSdddddddddddddddddddddddddddddddddddddddddd
- |│                                 allows
- :fffddddddddddddddddddddddddddddddddddddd
- |│    2  5 ms, and 50 ms in tests  the old default
- :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
- |│    3  50 ms                     slow, and safe on a busy
- :fffaadddSSSSSddddddddddddddddddddddddddddddddddddddddddddd
- |│                                 host
- :fffddddddddddddddddddddddddddddddddddd
-F|│  ▸ 4  Other                     use 7 ms█
- :fffaadddSSSSS
- |└─ esc dismiss    enter sends this answer
+ |│    [1] 1 ms                      as fast as the clock
+ :fffaaddddSSSSdddddddddddddddddddddddddddddddddddddddddd
+ |│                                  allows
+ :fffdddddddddddddddddddddddddddddddddddddd
+ |│    [2] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ |│    [3] 50 ms                     slow, and safe on a busy
+ :fffaaddddSSSSSddddddddddddddddddddddddddddddddddddddddddddd
+ |│                                  host
+ :fffdddddddddddddddddddddddddddddddddddd
+F|│  ▸ [4] Other                     use 7 ms█
+ :fffaaddddSSSSS
+ |└─ ESC dismiss    ENTER sends this answer
  :fff   dddddddd         dddddddddddddddddd
 == pager (3 rows)
 B|❯ pick it
@@ -93,15 +93,15 @@ B|> pick it
  :fffddddddddd
  |+---------------------------------------------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- ||    1  1 ms                      as fast as the clock allows
- :fffaadddSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
- ||    2  5 ms, and 50 ms in tests  the old default
- :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
- ||    3  50 ms                     slow, and safe on a busy host
- :fffaadddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
-F||  > 4  Other                     use 7 ms_
- :fffaadddSSSSS
- |+- esc dismiss    enter sends this answer   up/ back to the choices
+ ||    [1] 1 ms                      as fast as the clock allows
+ :fffaaddddSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||    [2] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ ||    [3] 50 ms                     slow, and safe on a busy host
+ :fffaaddddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
+F||  > [4] Other                     use 7 ms_
+ :fffaaddddSSSSS
+ |+- ESC dismiss    ENTER sends this answer   up/ back to the choices
  :fff   dddddddd         dddddddddddddddddd      dddddddddddddddddddd
 == pager (2 rows)
 B|> pick it

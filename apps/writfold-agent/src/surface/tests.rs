@@ -102,7 +102,7 @@ fn the_command_menu_is_golden_under_the_prompt() {
         &rows[3..6],
         [
             "  commands · enter runs · esc closes",
-            "❯ /approvals           the approvals given, with their digests",
+            "▸ /approvals           the approvals given, with their digests",
             "  /approvals revoke 1  revoke the network: gh pr",
         ]
     );
@@ -125,6 +125,15 @@ fn the_prompt_names_who_a_submit_goes_to() {
     assert_eq!(
         with.live.get(1).map(|l| l.text.as_str()),
         Some("❯ To main │ go")
+    );
+    let head = with.live.get(1);
+    assert_eq!(head.map(|l| l.tone), Some(Tone::Accent));
+    assert!(
+        head.is_some_and(
+            |l| l.marks.contains(&(4, Tone::Amber)) && l.marks.contains(&(11, Tone::Faint))
+        ),
+        "addressee uses Amber and divider uses Faint (#1917): {:?}",
+        head.map(|l| &l.marks)
     );
     assert_eq!(with.cursor, Some((1, 2 + 10 + 2)));
     let bare = surface.frame(Frame::default(), room(30), bar(30), Vec::new(), None);

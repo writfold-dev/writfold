@@ -177,7 +177,7 @@ def typed(words):
 start('s-mode')
 wait_status('auto · asks beyond the work tree')
 print('ok   the status line starts with auto and what it asks')
-if 'shift+tab mode' not in shown():
+if 'S-TAB mode' not in shown():
     fail('the footer does not name shift+tab')
 print('ok   the footer names shift+tab')
 shift_tab('flow')
@@ -191,7 +191,7 @@ print('ok   three stops: open is not one yet')
 # cursor, and `enter` switches to it.
 typed('/mode')
 wait_for('In auto')
-for words in ('● now', 'set by', 'asks once a branch', 'esc back', 'enter use it'):
+for words in ('● now', 'set by', 'asks once a branch', 'ESC back', 'ENTER use it'):
     if words not in shown():
         fail(f'the screen does not show: {words}')
 tmux('send-keys', 'Down')
@@ -215,8 +215,8 @@ shift_tab('auto')
 
 typed('/mode open')
 wait_for('Open: no sandbox, nothing is asked')
-for words in ('takes back the conversation only', '1. Yes, for this session',
-              '2. Yes, and keep it in Shift+Tab', '❯ 3. No'):
+for words in ('takes back the conversation only', '[1] Yes, for this session',
+              '[2] Yes, and keep it in Shift+Tab', '▸ [3] No'):
     if words not in shown():
         fail(f'the box does not show: {words}')
 own_home.box_takes_keys(screen)

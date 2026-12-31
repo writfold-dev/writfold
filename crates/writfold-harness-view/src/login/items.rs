@@ -103,7 +103,7 @@ fn focus_on(line: Line, focused: bool) -> Line {
 
 fn marker(focused: bool) -> Line {
     let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
-    line.push(Tone::Accent, if focused { "❯ " } else { "  " });
+    line.push(Tone::Accent, if focused { "▸ " } else { "  " });
     line
 }
 
@@ -242,9 +242,17 @@ fn provider(one: &Provider, focused: bool, name: usize, room: Room) -> [Line; 2]
 
 fn share_tone(left: u8) -> Tone {
     match left {
-        0 => Tone::Bad,
-        1..=20 => Tone::Warn,
+        0..=5 => Tone::Bad,
+        6..=20 => Tone::Warn,
         _ => Tone::Strong,
+    }
+}
+
+fn meter_tone(left: u8) -> Tone {
+    match left {
+        0..=5 => Tone::Bad,
+        6..=20 => Tone::Warn,
+        _ => Tone::Amber,
     }
 }
 
@@ -283,7 +291,7 @@ fn window(label: &str, left: u8, resets: Option<&str>, room: Room) -> Line {
         .saturating_mul(size)
         .checked_div(100)
         .unwrap_or(0);
-    line.push(Tone::Amber, &"▪".repeat(full));
+    line.push(meter_tone(left), &"▪".repeat(full));
     line.push(Tone::Faint, &"▫".repeat(size.saturating_sub(full)));
     if let Some(at) = resets {
         let said = format!("  resets {at}");

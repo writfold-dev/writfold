@@ -1,0 +1,9 @@
+format=writfold-plate/1 width=80 rows=3
+=== GLYPHS ===
+  ~/src/harbor                     CONFIRM                             WK  !  4%
+  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX ! 14%
+  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
+=== TOKENS ===
+00: plain/none*2 dim/none*6 strong/none*6 plain/none*21 host/none*7 plain/none*29 dim/none*2 plain/none*2 bad/none*1 plain/none*2 bad/none*2
+01: plain/none*23 dim/none*2 plain/none*10 strong/none*13 plain/none*23 dim/none*3 plain/none*1 warn/none*1 plain/none*1 warn/none*3
+02: plain/none*7 dim/none*7 plain/none*8 dim/none*5 plain/none*5 dim/none*6 plain/none*21 dim/none*18

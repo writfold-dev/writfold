@@ -20,7 +20,7 @@ fn blank() -> Row {
 fn template(at: usize, template: &Template, cursor: Option<Item>, room: Room) -> Vec<Row> {
     let item = Item::Template(at);
     let focus = cursor == Some(item);
-    let mut line = Line::new(Tone::Accent, if focus { "❯ " } else { "  " });
+    let mut line = Line::new(Tone::Accent, if focus { "▸ " } else { "  " });
     let name = pad(&safe(&template.name), 10, room.measure);
     line.push(if focus { Tone::Strong } else { Tone::Plain }, &name);
     let count = format!("{:>3} steps    ", template.steps.len());

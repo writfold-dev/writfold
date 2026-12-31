@@ -10,19 +10,19 @@
 <path d="M18 381.0h17M673 381.0H1026" stroke="#D8DCE3"/>
 <path d="M18 425.0h1008" stroke="#D8DCE3"/>
 <text x="43.2" y="33" fill="#5C6370" font-style="italic">every step passed</text>
-<text y="55" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="925.2" fill="#1E7A45">✓ complete</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="925.2" fill="#18713E">✓ complete</tspan></text>
 <text x="43.2" y="99" fill="#5C6370" font-style="italic">a step was skipped, or a gate was waived</text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="387.6" fill="#5C6370">1 skipped, 1 waived</tspan><tspan x="547.2" fill="#16181D">                              complete, with exceptions</tspan></text>
 <text x="43.2" y="165" fill="#5C6370" font-style="italic">a done step no longer holds</text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="387.6" fill="#5C6370">implement: unit</tspan><tspan x="832.8" fill="#946400">! complete, but stale</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="387.6" fill="#5C6370">implement: unit</tspan><tspan x="832.8" fill="#865A00">! complete, but stale</tspan></text>
 <text x="43.2" y="231" fill="#5C6370" font-style="italic">the run was closed first</text>
-<text y="253" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="387.6" fill="#5C6370">step 5 of 7 open</tspan><tspan x="841.2" fill="#946400">! closed, incomplete</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="387.6" fill="#5C6370">step 5 of 7 open</tspan><tspan x="841.2" fill="#865A00">! closed, incomplete</tspan></text>
 <text x="43.2" y="297" fill="#5C6370" font-style="italic">a template that changed after the plan was set, and a step that cannot be skipped</text>
-<text y="319" xml:space="preserve"><tspan x="34.8" fill="#979EAB">○</tspan><tspan x="51.6" fill="#5C6370"> 6</tspan><tspan x="85.2" fill="#5C6370">deliver</tspan><tspan x="270.0" fill="#5C6370">later</tspan><tspan x="387.6" fill="#979EAB">·</tspan><tspan x="404.4" fill="#5C6370">ci-green</tspan><tspan x="471.6" fill="#946400">   ! template moved</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#979EAB">○</tspan><tspan x="51.6" fill="#5C6370"> 6</tspan><tspan x="85.2" fill="#5C6370">deliver</tspan><tspan x="270.0" fill="#5C6370">later</tspan><tspan x="387.6" fill="#979EAB">·</tspan><tspan x="404.4" fill="#5C6370">ci-green</tspan><tspan x="471.6" fill="#865A00">   ! template moved</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="34.8" fill="#979EAB">○</tspan><tspan x="51.6" fill="#5C6370"> 7</tspan><tspan x="85.2" fill="#5C6370">reflect</tspan><tspan x="270.0" fill="#5C6370">later</tspan><tspan x="387.6" fill="#979EAB">·</tspan><tspan x="404.4" fill="#5C6370">reflected</tspan><tspan x="480.0" fill="#16181D">   locked: it cannot be skipped</tspan></text>
 <text x="43.2" y="385" fill="#5C6370" font-style="italic">two orders were merged and neither follows from the other: no list is drawn</text>
 <text y="407" xml:space="preserve"><tspan x="34.8" fill="#16181D" font-weight="700">Plan</tspan><tspan x="85.2" fill="#5C6370">change</tspan><tspan x="925.2" fill="#CA2036">✗ no order</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="34.8" fill="#CA2036">✗</tspan><tspan x="43.2" fill="#16181D"> The plan was put in two different orders, and no single one follows from the records.</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="34.8" fill="#5C6370">Nothing is drawn, because each order would be a guess.</tspan><tspan x="513.6" fill="#946400">next:</tspan><tspan x="555.6" fill="#16181D"> writfold kb plan status</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="34.8" fill="#5C6370">Nothing is drawn, because each order would be a guess.</tspan><tspan x="513.6" fill="#865A00">next:</tspan><tspan x="555.6" fill="#16181D"> writfold kb plan status</tspan></text>
 </g>
 </svg>

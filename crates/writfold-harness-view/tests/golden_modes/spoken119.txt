@@ -3,7 +3,7 @@
 
   confirm   asks before every change
   auto      asks beyond the work tree
-❯ flow      asks to leave the sandbox                                                                           ● now
+▸ flow      asks to leave the sandbox                                                                           ● now
   open      sandboxed                                                                                      /mode open
 
   In flow        now                                                         set by
@@ -31,4 +31,4 @@
 
 
 
-  esc back       ↑↓ move   enter use it                                                   mode · flow
+  ESC back       ↑↓ move   ENTER use it                                                   mode · flow

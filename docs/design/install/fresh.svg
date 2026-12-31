@@ -12,6 +12,6 @@
 <text y="121" xml:space="preserve"><tspan x="43.2" fill="#858B98"> not touched: shell startup files, Claude Code, any other path · --dry-run lists every path</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold</tspan><tspan x="102.0" fill="#E5E7EC">         11.3 MiB  </tspan><tspan x="261.6" fill="#858B98">the command you type; `writfold kb` is the project memory</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold-agent</tspan><tspan x="152.4" fill="#E5E7EC">   16.3 MiB  </tspan><tspan x="261.6" fill="#858B98">the coding agent that `writfold` starts</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold</tspan><tspan x="177.6" fill="#D4A366">▰</tspan><tspan x="186.0" fill="#505562">▱▱▱▱▱▱▱</tspan><tspan x="253.2" fill="#858B98">0.9 of 11.3 MiB</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold</tspan><tspan x="177.6" fill="#D4A366">▪</tspan><tspan x="186.0" fill="#505562">▫▫▫▫▫▫▫</tspan><tspan x="253.2" fill="#858B98">0.9 of 11.3 MiB</tspan></text>
 </g>
 </svg>

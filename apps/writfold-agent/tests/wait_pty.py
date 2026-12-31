@@ -142,7 +142,7 @@ def given(count):
     fail(f'request {count} never came')
 
 
-wait_for('esc esc rewind')
+wait_for('ESC×2 rewind')
 tmux('send-keys', '-l', 'see the job through')
 tmux('send-keys', 'Enter')
 wait_for('Run(until')

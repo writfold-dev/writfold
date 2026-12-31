@@ -17,8 +17,8 @@
 <text y="187" xml:space="preserve"><tspan x="43.2" fill="#4EC07A"> complete · runs/run-demo/gates/unit-0001.json · ledger:kb:gate:run:unit</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> unit is satisfied on this change.</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">❯</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="824.4" fill="#505562">demo</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">scripted mock model</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» done</tspan><tspan x="93.6" fill="#858B98"> · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="824.4" fill="#858B98">demo</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">scripted mock model</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#858B98">done</tspan><tspan x="68.4" fill="#858B98">   ctrl+o output   ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>

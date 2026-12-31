@@ -6,7 +6,7 @@
 //!
 //! ```text
 //!   commands · enter runs · esc closes
-//! ❯ /help     the commands and the keys
+//! ▸ /help     the commands and the keys
 //!   /status   how this session is signed in
 //!   … 8 more · type to filter
 //! ```
@@ -247,9 +247,16 @@ impl Columns {
         };
         let off = row.off.is_some();
         let tone = |on: Tone| if off { Tone::Dim } else { on };
-        let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
-        if off || row.marks.is_empty() {
-            line.push(tone(Tone::Accent), &row.label);
+        let mut line = Line::new(Tone::Accent, if focused { "▸ " } else { "  " });
+        if off {
+            line.push(Tone::Dim, &row.label);
+        } else if row.marks.is_empty() {
+            let label_tone = if row.label.starts_with('/') {
+                Tone::Accent
+            } else {
+                Tone::Plain
+            };
+            line.push(label_tone, &row.label);
         } else {
             marked(&mut line, &row.label, &row.marks);
         }
@@ -264,7 +271,7 @@ impl Columns {
         let middle = &path_end(middle, room_left, room);
         if !middle.is_empty() || (self.right && !right.is_empty()) {
             line.push(Tone::Plain, &pad(&row.label, self.label));
-            line.push(tone(Tone::Plain), middle);
+            line.push(tone(Tone::Dim), middle);
         }
         if self.right && !right.is_empty() {
             line.push(Tone::Plain, &pad(middle, self.middle));
@@ -284,6 +291,10 @@ impl Columns {
 /// char boundaries; out-of-bounds or misaligned ranges are skipped safely.
 fn marked(line: &mut Line, label: &str, marks: &[(usize, usize)]) {
     let mut done = 0;
+    if label.starts_with('/') && marks.first().is_none_or(|&(from, _)| from >= 1) {
+        line.push(Tone::Accent, "/");
+        done = 1;
+    }
     for &(from, to) in marks {
         if from < done
             || from > to

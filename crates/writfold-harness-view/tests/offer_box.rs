@@ -128,7 +128,7 @@ fn a_node_with_its_libraries_names_each_folder_once() -> Result<(), std::io::Err
 fn it_starts_on_no_and_yes_waits_for_the_last_folder() {
     let mut offer = offer();
     let shown = text(&mut offer, 80, 18);
-    assert!(shown.contains("▸ 2. No, show nothing"), "{shown}");
+    assert!(shown.contains("▸ [2] No, show nothing"), "{shown}");
     assert!(shown.contains("before you can say yes"), "{shown}");
     assert_eq!(offer.key(&Key::Enter), Some(Choice::No));
     assert_eq!(offer.key(&Key::Esc), Some(Choice::Later));

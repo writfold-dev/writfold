@@ -27,9 +27,9 @@ B|❯ push it
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ▸ 4  [x] This command  starts with `git push origin`, with the same reach
- :fffaadddaaaaSSSSSSSSSSSSSS
- |└─ esc no         enter unticks   ↑↓ move   space untick   [ ] change the words   y yes   n no
+F|│  ▸ [4] [x] This command  starts with `git push origin`, with the same reach
+ :fffaaddddaaaaSSSSSSSSSSSSSS
+ |└─ ESC no         ENTER unticks   ↑↓ move   SPACE untick   [ ] change the words   y yes   n no
  :fff   ddd              dddddddd     ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
 == replies (1 rows)
  |request 1: Session, 3 words, said None, chose None
@@ -71,11 +71,11 @@ B|❯ push it
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
-F|│  ▸ 4  [x] This command  starts with `git push origin`,
- :fffaadddaaaaSSSSSSSSSSSSSS
- |│                         with the same reach
+F|│  ▸ [4] [x] This command  starts with `git push origin`,
+ :fffaaddddaaaaSSSSSSSSSSSSSS
+ |│                          with the same reach
  :fff
- |└─ esc no         enter unticks   ↑↓ move   space untick
+ |└─ ESC no         ENTER unticks   ↑↓ move   SPACE untick
  :fff   ddd              dddddddd     ddddd        ddddddd
 == replies (1 rows)
  |request 1: Session, 3 words, said None, chose None
@@ -113,9 +113,9 @@ B|> push it
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F||  > 4  [x] This command  starts with `git push origin`, with the same reach
- :fffaadddaaaaSSSSSSSSSSSSSS
- |+- esc no         enter unticks   up/down move   space untick   [ ] change the words   y yes   n no
+F||  > [4] [x] This command  starts with `git push origin`, with the same reach
+ :fffaaddddaaaaSSSSSSSSSSSSSS
+ |+- ESC no         ENTER unticks   up/down move   SPACE untick   [ ] change the words   y yes   n no
  :fff   ddd              dddddddd          ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
 == replies (1 rows)
  |request 1: Session, 3 words, said None, chose None

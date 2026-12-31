@@ -1,81 +1,81 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd  w www  wfffffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                               WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                               dd  w www  wfffffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                                                                     dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd  w www  wfffffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                       WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                       dd  w www  wfffffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                             dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd  w www  wfffffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd  w www  wfffffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
- :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd  w www  wfffffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree               WK  ! 12%  ▪▫▫▫▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd  w www  wfffffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                  Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                  dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK  ! 12%
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd  w www
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree                  WK  ! 12%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd                  dd  w www
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                         Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                         dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     AUTO     asks beyond the work tree      WK  ! 12%
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd  w www
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree                  WK  ! 12%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd                  dd  w www
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                     dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    AUTO                    WK  ! 12%
- :  ddddddSSSSSS                                    gggg                    dd  w www
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                                    AUTO                                WK  ! 12%
+ :  ddddddSSSSSS                                    gggg                                dd  w www
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                    dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK  ! 12%
- :  ddddddSSSSSS                     gggg                    dd  w www
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                     AUTO                                WK  ! 12%
+ :  ddddddSSSSSS                     gggg                                dd  w www
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK  ! 12%
- :  ddddddSSSSSS                       dd                      dd  w www
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK  ! 12%
+ :  ddddddSSSSSS                       dd                               dd  w www
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                       Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                       dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK  ! 12%
- :  SSSSSS                       dd         dd  w www
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2Δ                  WK  ! 12%
+ :  SSSSSS                       dd                  dd  w www
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 59
@@ -96,26 +96,26 @@
  :       ddddddd        wwwwwwww
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK  ! 12%  #.........
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd  w www  wfffffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK  ! 12%  #.........
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd  w www  wfffffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK  ! 12%
- :  ddddddSSSSSS                     gggg                    dd  w www
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  ~/src/harbor                     AUTO                                WK  ! 12%
+ :  ddddddSSSSSS                     gggg                                dd  w www
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK  ! 12%
- :  SSSSSS                       dd         dd  w www
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  harbor  fix/timeout-default  2d                  WK  ! 12%
+ :  SSSSSS                       dd                  dd  w www
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 119x12

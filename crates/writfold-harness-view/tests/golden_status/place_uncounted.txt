@@ -1,81 +1,81 @@
 ######## 200
 == status (3 rows)
- |  ~/src/monolith                                                  AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSSSS                                                  gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  main  changes not counted                                       gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :        ddddddddddddddddddd                                       SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ~/src/monolith                                                  AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSSSS                                                  gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  main  changes not counted                                       gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        ddddddddddddddddddd                                       SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                                                                     dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/monolith                                                  AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSSSS                                                  gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  main  changes not counted                                       gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :        ddddddddddddddddddd                                       SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ~/src/monolith                                                  AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSSSS                                                  gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  main  changes not counted                                       gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        ddddddddddddddddddd                                       SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                                                             dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/monolith                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  main  changes not counted                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :        ddddddddddddddddddd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/monolith                                 AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  main  changes not counted                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        ddddddddddddddddddd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/monolith                               AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSSSS                               gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  main  changes not counted                    gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :        ddddddddddddddddddd                    SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/monolith                               AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSSSS                               gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  main  changes not counted                    gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        ddddddddddddddddddd                    SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                  Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                  dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/monolith                                       AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSSSS                                       gggg     ddddddddddddddddddddddddd      dd
- |  main  changes not counted                            gpt-6.3-astra  medium                   CTX   74%
- :        ddddddddddddddddddd                            SSSSSSSSSSSSS                           ddd
+ |  ~/src/monolith                                       AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSSSS                                       gggg     ddddddddddddddddddddddddd                  dd
+ |  main  changes not counted                            gpt-6.3-astra  medium                               CTX   74%
+ :        ddddddddddddddddddd                            SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                         Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                         dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/monolith                   AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSSSS                   gggg     ddddddddddddddddddddddddd      dd
- |  main  changes not counted        gpt-6.3-astra  medium                   CTX   74%
- :        ddddddddddddddddddd        SSSSSSSSSSSSS                           ddd
+ |  ~/src/monolith                   AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSSSS                   gggg     ddddddddddddddddddddddddd                  dd
+ |  main  changes not counted        gpt-6.3-astra  medium                               CTX   74%
+ :        ddddddddddddddddddd        SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                     dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/monolith                                  AUTO                    WK    38%
- :  ddddddSSSSSSSS                                  gggg                    dd
- |  main  changes not counted                       gpt-6.3-astra  medium   CTX   74%
- :        ddddddddddddddddddd                       SSSSSSSSSSSSS           ddd
+ |  ~/src/monolith                                  AUTO                                WK    38%
+ :  ddddddSSSSSSSS                                  gggg                                dd
+ |  main  changes not counted                       gpt-6.3-astra  medium               CTX   74%
+ :        ddddddddddddddddddd                       SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                    dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/monolith                   AUTO                    WK    38%
- :  ddddddSSSSSSSS                   gggg                    dd
- |  main  changes not counted        gpt-6.3-astra  medium   CTX   74%
- :        ddddddddddddddddddd        SSSSSSSSSSSSS           ddd
+ |  ~/src/monolith                   AUTO                                WK    38%
+ :  ddddddSSSSSSSS                   gggg                                dd
+ |  main  changes not counted        gpt-6.3-astra  medium               CTX   74%
+ :        ddddddddddddddddddd        SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/monolith  main  changes not counted                  WK    38%
- :  ddddddSSSSSSSS        ddddddddddddddddddd                  dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ~/src/monolith  main  changes not counted                           WK    38%
+ :  ddddddSSSSSSSS        ddddddddddddddddddd                           dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                       Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                       dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |  monolith  main  changes not counted     WK    38%
- :  SSSSSSSS        ddddddddddddddddddd     dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  monolith  main  changes not counted              WK    38%
+ :  SSSSSSSS        ddddddddddddddddddd              dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 59
@@ -96,26 +96,26 @@
  :       ddddddd        dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/monolith                                 AUTO     asks beyond the work tree       WK    38%  ####......
- :  ddddddSSSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  main  changes not counted                      gpt-6.3-astra  medium                    CTX   74%  #######...
- :        ddddddddddddddddddd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/monolith                                 AUTO     asks beyond the work tree               WK    38%  ####......
+ :  ddddddSSSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  main  changes not counted                      gpt-6.3-astra  medium                            CTX   74%  #######...
+ :        ddddddddddddddddddd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/monolith                   AUTO                    WK    38%
- :  ddddddSSSSSSSS                   gggg                    dd
- |  main  changes not counted        gpt-6.3-astra  medium   CTX   74%
- :        ddddddddddddddddddd        SSSSSSSSSSSSS           ddd
+ |  ~/src/monolith                   AUTO                                WK    38%
+ :  ddddddSSSSSSSS                   gggg                                dd
+ |  main  changes not counted        gpt-6.3-astra  medium               CTX   74%
+ :        ddddddddddddddddddd        SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  monolith  main  changes not counted     WK    38%
- :  SSSSSSSS        ddddddddddddddddddd     dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  monolith  main  changes not counted              WK    38%
+ :  SSSSSSSS        ddddddddddddddddddd              dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 119x12

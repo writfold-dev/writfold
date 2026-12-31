@@ -6,20 +6,20 @@
 <path d="M18 183.0h17M60 183.0H1001" stroke="#D8DCE3"/>
 <path d="M18 293.0h17M68 293.0H1001" stroke="#D8DCE3"/>
 <text x="43.2" y="33" fill="#5C6370" font-style="italic">no, with a line</text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#1E7A45">●</tspan><tspan x="34.8" fill="#16181D" font-weight="700">Ask</tspan><tspan x="60.0" fill="#16181D">(is the goal reached?)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#18713E">●</tspan><tspan x="34.8" fill="#16181D" font-weight="700">Ask</tspan><tspan x="60.0" fill="#16181D">(is the goal reached?)</tspan></text>
 <path d="M38.2 64v11h5.0" fill="none" stroke="#979EAB" stroke-width="1.3"/>
 <text y="77" xml:space="preserve"><tspan x="43.2" fill="#16181D"> the operator wrote: no, 44 went into the release branch and not into main</tspan></text>
 <path d="M38.2 86v11h5.0" fill="none" stroke="#979EAB" stroke-width="1.3"/>
 <text y="99" xml:space="preserve"><tspan x="51.6" fill="#5C6370">answered by you, typed · #61</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#C83918">●</tspan><tspan x="26.4" fill="#16181D"> Right: 44 has to go to main as well. I open a pull request for it.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#BD3212">●</tspan><tspan x="26.4" fill="#16181D"> Right: 44 has to go to main as well. I open a pull request for it.</tspan></text>
 <text x="43.2" y="187" fill="#5C6370" font-style="italic">no</text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#1E7A45">●</tspan><tspan x="34.8" fill="#16181D" font-weight="700">Ask</tspan><tspan x="60.0" fill="#16181D">(is the goal reached?)</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#18713E">●</tspan><tspan x="34.8" fill="#16181D" font-weight="700">Ask</tspan><tspan x="60.0" fill="#16181D">(is the goal reached?)</tspan></text>
 <path d="M38.2 218v11h5.0" fill="none" stroke="#979EAB" stroke-width="1.3"/>
 <text y="231" xml:space="preserve"><tspan x="43.2" fill="#16181D"> no, go on</tspan></text>
 <path d="M38.2 240v11h5.0" fill="none" stroke="#979EAB" stroke-width="1.3"/>
 <text y="253" xml:space="preserve"><tspan x="51.6" fill="#5C6370">answered by you · #61</tspan></text>
 <text x="43.2" y="297" fill="#5C6370" font-style="italic">yes</text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#1E7A45">●</tspan><tspan x="34.8" fill="#16181D" font-weight="700">Ask</tspan><tspan x="60.0" fill="#16181D">(is the goal reached?)</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#18713E">●</tspan><tspan x="34.8" fill="#16181D" font-weight="700">Ask</tspan><tspan x="60.0" fill="#16181D">(is the goal reached?)</tspan></text>
 <path d="M38.2 328v11h5.0" fill="none" stroke="#979EAB" stroke-width="1.3"/>
 <text y="341" xml:space="preserve"><tspan x="43.2" fill="#16181D"> yes, it is reached</tspan></text>
 <path d="M38.2 350v11h5.0" fill="none" stroke="#979EAB" stroke-width="1.3"/>

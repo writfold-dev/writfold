@@ -19,6 +19,6 @@
 <text y="297" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold-agent</tspan><tspan x="152.4" fill="#E5E7EC">   16.3 MiB</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#858B98">    the coding agent that `writfold` starts</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#4EC07A">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold</tspan><tspan x="177.6" fill="#858B98">verified · sha256 3cfe…a89c</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#D4A366">▰▰▰▰▰</tspan><tspan x="219.6" fill="#505562">▱▱▱</tspan><tspan x="253.2" fill="#858B98">10.6 of 16.3 MiB</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#D4A366">▪▪▪▪▪</tspan><tspan x="219.6" fill="#505562">▫▫▫</tspan><tspan x="253.2" fill="#858B98">10.6 of 16.3 MiB</tspan></text>
 </g>
 </svg>

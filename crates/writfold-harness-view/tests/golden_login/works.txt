@@ -8,7 +8,7 @@
   month     91% left   ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫  resets Fri 8 Jan 06:00
   5 hours   100% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪
 
-  ❯ 1  Back to the providers   the session stays on alpha/model-1
+  ▸ 1  Back to the providers   the session stays on alpha/model-1
     2  Choose a model          opens /model at Beta Code
 
 
@@ -22,7 +22,7 @@
 
 
 
-login · Beta Code · ↑↓ move · enter choose · esc back
+  ESC back   ↑↓ move   ENTER choose                                                login · Beta Code
 ######## 80
   Login › Beta Code
 ────────────────────────────────────────────────────────────────────────────────
@@ -33,7 +33,7 @@ login · Beta Code · ↑↓ move · enter choose · esc back
   month     91% left   ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫  resets Fri 8 Jan 06:00
   5 hours   100% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪
 
-  ❯ 1  Back to the providers   the session stays on alpha/model-1
+  ▸ 1  Back to the providers   the session stays on alpha/model-1
     2  Choose a model          opens /model at Beta Code
 
 
@@ -47,7 +47,7 @@ login · Beta Code · ↑↓ move · enter choose · esc back
 
 
 
-login · Beta Code · ↑↓ move · enter choose · esc back
+  ESC back   ↑↓ move   ENTER choose                            login · Beta Code
 ######## 60
   Login › Beta Code
 ────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ login · Beta Code · ↑↓ move · enter choose · esc back
   month     91% left   ▪▪▪▪▪▪▪▪▪▪▪▪▫▫
   5 hours   100% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪
 
-  ❯ 1  Back to the providers
+  ▸ 1  Back to the providers
     2  Choose a model          opens /model at Beta Code
 
 
@@ -72,4 +72,4 @@ login · Beta Code · ↑↓ move · enter choose · esc back
 
 
 
-login · Beta Code · ↑↓ move · enter choose · esc back
+  ESC back   ↑↓ move   ENTER choose        login · Beta Code

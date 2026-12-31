@@ -1,9 +1,16 @@
 //! One checker of finished frames over every screen, width (20..=200),
-//! plain/ASCII/wide measure, and state (#1399, cells step C2).
+//! plain/ASCII/wide measure, and state (#1399, cells step C2), plus the
+//! multi-palette `FrameAuditor` and semantic `.plate` goldens (#1923).
 mod tapes;
 
+#[path = "frame_check/auditor.rs"]
+mod auditor;
+#[path = "frame_check/plate.rs"]
+mod plate;
 #[path = "frame_check/screens.rs"]
 mod screens;
+#[path = "frame_check/suite.rs"]
+mod suite;
 
 use std::time::Instant;
 use writfold_harness_view::cells::{Declared, Draw, Finding, Measure, Room, check};

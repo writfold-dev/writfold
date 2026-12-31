@@ -2,23 +2,23 @@
 <title>The box waits: You were typing as the request came. The prompt and its lists stay under the box and your keys go there, whatever they are and however long you pause. The box&#x27;s last row says how to answer: `ctrl+g` gives the box the prompt&#x27;s place, and again gives it back with the draft as it was.</title>
 <rect width="876" height="388" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
-<rect x="43.2" y="18" width="159.6" height="22" fill="#F05D3B"/>
+<rect x="43.2" y="18" width="100.8" height="22" fill="#F05D3B"/>
 <rect x="12.0" y="216" width="852.0" height="22" rx="4" fill="#23262E"/>
 <path d="M18 315.0h840" stroke="#2A2D36"/>
 <path d="M18 359.0h840" stroke="#2A2D36"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! main · change  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! CHANGE  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F5F6F9" font-weight="700">main wants to change the work tree</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">$</tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">cargo fmt</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">because  changing the work tree: confirm mode is on</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#4EC07A">Yes     </tspan><tspan x="152.4" fill="#858B98">run this call, once</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">2</tspan><tspan x="85.2" fill="#F4586A">No      </tspan><tspan x="152.4" fill="#F5F6F9">do not run it</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">3</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Other   </tspan><tspan x="152.4" fill="#858B98">do not run it, and say what to do instead</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">├───────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[1]</tspan><tspan x="93.6" fill="#4EC07A">YES     </tspan><tspan x="160.8" fill="#858B98">run this call, once</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">[2]</tspan><tspan x="93.6" fill="#F4586A">NO      </tspan><tspan x="160.8" fill="#F5F6F9">do not run it</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[3]</tspan><tspan x="93.6" fill="#F5F6F9" font-weight="700">OTHER   </tspan><tspan x="160.8" fill="#858B98">do not run it, and say what to do instead</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#EAB642">ctrl+g to answer</tspan><tspan x="177.6" fill="#858B98"> · keys go to the prompt</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#EAB642">^G to answer</tspan><tspan x="144.0" fill="#858B98"> · keys go to the prompt</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#E5E7EC">I would say yes, but first look at the tests</tspan></text>
 </g>
 </svg>

@@ -36,7 +36,7 @@ fn no_size_wraps_or_loses_a_row_of_the_table() {
                     end.body.len()
                 );
                 let last = end.rows.last().map(|line| line.text.clone());
-                assert!(last.is_some_and(|text| text.contains("esc")));
+                assert!(last.is_some_and(|text| text.contains("ESC")));
             }
         }
     }

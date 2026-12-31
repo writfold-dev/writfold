@@ -4,7 +4,7 @@
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <rect x="12.0" y="194" width="852.0" height="22" rx="4" fill="#23262E"/>
 <path d="M18 293.0h17M379 293.0H858" stroke="#2A2D36"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#EAB642">! main asks for the network and a folder</tspan><tspan x="807.6" fill="#858B98">1 of 1</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#EAB642">! main asks for the network and a folder</tspan><tspan x="807.6" fill="#858B98">1 of 1</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#858B98">$</tspan><tspan x="60.0" fill="#F5F6F9" font-weight="700">cargo fetch --locked</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">in    ~/src/harbor · fix/timeout-default</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">why   &quot;Cargo.lock names toml 0.9.8, which is not in the registry cache&quot; · the agent&#x27;s words</tspan></text>
@@ -12,10 +12,10 @@
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">else  it would run with the work tree and the read-only tool roots: no network</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#E5E7EC"> Yes, this call, once</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">2.</tspan><tspan x="76.8" fill="#F5F6F9"> Yes, for this session: commands that start with `cargo fetch`, with the same reach</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">2.</tspan><tspan x="76.8" fill="#F5F6F9"> Yes, for this session: commands that start with `cargo fetch`, with the same reach</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">3.</tspan><tspan x="76.8" fill="#E5E7EC"> No</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">4.</tspan><tspan x="76.8" fill="#E5E7EC"> No, and say what to do instead: type it</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · 1–4 pick · y once · n no · [ ] prefix · enter confirm · esc no</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · 1–4 pick · y once · n no · [ ] prefix · enter confirm · esc no</tspan></text>
 <text x="43.2" y="297" fill="#858B98" font-style="italic">later in the session: covered, so no box</text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#4EC07A">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Run</tspan><tspan x="60.0" fill="#E5E7EC">(cargo fetch --locked)</tspan><tspan x="244.8" fill="#858B98"> · network</tspan></text>
 <path d="M38.2 328v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>

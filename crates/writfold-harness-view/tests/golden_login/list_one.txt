@@ -2,7 +2,7 @@
   Login
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ● signed in       API key       …0x9f
+  ▸ Alpha        ● signed in       API key       …0x9f
     checked 23 Dec 14:02
 
   A key in the environment wins over a stored sign-in.
@@ -22,12 +22,12 @@
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                                    login
 ######## 80
   Login
 ────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ● signed in       API key
+  ▸ Alpha        ● signed in       API key
     …0x9f · checked 23 Dec 14:02
 
   A key in the environment wins over a stored sign-in.
@@ -47,12 +47,12 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                login
 ######## 60
   Login
 ────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ● signed in
+  ▸ Alpha        ● signed in
     API key · …0x9f · checked 23 Dec 14:02
 
   A key in the environment wins over a stored sign-in.
@@ -72,4 +72,4 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · esc back
+  ESC back   ↑↓ move   ENTER or a click opens          login

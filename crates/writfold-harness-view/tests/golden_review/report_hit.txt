@@ -1,11 +1,11 @@
-== 100 (34 rows)
+== 100 (35 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |┌─ you asked
- :ffffffffffff
+ |┌─  REPORT 
+ :fffOOOOOOOO
  |│  report: post this as a public issue on writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│  title       search: a second call returns fewer rows than its receipt says
+ |│  TITLE       search: a second call returns fewer rows than its receipt says
  :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
  :f
@@ -55,28 +55,30 @@
  :fffff
  |│
  :f
- |│  deny list   line 3: rule codename
+ |│  DENY LIST   line 3: rule codename
  :fffdddddddddddd
- |│  without it  the draft stays on this machine
+ |│  WITHOUT IT  the draft stays on this machine
  :fffdddddddddddd
-F|│  ▸ 1. No, keep the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSS
- |│    2. No, and drop the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    3. No, and edit it first
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |└─
- :ff
-== 59 (37 rows)
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ [1] No, keep the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSS
+ |│    [2] No, and drop the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSS
+ |│    [3] No, and edit it first
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+ |└─ ESC keeps the draft   ENTER answers   ↑↓ move
+ :fff   ddddddddddddddddddd     ddddddddddd  ddddd
+== 59 (38 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |┌─ you asked
- :ffffffffffff
+ |┌─  REPORT 
+ :fffOOOOOOOO
  |│  report: post this as a public issue on
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSS
- |│  title       search: a second call returns fewer rows tha
+ |│  TITLE       search: a second call returns fewer rows tha
  :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│              n its receipt says
  :fffddddddddddddSSSSSSSSSSSSSSSSSS
@@ -130,26 +132,28 @@ F|│  ▸ 1. No, keep the draft
  :fffff
  |│
  :f
- |│  deny list   line 3: rule codename
+ |│  DENY LIST   line 3: rule codename
  :fffdddddddddddd
- |│  without it  the draft stays on this machine
+ |│  WITHOUT IT  the draft stays on this machine
  :fffdddddddddddd
-F|│  ▸ 1. No, keep the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSS
- |│    2. No, and drop the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    3. No, and edit it first
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |└─
- :ff
-== 100 ascii (34 rows)
+ |├──────────────────────────────────────────────────────────
+ :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ [1] No, keep the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSS
+ |│    [2] No, and drop the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSS
+ |│    [3] No, and edit it first
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+ |└─ ESC keeps the draft   ENTER answers   ↑↓ move
+ :fff   ddddddddddddddddddd     ddddddddddd  ddddd
+== 100 ascii (35 rows)
  |* Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |+- you asked
- :ffffffffffff
+ |+-  REPORT 
+ :fffOOOOOOOO
  ||  report: post this as a public issue on writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||  title       search: a second call returns fewer rows than its receipt says
+ ||  TITLE       search: a second call returns fewer rows than its receipt says
  :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||
  :f
@@ -199,15 +203,17 @@ F|│  ▸ 1. No, keep the draft
  :fffff
  ||
  :f
- ||  deny list   line 3: rule codename
+ ||  DENY LIST   line 3: rule codename
  :fffdddddddddddd
- ||  without it  the draft stays on this machine
+ ||  WITHOUT IT  the draft stays on this machine
  :fffdddddddddddd
-F||  > 1. No, keep the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSS
- ||    2. No, and drop the draft
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
- ||    3. No, and edit it first
- :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |+-
- :ff
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F||  > [1] No, keep the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSS
+ ||    [2] No, and drop the draft
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSS
+ ||    [3] No, and edit it first
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSS
+ |+- ESC keeps the draft   ENTER answers   up/down move
+ :fff   ddddddddddddddddddd     ddddddddddd       ddddd

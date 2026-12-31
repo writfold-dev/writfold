@@ -196,7 +196,7 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
             many => format!("{many} letters dropped"),
         };
         let mut line = Line::new(Tone::Faint, "└─ ");
-        line.push(Tone::Warn, "ctrl+g to the prompt");
+        line.push(Tone::Warn, "^G to the prompt");
         line.push(Tone::Dim, &format!(" · the box has the keys · {letters}"));
         return crate::cells::fit_line(line, room);
     }

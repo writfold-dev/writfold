@@ -359,7 +359,7 @@ pub fn render(anchor: &Anchor, scrolled_past: usize, pre_cut: bool, room: Room) 
         row0.push(text_tone, shown);
         if !anchor.rewound && (!anchor.places.is_empty() || !anchor.named.is_empty()) {
             let mut slice = [row0];
-            places::tone(&mut slice, &anchor.first_line, &anchor.places, Tone::Host);
+            places::tone_tokens(&mut slice, &anchor.first_line, &anchor.places);
             places::tone(&mut slice, &anchor.first_line, &anchor.named, Tone::Warn);
             let [toned] = slice;
             row0 = toned;

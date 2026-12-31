@@ -110,7 +110,7 @@ def start(session):
          f'HOME={HOME} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
          f'"{AGENT}" --kb "{KB}" --run {RUN} --session {session} --model openai; '
          'echo "exit=$?"; sleep 120')
-    wait_for('esc esc rewind')
+    wait_for('ESC×2 rewind')
 
 
 def marked(text):

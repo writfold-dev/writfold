@@ -1,82 +1,82 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
- |  esc cancel     enter send   alt+enter a new line                                                                                                                         Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                                                                                                                         dddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
+ |  ESC cancel     ENTER send   A-ENTER a new line                                                                                                                           Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                                                                                                                           dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
- |  esc cancel     enter send   alt+enter a new line                                                                                 Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                                                                                 dddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
+ |  ESC cancel     ENTER send   A-ENTER a new line                                                                                   Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                                                                                   dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc cancel     enter send   alt+enter a new line                                        Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                                        dddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC cancel     ENTER send   A-ENTER a new line                                          Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                                          dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc cancel     enter send   alt+enter a new line                                      Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                                      dddddddddddddddddd
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC cancel     ENTER send   A-ENTER a new line                                        Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                                        dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
- |  esc cancel     enter send   alt+enter a new line                                             Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                                             dddddddddddddddddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
+ |  ESC cancel     ENTER send   A-ENTER a new line                                               Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                                               dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
- |  esc cancel     enter send   alt+enter a new line                         Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                         dddddddddddddddddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
+ |  ESC cancel     ENTER send   A-ENTER a new line                           Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                           dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    AUTO                    WK    38%
- :  ddddddSSSSSS                                    gggg                    dd
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
- |  esc cancel     enter send   alt+enter a new line                        Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                        dddddddddddddddddd
+ |  ~/src/harbor                                    AUTO                                WK    38%
+ :  ddddddSSSSSS                                    gggg                                dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
+ |  ESC cancel     ENTER send   A-ENTER a new line                          Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                          dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc cancel     enter send   alt+enter a new line         Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd         dddddddddddddddddd
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC cancel     ENTER send   A-ENTER a new line           Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd           dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
- :  ddddddSSSSSS                       dd                      dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
- |  esc cancel     enter send   alt+enter a new line           Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd           dddddddddddddddddd
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK    38%
+ :  ddddddSSSSSS                       dd                               dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
+ |  ESC cancel     ENTER send   A-ENTER a new line             Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd             dddddddddddddddddd
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc cancel     enter send               Using ChatGPT plan
+ |  harbor  fix/timeout-default  2Δ                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC cancel     ENTER send               Using ChatGPT plan
  :     ddddddd          ddddd               dddddddddddddddddd
 ######## 59
 == status (3 rows)
@@ -84,7 +84,7 @@
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc cancel     enter send              Using ChatGPT plan
+ |  ESC cancel     ENTER send              Using ChatGPT plan
  :     ddddddd          ddddd              dddddddddddddddddd
 ######## 40
 == status (3 rows)
@@ -92,45 +92,45 @@
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc cancel          Using ChatGPT plan
+ |  ESC cancel          Using ChatGPT plan
  :     ddddddd          dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc cancel     enter send   alt+enter a new line                                        Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd                                        dddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC cancel     ENTER send   A-ENTER a new line                                          Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd                                          dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc cancel     enter send   alt+enter a new line         Using ChatGPT plan
- :     ddddddd          ddddd            ddddddddddd         dddddddddddddddddd
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC cancel     ENTER send   A-ENTER a new line           Using ChatGPT plan
+ :     ddddddd          ddddd          ddddddddddd           dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc cancel     enter send               Using ChatGPT plan
+ |  harbor  fix/timeout-default  2d                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC cancel     ENTER send               Using ChatGPT plan
  :     ddddddd          ddddd               dddddddddddddddddd
 ######## 119x12
 == status (1 rows)
- |  AUTO     esc cancel     enter send   alt+enter a new line                               Using ChatGPT plan
- :  gggg        ddddddd          ddddd            ddddddddddd                               dddddddddddddddddd
+ |  AUTO     ESC cancel     ENTER send   A-ENTER a new line                                 Using ChatGPT plan
+ :  gggg        ddddddd          ddddd          ddddddddddd                                 dddddddddddddddddd
 ######## 80x12
 == status (1 rows)
- |  AUTO     esc cancel     enter send                       Using ChatGPT plan
+ |  AUTO     ESC cancel     ENTER send                       Using ChatGPT plan
  :  gggg        ddddddd          ddddd                       dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  AUTO     esc cancel         Using ChatGPT plan
+ |  AUTO     ESC cancel         Using ChatGPT plan
  :  gggg        ddddddd         dddddddddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
- |  AUTO     esc cancel     enter send                       Using ChatGPT plan
+ |  AUTO     ESC cancel     ENTER send                       Using ChatGPT plan
  :  gggg        ddddddd          ddddd                       dddddddddddddddddd

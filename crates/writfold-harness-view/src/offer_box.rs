@@ -205,28 +205,28 @@ impl Offer {
             all: Vec::new(),
         };
         for (at, (names, folder)) in self.programs.iter().enumerate() {
-            let head = if at == 0 { "programs" } else { "" };
+            let head = if at == 0 { "PROGRAMS" } else { "" };
             rows.put(head, &format!("{names}   {folder}"), true);
         }
         for (at, group) in self.folders.iter().enumerate() {
-            rows.put(if at == 0 { "folders" } else { "" }, &group.folder, true);
+            rows.put(if at == 0 { "FOLDERS" } else { "" }, &group.folder, true);
             for part in &group.parts {
                 rows.part(part);
             }
         }
         match self.already {
             0 => {}
-            1 => rows.put("already", "1 folder is shown already", false),
-            n => rows.put("already", &format!("{n} folders are shown already"), false),
+            1 => rows.put("ALREADY", "1 folder is shown already", false),
+            n => rows.put("ALREADY", &format!("{n} folders are shown already"), false),
         }
         if let Some(also) = &self.also {
-            rows.put("also", also, false);
+            rows.put("ALSO", also, false);
         }
         for (at, says) in self.left_out.iter().enumerate() {
-            rows.put(if at == 0 { "left out" } else { "" }, says, false);
+            rows.put(if at == 0 { "LEFT OUT" } else { "" }, says, false);
         }
         rows.put(
-            "to undo",
+            "TO UNDO",
             "delete the path's line in ~/.config/writfold/added-tool-roots",
             false,
         );
@@ -238,9 +238,15 @@ impl Offer {
     pub fn paint(&mut self, room: Room, height: usize, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
-        let mut head = Line::new(Tone::Accent, "● ");
-        head.push(Tone::Strong, "First start in this project");
-        push(&mut out, room, head);
+        push(
+            &mut out,
+            room,
+            Line::parts(&[
+                (Tone::Faint, "┌─ "),
+                (Tone::TabOpen, " FIRST START "),
+                (Tone::Dim, "  in this project"),
+            ]),
+        );
         let asked = [
             (
                 Tone::Strong,
@@ -281,35 +287,63 @@ impl Offer {
                 push(&mut out, room, gutter(&[(Tone::Dim, &row)]));
             }
         }
-        push(&mut out, room, Line::new(Tone::Faint, "│"));
+        self.paint_choices_and_footer(&mut out, room, holds);
+        out
+    }
+
+    fn paint_choices_and_footer(&self, out: &mut Painted, room: Room, holds: bool) {
+        push(
+            out,
+            room,
+            Line::new(
+                Tone::Faint,
+                format!("├{}", "─".repeat(room.width.saturating_sub(1))),
+            ),
+        );
         for (at, label) in [self.yes.as_str(), "No, show nothing"]
             .into_iter()
             .enumerate()
         {
             let focused = at == self.at();
             let mark = if focused { "▸ " } else { "  " };
-            let text = format!("{}. {label}", at.saturating_add(1));
-            let line = gutter(&[(Tone::Accent, mark), (Tone::Strong, &text)]);
-            let line = match focused {
-                true => line.filled(Fill::Focus),
-                false => line,
+            let number = format!("[{}] ", at.saturating_add(1));
+            let line = gutter(&[
+                (Tone::Accent, mark),
+                (Tone::Dim, &number),
+                (Tone::Strong, label),
+            ]);
+            let line = if focused {
+                line.filled(Fill::Focus)
+            } else {
+                line
             };
             out.hits.push((out.lines.len(), at));
-            push(&mut out, room, line);
+            push(out, room, line);
         }
         if !holds {
-            push(&mut out, room, keyboard::row(room));
-            return out;
+            push(out, room, keyboard::row(room));
+            return;
         }
-        push(&mut out, room, Line::new(Tone::Faint, "└─"));
-        let hint = match self.reading.typing {
-            true => "typing does not answer: ↑ or ↓ first · esc asks again next time",
-            false => "enter answers · esc asks again next time",
+        let foot = if self.reading.typing {
+            Line::parts(&[
+                (Tone::Faint, "└─ "),
+                (
+                    Tone::Dim,
+                    "typing does not answer: ↑ or ↓ first · ESC asks again next time",
+                ),
+            ])
+        } else {
+            Line::parts(&[
+                (Tone::Faint, "└─ "),
+                (Tone::Plain, "ESC"),
+                (Tone::Dim, " asks again next time   "),
+                (Tone::Plain, "ENTER"),
+                (Tone::Dim, " answers   "),
+                (Tone::Plain, "↑↓"),
+                (Tone::Dim, " move"),
+            ])
         };
-        for row in wrap(hint, width, room.measure) {
-            push(&mut out, room, Line::new(Tone::Dim, format!("   {row}")));
-        }
-        out
+        push(out, room, foot);
     }
 }
 

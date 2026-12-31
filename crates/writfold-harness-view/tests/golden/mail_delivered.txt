@@ -25,8 +25,8 @@ B|❯ go
  |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail       1–4 of 4
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd       dddddddd
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail           1–4 of 4
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd           dddddddd
  |  ● main          RUN   thinking
  :aaggSSSS          mmmmmmdddddddd
 F|▸   ● tester      RUN   Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
@@ -73,7 +73,7 @@ B|❯ go
  |  
  |  AUTO
  :  gggg
- |  esc back       ↑↓ scroll                1–5 of 5
+ |  ESC back       ↑↓ scroll                1–5 of 5
  :     ddddd         ddddddd                dddddddd
  |  ● main          RUN   thinking
  :aaggSSSS          mmmmmmdddddddd
@@ -123,8 +123,8 @@ B|> go
  |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back       up/down scroll   tab next agent   ctrl+t next child           1-4 of 4
- :     ddddd              ddddddd      ddddddddddd         ddddddddddd           dddddddd
+ |  ESC back       up/down scroll   TAB next agent   ^T next child   m mail      1-4 of 4
+ :     ddddd              ddddddd      ddddddddddd     ddddddddddd    ddddd      dddddddd
  |  * main          RUN   thinking
  :aaggSSSS          mmmmmmdddddddd
 F|>   * tester      RUN   Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens

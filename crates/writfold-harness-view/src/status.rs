@@ -4,9 +4,9 @@
 //! now and one place for news.
 //!
 //! ```text
-//!   ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
-//!   fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
-//!   esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+//!   ~/src/harbor                               AUTO     asks beyond the work tree       WK   38%  ▪▪▪▪▫▫▫▫▫▫
+//!   fix/timeout-default  2Δ                    gpt-6.3-astra  medium                    CTX  74%  ▪▪▪▪▪▪▪▫▫▫
+//!   ESC×2 rewind   S-TAB mode   ^O pager                                                Using ChatGPT plan
 //! ```
 //!
 //! What is shown depends on the width alone, never on a value, so that a
@@ -198,7 +198,7 @@ fn acting(fields: &Fields, held: Held) -> Vec<Hint> {
     if fields.shift_enter {
         for h in &mut out {
             if h.pressed.contains(&Pressed::Newline) {
-                h.keys = "shift+enter";
+                h.keys = "S-ENTER";
             }
         }
     }

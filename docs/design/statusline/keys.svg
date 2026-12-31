@@ -16,11 +16,11 @@
 <path d="M18 513.0h17M270 513.0H1018" stroke="#2A2D36"/>
 <path d="M18 557.0h17M346 557.0H1018" stroke="#2A2D36"/>
 <text x="43.2" y="33" fill="#858B98" font-style="italic">the prompt, idle</text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  esc esc</tspan><tspan x="93.6" fill="#858B98"> rewind</tspan><tspan x="152.4" fill="#E5E7EC">   shift+tab</tspan><tspan x="253.2" fill="#858B98"> mode</tspan><tspan x="295.2" fill="#E5E7EC">   ctrl+o</tspan><tspan x="370.8" fill="#858B98"> output</tspan><tspan x="740.4" fill="#858B98">Using ChatGPT plan</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC×2</tspan><tspan x="76.8" fill="#858B98"> rewind</tspan><tspan x="135.6" fill="#E5E7EC">     S-TAB</tspan><tspan x="219.6" fill="#858B98"> mode</tspan><tspan x="261.6" fill="#E5E7EC">       ^O</tspan><tspan x="337.2" fill="#858B98"> pager</tspan><tspan x="740.4" fill="#858B98">Using ChatGPT plan</tspan></text>
 <text x="43.2" y="77" fill="#858B98" font-style="italic">the prompt, a turn runs and agents show</text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  esc</tspan><tspan x="60.0" fill="#858B98"> interrupt</tspan><tspan x="144.0" fill="#E5E7EC">    shift+tab</tspan><tspan x="253.2" fill="#858B98"> mode</tspan><tspan x="295.2" fill="#E5E7EC">   ctrl+o</tspan><tspan x="370.8" fill="#858B98"> output</tspan><tspan x="429.6" fill="#E5E7EC">   ↓</tspan><tspan x="463.2" fill="#858B98"> agents</tspan><tspan x="740.4" fill="#858B98">Using ChatGPT plan</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC</tspan><tspan x="60.0" fill="#858B98"> stop</tspan><tspan x="102.0" fill="#E5E7EC">         S-TAB</tspan><tspan x="219.6" fill="#858B98"> mode</tspan><tspan x="261.6" fill="#E5E7EC">       ^O</tspan><tspan x="337.2" fill="#858B98"> pager</tspan><tspan x="387.6" fill="#E5E7EC">        ↓</tspan><tspan x="463.2" fill="#858B98"> fleet</tspan><tspan x="740.4" fill="#858B98">Using ChatGPT plan</tspan></text>
 <text x="43.2" y="121" fill="#858B98" font-style="italic">the prompt names paths</text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  esc</tspan><tspan x="60.0" fill="#858B98"> interrupt</tspan><tspan x="144.0" fill="#E5E7EC">    alt+enter</tspan><tspan x="253.2" fill="#858B98"> a new line</tspan><tspan x="345.6" fill="#E5E7EC">   ctrl+c</tspan><tspan x="421.2" fill="#858B98"> clear</tspan><tspan x="740.4" fill="#7E9EF0">2 paths go with it</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC</tspan><tspan x="60.0" fill="#858B98"> stop</tspan><tspan x="102.0" fill="#E5E7EC">         alt+enter</tspan><tspan x="253.2" fill="#858B98"> a new line</tspan><tspan x="345.6" fill="#E5E7EC">   ctrl+c</tspan><tspan x="421.2" fill="#858B98"> clear</tspan><tspan x="740.4" fill="#7E9EF0">2 paths go with it</tspan></text>
 <text x="43.2" y="165" fill="#858B98" font-style="italic">the list of commands</text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  esc</tspan><tspan x="60.0" fill="#858B98"> close</tspan><tspan x="110.4" fill="#E5E7EC">        enter</tspan><tspan x="219.6" fill="#858B98"> run</tspan><tspan x="253.2" fill="#E5E7EC">   ↑↓</tspan><tspan x="295.2" fill="#858B98"> move</tspan><tspan x="337.2" fill="#E5E7EC">   tab</tspan><tspan x="387.6" fill="#858B98"> complete</tspan><tspan x="740.4" fill="#858B98">Using ChatGPT plan</tspan></text>
 <text x="43.2" y="209" fill="#858B98" font-style="italic">the list of files</text>
@@ -40,6 +40,6 @@
 <text x="43.2" y="517" fill="#858B98" font-style="italic">a stop waits for its answer</text>
 <text y="539" xml:space="preserve"><tspan x="34.8" fill="#F05D3B">Stop tester?</tspan><tspan x="135.6" fill="#E5E7EC">   esc</tspan><tspan x="186.0" fill="#858B98"> keep</tspan><tspan x="228.0" fill="#E5E7EC">   y</tspan><tspan x="261.6" fill="#858B98"> stop</tspan></text>
 <text x="43.2" y="561" fill="#858B98" font-style="italic">a box is open: it names its own keys</text>
-<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ctrl+o</tspan><tspan x="85.2" fill="#858B98"> the whole request</tspan><tspan x="740.4" fill="#858B98">Using ChatGPT plan</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ^O</tspan><tspan x="51.6" fill="#858B98"> whole request</tspan><tspan x="740.4" fill="#858B98">Using ChatGPT plan</tspan></text>
 </g>
 </svg>

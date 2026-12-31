@@ -27,4 +27,4 @@
 
 
 
-  esc back       up/down move   enter use it
+  ESC back       up/down move   ENTER use it

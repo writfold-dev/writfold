@@ -151,7 +151,7 @@ fn wrong(
         let said = text.len() == 1 && text.first().is_some_and(|row| row.contains("too short"));
         return shown(space < 3 && said, "said to be too short");
     }
-    let own = format!("❯ model-{marked} ");
+    let own = format!("▸ model-{marked} ");
     let effort = match marked {
         1 => "takes no effort",
         0 => "[high]",

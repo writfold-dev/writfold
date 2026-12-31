@@ -231,9 +231,9 @@ def turn_over(replies):
 
 def to_session():
     """The screen opens on the Overview; `2` is this session."""
-    wait_for('❯ Overview')
+    wait_for('▸ Overview')
     keys('2')
-    wait_for('❯ Session')
+    wait_for('▸ Session')
 
 
 def session(mode, look, state=STATE):
@@ -248,7 +248,7 @@ def session(mode, look, state=STATE):
     command = (f'{ENV} XDG_STATE_HOME={state} {inline} "{AGENT}" --kb "{KB}" --run {RUN} --session {name} '
                '--model openai; echo "exit=$?"; sleep 120')
     tmux('new-session', '-d', '-s', 'u', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c', command)
-    wait_for('esc esc rewind')
+    wait_for('ESC×2 rewind')
     keys('BTab')
     keys('BTab')
     wait_for('confirm  asks before every change')
@@ -257,14 +257,14 @@ def session(mode, look, state=STATE):
         to_session()
         expect(has('no request yet this session'), f'{mode}: before a request it keeps its shape')
         keys('q')
-        gone('❯ Session')
+        gone('▸ Session')
     line('how is the door')
     asked(start + 1)
     turn_over(1)
     if look:
         before = settled()
         line('/usage')
-        wait_for('❯ Overview')
+        wait_for('▸ Overview')
         wait_for('Activity')
         if os.path.exists(MINE):
             wait_for('The record is off')
@@ -276,7 +276,7 @@ def session(mode, look, state=STATE):
             expect(has('gpt-') and has('not counted'), f'{mode}: the record by model')
         send('1')  # already there when `3` was not looked at
         keys('Right')
-        wait_for('❯ Session')
+        wait_for('▸ Session')
         wait_for('usage · session')
         expect(has('This session') and has('tokens in') and has('120') and has('reported'),
                f'{mode}: the screen shows what the provider reported')
@@ -290,7 +290,7 @@ def session(mode, look, state=STATE):
         time.sleep(1)
         expect(painted() == frame, f'{mode}: no other key does anything')
         keys('Escape')
-        gone('❯ Session')
+        gone('▸ Session')
         expect(settled() == before, f'{mode}: Esc gives the screen back byte for byte')
         line('/cost')
         to_session()
@@ -298,13 +298,13 @@ def session(mode, look, state=STATE):
         wait_for('rows 1–9 of')
         keys('G')
         wait_for('OpenAI · API key')
-        expect(has('❯ Session') and not has('Context'), f'{mode}: resized, it scrolls under its tab row')
+        expect(has('▸ Session') and not has('Context'), f'{mode}: resized, it scrolls under its tab row')
         keys('g')
         wait_for('Context')
         tmux('resize-window', '-t', 'u', '-x', '110', '-y', '40')
         wait_for('usage · session')
         keys('C-c')
-        gone('❯ Session')
+        gone('▸ Session')
         wait_for('confirm  asks before every change')
     gate = threading.Event()
     ANSWERS.append((RUN_CALL, gate))
@@ -316,14 +316,14 @@ def session(mode, look, state=STATE):
     gate.set()
     wait_for('wants to change the work tree')
     if look:
-        expect(not has('❯ Session'), f'{mode}: a box closes the screen and is shown')
+        expect(not has('▸ Session'), f'{mode}: a box closes the screen and is shown')
     wait_for('n no')  # its keys are named once it takes them
     send('n', 'Enter')  # the box takes both; the turn's next request shows it
     asked(start + 3)
     turn_over(2)
     if look:
         line('/usage')
-        wait_for('❯ Overview')
+        wait_for('▸ Overview')
         if state != STATE:
             wait_for('days  not recorded')
         to_session()
@@ -331,7 +331,7 @@ def session(mode, look, state=STATE):
         expect(has('days  not recorded') == (state != STATE),
                f'{mode}: it says when the record cannot be written, and only then')
         keys('Escape')
-        gone('❯ Session')
+        gone('▸ Session')
     keys('C-d')
     wait_for('exit=0') if mode == 'inline' else wait_for(f'--resume {name}')
     own_home.kill_server(SOCK)

@@ -34,8 +34,8 @@ B|❯ go
  |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail       1–1 of 1
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd       dddddddd
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail           1–1 of 1
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd           dddddddd
  |  ● main          WAIT  waiting on 3 agents                                    4m 12s · 19.4k tokens
  :aaggSSSS          mmmmmmddddddddddddddddddd                                    ddddddfffdddddddddddd
 F|▸   ● reviewer    RUN   writing                                         9/20 · 1m 05s · 48.7k tokens
@@ -105,7 +105,7 @@ B|❯ go
  |  
  |  AUTO
  :  gggg
- |  esc back       ↑↓ scroll                1–1 of 1
+ |  ESC back       ↑↓ scroll                1–1 of 1
  :     ddddd         ddddddd                dddddddd
  |  ● main          waiting on …         4m 12s · 19.4k tokens
  :aaggSSSS          dddddddddddd         ddddddfffdddddddddddd
@@ -176,8 +176,8 @@ B|> go
  |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back       up/down scroll   tab next agent   ctrl+t next child           1-1 of 1
- :     ddddd              ddddddd      ddddddddddd         ddddddddddd           dddddddd
+ |  ESC back       up/down scroll   TAB next agent   ^T next child   m mail      1-1 of 1
+ :     ddddd              ddddddd      ddddddddddd     ddddddddddd    ddddd      dddddddd
  |  * main          WAIT  waiting on 3 agents                                    4m 12s - 19.4k tokens
  :aaggSSSS          mmmmmmddddddddddddddddddd                                    ddddddfffdddddddddddd
 F|>   * reviewer    RUN   writing                                         9/20 - 1m 05s - 48.7k tokens

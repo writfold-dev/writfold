@@ -2,72 +2,72 @@
 == commands (10 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
-F|❯ /help       the commands and the keys
- :aaaaaaa
- |  /status     sign-in, model, run, policy and what is allowed
- :aaaaaaaaa
- |  /tools      what each tool may do, printed from the definitions table
- :aaaaaaaa
- |  /usage      what the session used, on a screen of its own
- :aaaaaaaa
- |  /diff       the work tree against HEAD
- :aaaaaaa
- |  /kb         ask the KB: /kb find WORDS, /kb runs --open
- :aaaaa
- |  /compact    cut the context now, with a summary
- :aaaaaaaaaa
- |  /approvals  the approvals given, with their digests
- :aaaaaaaaaaaa
+F|▸ /help           the commands and the keys
+ :aaaaaaa           ddddddddddddddddddddddddd
+ |  /status         sign-in, model, run, policy and what is allowed
+ :aaaaaaaaa         ddddddddddddddddddddddddddddddddddddddddddddddd
+ |  /tools          what each tool may do, printed from the definitions table
+ :aaaaaaaa          ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  /usage          what the session used, on a screen of its own
+ :aaaaaaaa          ddddddddddddddddddddddddddddddddddddddddddddd
+ |  /diff           the work tree against HEAD
+ :aaaaaaa           dddddddddddddddddddddddddd
+ |  /kb             ask the KB: /kb find WORDS, /kb runs --open
+ :aaaaa             ddddddddddddddddddddddddddddddddddddddddddd
+ |  /compact        cut the context now, with a summary
+ :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
+ |  /approvals      the approvals given, with their digests
+ :aaaaaaaaaaaa      ddddddddddddddddddddddddddddddddddddddd
  |  … 18 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
-F|❯ /login   sign in with ChatGPT or an API key
- :aa aa
+F|▸ /login   sign in with ChatGPT or an API key
+ :aaaaa      dddddddddddddddddddddddddddddddddd
  |  /logout  remove the stored sign-in
- :aa aa
+ :aaaaa      ddddddddddddddddddddddddd
 ######## 100
 == models (3 rows)
  |  models · enter chooses · esc closes
  :ddddddddddddddddddddddddddddddddddddd
-F|❯ one  1.05M window · low to high · now high  in use
- :aaaaa                                         dddddd
+F|▸ one  1.05M window · low to high · now high  in use
+ :aa     ddddddddddddddddddddddddddddddddddddd  dddddd
  |  two  window not known
- :aaaaa
+ :aa     dddddddddddddddd
 ######## 100
 == sessions (10 rows)
  |  sessions of this work tree · 12 older not listed · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6.0-dev.91.7        Restore the 5 ms defa…
- :aaaaaaaaaa                                                                                         f
+F|▸ 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6.0-dev.91.7        Restore the 5 ms defa…
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
  |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  version not recorded  (by a program) Why do…
- :aaaaaaaaaa                                                                                         f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41
  :aadddddddd  ddddddddddddddddddddddddddddddddd
  |  a09b1201  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  a09b1202  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  a09b1203  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  a09b1204  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == reports (6 rows)
  |  reports drafted here · enter reviews one · ctrl+o reads it whole · esc closes
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-F|❯ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns fewer rows than it says
- :aaaaaaaaaaaaaaaaaa
+F|▸ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns fewer rows than it says
+ :aa                  ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  81c07be4a9913c55  22 Dec 13:40  run     friction  A refusal's next: names a flag run does not take
- :aaaaaaaaaaaaaaaaaa
+ :aa                  dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  c2d90a161fd0b0c1  22 Dec 11:05  edit    bug       The tool returned an internal error
- :aaaaaaaaaaaaaaaaaa
+ :aa                  ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  0b77e2aa5c1d9e02  sent as #1204
  :aadddddddddddddddd  ddddddddddddd
  |  55aa90c1d2e3f405  already on the tracker as #1187
@@ -78,118 +78,118 @@ F|❯ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns fe
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  release        defined twice: cannot be loaded
  :aaddddddd        ddddddddddddddddddddddddddddddd
-F|❯ review         a-repository-with-a-long-name:.writfold/skills/review.toml
- :aaaaaaaa
+F|▸ review         a-repository-with-a-long-name:.writfold/skills/review.toml
+ :aa               dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  rust · loaded  .writfold/skills/rust.toml
- :aaaaaaaaaaaaaaa
+ :aa               dddddddddddddddddddddddddd
 ######## 100
 == agents (2 rows)
  |  agent profiles · the model spawns them · ctrl+o reads · esc closes
  :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-F|❯ reviewer  .writfold/agents/reviewer.toml  read, search · 20 requests · own tree
- :aaaaaaaaaa                                  ddddddddddddddddddddddddddddddddddddd
+F|▸ reviewer  .writfold/agents/reviewer.toml  read, search · 20 requests · own tree
+ :aa          dddddddddddddddddddddddddddddd  ddddddddddddddddddddddddddddddddddddd
 ######## 100
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddd
  |    1  Restore the 5 ms default in src/config.rs  open in another terminal
  :aaddd  ddddddddddddddddddddddddddddddddddddddddd  dddddddddddddddddddddddd
-F|❯   2  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+F|▸   2  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
 ######## 100
 == past eight (10 rows)
  |  sessions · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddd
  |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    4  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    5  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    6  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    7  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    8  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    9  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
-F|❯  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
+F|▸  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == commands (10 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
-F|❯ /help       the commands and the keys
- :aaaaaaa
- |  /status     sign-in, model, run, policy and what is allow…
- :aaaaaaaaa                                                  f
- |  /tools      what each tool may do, printed from the defin…
- :aaaaaaaa                                                   f
- |  /usage      what the session used, on a screen of its own
- :aaaaaaaa
- |  /diff       the work tree against HEAD
- :aaaaaaa
- |  /kb         ask the KB: /kb find WORDS, /kb runs --open
- :aaaaa
- |  /compact    cut the context now, with a summary
- :aaaaaaaaaa
- |  /approvals  the approvals given, with their digests
- :aaaaaaaaaaaa
+F|▸ /help           the commands and the keys
+ :aaaaaaa           ddddddddddddddddddddddddd
+ |  /status         sign-in, model, run, policy and what is a…
+ :aaaaaaaaa         dddddddddddddddddddddddddddddddddddddddddf
+ |  /tools          what each tool may do, printed from the d…
+ :aaaaaaaa          dddddddddddddddddddddddddddddddddddddddddf
+ |  /usage          what the session used, on a screen of its…
+ :aaaaaaaa          dddddddddddddddddddddddddddddddddddddddddf
+ |  /diff           the work tree against HEAD
+ :aaaaaaa           dddddddddddddddddddddddddd
+ |  /kb             ask the KB: /kb find WORDS, /kb runs --op…
+ :aaaaa             dddddddddddddddddddddddddddddddddddddddddf
+ |  /compact        cut the context now, with a summary
+ :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
+ |  /approvals      the approvals given, with their digests
+ :aaaaaaaaaaaa      ddddddddddddddddddddddddddddddddddddddd
  |  … 18 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
-F|❯ /login   sign in with ChatGPT or an API key
- :aa aa
+F|▸ /login   sign in with ChatGPT or an API key
+ :aaaaa      dddddddddddddddddddddddddddddddddd
  |  /logout  remove the stored sign-in
- :aa aa
+ :aaaaa      ddddddddddddddddddddddddd
 ######## 60
 == models (3 rows)
  |  models · enter chooses · esc closes
  :ddddddddddddddddddddddddddddddddddddd
-F|❯ one  1.05M window · low to high · now high  in use
- :aaaaa                                         dddddd
+F|▸ one  1.05M window · low to high · now high  in use
+ :aa     ddddddddddddddddddddddddddddddddddddd  dddddd
  |  two  window not known
- :aaaaa
+ :aa     dddddddddddddddd
 ######## 60
 == sessions (10 rows)
  |  sessions of this work tree · 12 older not listed · enter …
  :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
-F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6…
- :aaaaaaaaaa                                                 f
+F|▸ 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6…
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddf
  |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  ver…
- :aaaaaaaaaa                                                 f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddf
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41
  :aadddddddd  ddddddddddddddddddddddddddddddddd
  |  a09b1201  21 Dec 14:02   1 prompt   interrupted       ver…
- :aaaaaaaaaa                                                 f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddf
  |  a09b1202  21 Dec 14:02   1 prompt   interrupted       ver…
- :aaaaaaaaaa                                                 f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddf
  |  a09b1203  21 Dec 14:02   1 prompt   interrupted       ver…
- :aaaaaaaaaa                                                 f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddf
  |  a09b1204  21 Dec 14:02   1 prompt   interrupted       ver…
- :aaaaaaaaaa                                                 f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddf
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == reports (6 rows)
  |  reports drafted here · enter reviews one · ctrl+o reads i…
  :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
-F|❯ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A secon…
- :aaaaaaaaaaaaaaaaaa                                         f
+F|▸ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A secon…
+ :aa                  dddddddddddddddddddddddddddddddddddddddf
  |  81c07be4a9913c55  22 Dec 13:40  run     friction  A refus…
- :aaaaaaaaaaaaaaaaaa                                         f
+ :aa                  dddddddddddddddddddddddddddddddddddddddf
  |  c2d90a161fd0b0c1  22 Dec 11:05  edit    bug       The too…
- :aaaaaaaaaaaaaaaaaa                                         f
+ :aa                  dddddddddddddddddddddddddddddddddddddddf
  |  0b77e2aa5c1d9e02  sent as #1204
  :aadddddddddddddddd  ddddddddddddd
  |  55aa90c1d2e3f405  already on the tracker as #1187
@@ -200,68 +200,68 @@ F|❯ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A secon…
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  release        defined twice: cannot be loaded
  :aaddddddd        ddddddddddddddddddddddddddddddd
-F|❯ review         …h-a-long-name:.writfold/skills/review.toml
- :aaaaaaaa
+F|▸ review         …h-a-long-name:.writfold/skills/review.toml
+ :aa               ddddddddddddddddddddddddddddddddddddddddddd
  |  rust · loaded  .writfold/skills/rust.toml
- :aaaaaaaaaaaaaaa
+ :aa               dddddddddddddddddddddddddd
 ######## 60
 == agents (2 rows)
  |  agent profiles · the model spawns them · ctrl+o reads · e…
  :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
-F|❯ reviewer  .writfold/agents/reviewer.toml
- :aaaaaaaaaa
+F|▸ reviewer  .writfold/agents/reviewer.toml
+ :aa          dddddddddddddddddddddddddddddd
 ######## 60
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddd
  |    1  open in another terminal
  :aaddd  dddddddddddddddddddddddd
-F|❯   2  Restore the 5 ms default in src/config.rs
- :aaaaa
+F|▸   2  Restore the 5 ms default in src/config.rs
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |    3  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == past eight (10 rows)
  |  sessions · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddd
  |    3  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |    4  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |    5  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |    6  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |    7  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |    8  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |    9  Restore the 5 ms default in src/config.rs
- :aaaaa
-F|❯  10  Restore the 5 ms default in src/config.rs
- :aaaaa
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
+F|▸  10  Restore the 5 ms default in src/config.rs
+ :aa     ddddddddddddddddddddddddddddddddddddddddd
  |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == commands (10 rows)
  |  commands - enter runs - esc closes
  :dddddddddddddddddddddddddddddddddddd
-F|> /help       the commands and the keys
- :aaaaaaa
- |  /status     sign-in, model, run, policy and what is allowed
- :aaaaaaaaa
- |  /tools      what each tool may do, printed from the definitions table
- :aaaaaaaa
- |  /usage      what the session used, on a screen of its own
- :aaaaaaaa
- |  /diff       the work tree against HEAD
- :aaaaaaa
- |  /kb         ask the KB: /kb find WORDS, /kb runs --open
- :aaaaa
- |  /compact    cut the context now, with a summary
- :aaaaaaaaaa
- |  /approvals  the approvals given, with their digests
- :aaaaaaaaaaaa
+F|> /help           the commands and the keys
+ :aaaaaaa           ddddddddddddddddddddddddd
+ |  /status         sign-in, model, run, policy and what is allowed
+ :aaaaaaaaa         ddddddddddddddddddddddddddddddddddddddddddddddd
+ |  /tools          what each tool may do, printed from the definitions table
+ :aaaaaaaa          ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  /usage          what the session used, on a screen of its own
+ :aaaaaaaa          ddddddddddddddddddddddddddddddddddddddddddddd
+ |  /diff           the work tree against HEAD
+ :aaaaaaa           dddddddddddddddddddddddddd
+ |  /kb             ask the KB: /kb find WORDS, /kb runs --open
+ :aaaaa             ddddddddddddddddddddddddddddddddddddddddddd
+ |  /compact        cut the context now, with a summary
+ :aaaaaaaaaa        ddddddddddddddddddddddddddddddddddd
+ |  /approvals      the approvals given, with their digests
+ :aaaaaaaaaaaa      ddddddddddddddddddddddddddddddddddddddd
  |  ~ 18 more - type to filter
  :dddddddddddddddddddddddddddd
 ######## 100 ascii
@@ -269,37 +269,37 @@ F|> /help       the commands and the keys
  |  commands - enter runs - esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|> /login   sign in with ChatGPT or an API key
- :aa aa
+ :aaaaa      dddddddddddddddddddddddddddddddddd
  |  /logout  remove the stored sign-in
- :aa aa
+ :aaaaa      ddddddddddddddddddddddddd
 ######## 100 ascii
 == models (3 rows)
  |  models - enter chooses - esc closes
  :ddddddddddddddddddddddddddddddddddddd
 F|> one  1.05M window - low to high - now high  in use
- :aaaaa                                         dddddd
+ :aa     ddddddddddddddddddddddddddddddddddddd  dddddd
  |  two  window not known
- :aaaaa
+ :aa     dddddddddddddddd
 ######## 100 ascii
 == sessions (10 rows)
  |  sessions of this work tree - 12 older not listed - enter resumes - esc closes
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6.0-dev.91.7        Restore the 5 ms defa~
- :aaaaaaaaaa                                                                                         f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
  |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  version not recorded  (by a program) Why do~
- :aaaaaaaaaa                                                                                         f
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41
  :aadddddddd  ddddddddddddddddddddddddddddddddd
  |  a09b1201  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  a09b1202  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  a09b1203  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  a09b1204  21 Dec 14:02   1 prompt   interrupted       version not recorded  Add a test
- :aaaaaaaaaa
+ :aa          dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ~ 2 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
@@ -307,11 +307,11 @@ F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           0.6.0-dev.91.7        
  |  reports drafted here - enter reviews one - ctrl+o reads it whole - esc closes
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 F|> 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns fewer rows than it says
- :aaaaaaaaaaaaaaaaaa
+ :aa                  ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  81c07be4a9913c55  22 Dec 13:40  run     friction  A refusal's next: names a flag run does not take
- :aaaaaaaaaaaaaaaaaa
+ :aa                  dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  c2d90a161fd0b0c1  22 Dec 11:05  edit    bug       The tool returned an internal error
- :aaaaaaaaaaaaaaaaaa
+ :aa                  ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  0b77e2aa5c1d9e02  sent as #1204
  :aadddddddddddddddd  ddddddddddddd
  |  55aa90c1d2e3f405  already on the tracker as #1187
@@ -323,15 +323,15 @@ F|> 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns fewe
  |  release        defined twice: cannot be loaded
  :aaddddddd        ddddddddddddddddddddddddddddddd
 F|> review         a-repository-with-a-long-name:.writfold/skills/review.toml
- :aaaaaaaa
+ :aa               dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  rust - loaded  .writfold/skills/rust.toml
- :aaaaaaaaaaaaaaa
+ :aa               dddddddddddddddddddddddddd
 ######## 100 ascii
 == agents (2 rows)
  |  agent profiles - the model spawns them - ctrl+o reads - esc closes
  :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 F|> reviewer  .writfold/agents/reviewer.toml  read, search - 20 requests - own tree
- :aaaaaaaaaa                                  ddddddddddddddddddddddddddddddddddddd
+ :aa          dddddddddddddddddddddddddddddd  ddddddddddddddddddddddddddddddddddddd
 ######## 100 ascii
 == off row (4 rows)
  |  sessions - enter resumes - esc closes
@@ -339,28 +339,28 @@ F|> reviewer  .writfold/agents/reviewer.toml  read, search - 20 requests - own t
  |    1  Restore the 5 ms default in src/config.rs  open in another terminal
  :aaddd  ddddddddddddddddddddddddddddddddddddddddd  dddddddddddddddddddddddd
 F|>   2  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
 ######## 100 ascii
 == past eight (10 rows)
  |  sessions - enter resumes - esc closes
  :ddddddddddddddddddddddddddddddddddddddd
  |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    4  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    5  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    6  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    7  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    8  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |    9  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
 F|>  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
- :aaaaa                                             dddddddddddd
+ :aa     ddddddddddddddddddddddddddddddddddddddddd  dddddddddddd
  |  ~ 4 more - type to filter
  :ddddddddddddddddddddddddddd

@@ -29,9 +29,9 @@ F|│  ▸ [3] OTHER  use the copy in tests/fixtures█
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `npm publish`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
- |└─ esc no         enter keeps No, with these words   ↑ back to the choices
+ |│    [4] [ ] This command  starts with `npm publish`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER keeps No, with these words   ↑ back to the choices
  :fff   ddd              ddddddddddddddddddddddddddd    dddddddddddddddddddd
 == pager (3 rows)
 B|❯ push it
@@ -75,11 +75,11 @@ F|│  ▸ [3] OTHER  use the copy in tests/fixtures█
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `npm publish`, with
- :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
- |│                         the same reach
- :fffddddddddddddddddddddddddddddddddddddd
- |└─ esc no         enter keeps No, with these words
+ |│    [4] [ ] This command  starts with `npm publish`, with
+ :fffaaddddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
+ |│                          the same reach
+ :fffdddddddddddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER keeps No, with these words
  :fff   ddd              ddddddddddddddddddddddddddd
 == pager (3 rows)
 B|❯ push it
@@ -119,9 +119,9 @@ F||  > [3] OTHER  use the copy in tests/fixtures_
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- ||    4  [ ] This command  starts with `npm publish`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
- |+- esc no         enter keeps No, with these words   up/ back to the choices
+ ||    [4] [ ] This command  starts with `npm publish`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
+ |+- ESC no         ENTER keeps No, with these words   up/ back to the choices
  :fff   ddd              ddddddddddddddddddddddddddd      dddddddddddddddddddd
 == pager (3 rows)
 B|> push it

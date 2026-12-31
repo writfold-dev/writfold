@@ -111,7 +111,7 @@ if REQUESTS:
 if not taken():
     if 'see @zq1x' not in screen():
         fail('the draft is gone')
-    until(lambda: '❯ d000/zq1x_longer_name.txt' in screen(), 'the row')
+    until(lambda: '▸ d000/zq1x_longer_name.txt' in screen(), 'the row')
     tmux('send-keys', 'Enter')
 until(lambda: 'see @d000/zq1x_longer_name.txt' in screen(), 'the pick stands in the prompt')
 if REQUESTS:
@@ -122,7 +122,7 @@ tmux('send-keys', 'Enter')
 until(lambda: REQUESTS, 'the prompt goes')
 if 'zq1x OLD' not in REQUESTS[0]:
     fail('the picked file did not go with it')
-until(lambda: 'esc esc rewind' in screen(), 'the turn ended')
+until(lambda: 'ESC×2 rewind' in screen(), 'the turn ended')
 
 # The call that read the file makes the names old: the next list walks again.
 put(f'{KB}/zq2x.b', 'zq2x NEW\n')
@@ -143,12 +143,12 @@ print('ok   a file found late takes no focus')
 # A key moves the focus as before, and another letter begins at the top.
 tmux('send-keys', '-l', 'or @zq2')
 time.sleep(0.6)
-if '❯ zq2x.b' not in screen():
+if '▸ zq2x.b' not in screen():
     fail('a new word does not begin at the first row')
 tmux('send-keys', 'Down')
-until(lambda: '❯ d000/zq2x_longer_name.txt' in screen(), 'Down moves the focus')
+until(lambda: '▸ d000/zq2x_longer_name.txt' in screen(), 'Down moves the focus')
 tmux('send-keys', '-l', 'x')
-until(lambda: '❯ zq2x.b' in screen(), 'a letter puts it back')
+until(lambda: '▸ zq2x.b' in screen(), 'a letter puts it back')
 tmux('send-keys', 'Enter')
 until(lambda: 'or @zq2x.b' in screen(), 'Enter takes the first row')
 if len(REQUESTS) != 1:

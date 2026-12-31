@@ -17,15 +17,15 @@ B|❯ push it
  :fffdddddddddddddddd
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F|│  ▸ 1  [ ] The changelog  an entry under Fixed
- :fffaadddddddSSSSSSSSSSSSS
- |│    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
- :fffaadddddddSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |│                          two places
- :fffdddddddddddddddddddddddddddddddddd
- |│    3  [ ] Other          type an answer
- :fffaadddddddSSSSSdddddddddddddddddddddddd
- |└─ esc dismiss    ←→ request   ↑↓ move   space tick   o other
+F|│  ▸ [1] [ ] The changelog  an entry under Fixed
+ :fffaaddddddddSSSSSSSSSSSSS
+ |│    [2] [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it
+ :fffaaddddddddSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│                           in two places
+ :fffdddddddddddddddddddddddddddddddddddddd
+ |│    [3] [ ] Other          type an answer
+ :fffaaddddddddSSSSSdddddddddddddddddddddddd
+ |└─ ESC dismiss    ←→ request   ↑↓ move   SPACE tick   o other
  :fff   dddddddd      dddddddd     ddddd        ddddd    dddddd
 == pager (2 rows)
 B|❯ push it
@@ -51,17 +51,17 @@ B|❯ push it
  :fffdddddddddddddddd
  |├───────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F|│  ▸ 1  [ ] The changelog  an entry under Fixed
- :fffaadddddddSSSSSSSSSSSSS
- |│    2  [ ] The guide      docs/config.md still says 50 ms,
- :fffaadddddddSSSSSSSSSdddddddddddddddddddddddddddddddddddddd
- |│                          and the page of the loader
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
- |│                          repeats it in two places
- :fffdddddddddddddddddddddddddddddddddddddddddddddddd
- |│    3  [ ] Other          type an answer
- :fffaadddddddSSSSSdddddddddddddddddddddddd
- |└─ esc dismiss    ←→ request   ↑↓ move   space tick
+F|│  ▸ [1] [ ] The changelog  an entry under Fixed
+ :fffaaddddddddSSSSSSSSSSSSS
+ |│    [2] [ ] The guide      docs/config.md still says 50 ms,
+ :fffaaddddddddSSSSSSSSSdddddddddddddddddddddddddddddddddddddd
+ |│                           and the page of the loader
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│                           repeats it in two places
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    [3] [ ] Other          type an answer
+ :fffaaddddddddSSSSSdddddddddddddddddddddddd
+ |└─ ESC dismiss    ←→ request   ↑↓ move   SPACE tick
  :fff   dddddddd      dddddddd     ddddd        ddddd
 == pager (2 rows)
 B|❯ push it
@@ -87,15 +87,15 @@ B|> push it
  :fffdddddddddddddddd
  |+---------------------------------------------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F||  > 1  [ ] The changelog  an entry under Fixed
- :fffaadddddddSSSSSSSSSSSSS
- ||    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
- :fffaadddddddSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- ||                          two places
- :fffdddddddddddddddddddddddddddddddddd
- ||    3  [ ] Other          type an answer
- :fffaadddddddSSSSSdddddddddddddddddddddddd
- |+- esc dismiss    left/right request   up/down move   space tick   o other
+F||  > [1] [ ] The changelog  an entry under Fixed
+ :fffaaddddddddSSSSSSSSSSSSS
+ ||    [2] [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it
+ :fffaaddddddddSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||                           in two places
+ :fffdddddddddddddddddddddddddddddddddddddd
+ ||    [3] [ ] Other          type an answer
+ :fffaaddddddddSSSSSdddddddddddddddddddddddd
+ |+- ESC dismiss    left/right request   up/down move   SPACE tick   o other
  :fff   dddddddd              dddddddd          ddddd        ddddd    dddddd
 == pager (2 rows)
 B|> push it

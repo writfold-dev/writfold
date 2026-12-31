@@ -5,7 +5,7 @@
   ! no answer from api.beta.invalid in 10 s. Stored, not checked.
   next: go on, and the first request will tell
 
-  ❯ 1  Back to the providers
+  ▸ 1  Back to the providers
 
 
 
@@ -22,7 +22,7 @@
 
 
 
-login · Beta Code · enter choose · esc back
+  ESC back   ENTER choose                                                          login · Beta Code
 ######## 80
   Login › Beta Code
 ────────────────────────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@ login · Beta Code · enter choose · esc back
   ! no answer from api.beta.invalid in 10 s. Stored, not checked.
   next: go on, and the first request will tell
 
-  ❯ 1  Back to the providers
+  ▸ 1  Back to the providers
 
 
 
@@ -47,7 +47,7 @@ login · Beta Code · enter choose · esc back
 
 
 
-login · Beta Code · enter choose · esc back
+  ESC back   ENTER choose                                      login · Beta Code
 ######## 60
   Login › Beta Code
 ────────────────────────────────────────────────────────────
@@ -56,7 +56,7 @@ login · Beta Code · enter choose · esc back
   checked.
   next: go on, and the first request will tell
 
-  ❯ 1  Back to the providers
+  ▸ 1  Back to the providers
 
 
 
@@ -72,4 +72,4 @@ login · Beta Code · enter choose · esc back
 
 
 
-login · Beta Code · enter choose · esc back
+  ESC back   ENTER choose                  login · Beta Code

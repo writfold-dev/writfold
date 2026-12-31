@@ -228,7 +228,7 @@ fn line(row: &Row, shape: Shape, column: usize, room: Room) -> Line {
     if let Some((part, of)) = row.share {
         let percent = percents(part, of);
         let (share, meter) = match percent {
-            0 => (Tone::Bad, Tone::Bad),
+            0..=5 => (Tone::Bad, Tone::Bad),
             percent if percent <= LOW => (Tone::Warn, Tone::Warn),
             _ => (Tone::Strong, Tone::Amber),
         };

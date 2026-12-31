@@ -7,13 +7,13 @@
 <rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#23262E"/>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> /reports</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#858B98">  reports drafted here · enter reviews one · ctrl+o reads it whole · esc closes</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#F5F6F9"> 3fa9c1d2e07b44aa</tspan><tspan x="169.2" fill="#858B98">  22 Dec 14:02  search  bug       A second call returns too few rows        twice</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">▸</tspan><tspan x="26.4" fill="#F5F6F9"> 3fa9c1d2e07b44aa</tspan><tspan x="169.2" fill="#858B98">  22 Dec 14:02  search  bug       A second call returns too few rows        twice</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  81c07be4a9913c55</tspan><tspan x="169.2" fill="#858B98">  22 Dec 13:40  run     friction  A next: line names a flag run has not</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  c2d90a161fd0b0c1</tspan><tspan x="169.2" fill="#858B98">  22 Dec 11:05  edit    bug       The tool returned an internal error       host</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#858B98">0b77e2aa5c1d9e02  21 Dec 18:12  sent as #1204</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#858B98">55aa90c1d2e3f405  21 Dec 09:30  already on the tracker as #1187</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">Using ChatGPT plan</tspan><tspan x="328.8" fill="#505562"> · </tspan><tspan x="354.0" fill="#858B98">auto</tspan><tspan x="387.6" fill="#505562"> · </tspan><tspan x="412.8" fill="#858B98">ctx 9% </tspan><tspan x="471.6" fill="#D4A366">▪</tspan><tspan x="480.0" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» idle</tspan><tspan x="93.6" fill="#858B98"> · ↑↓ move · enter review · ctrl+o read · esc close</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#E5E7EC">~/work/harbor</tspan><tspan x="160.8" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#858B98">2 changed</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">gpt-6.3-astra</tspan><tspan x="144.0" fill="#858B98">  Using ChatGPT plan  </tspan><tspan x="328.8" fill="#4EC07A">AUTO</tspan><tspan x="362.4" fill="#858B98">  CTX 9% </tspan><tspan x="438.0" fill="#D4A366">▪</tspan><tspan x="446.4" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#858B98">idle</tspan><tspan x="68.4" fill="#858B98">   ↑↓ move   enter review   ctrl+o read   esc close</tspan></text>
 </g>
 </svg>

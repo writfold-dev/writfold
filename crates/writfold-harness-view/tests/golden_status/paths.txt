@@ -1,136 +1,136 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
- |  esc interrupt   alt+enter a new line   ctrl+c clear                                                                                                                      2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                                                                                                                      hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
+ |  ESC stop       A-ENTER a new line   ^C clear                                                                                                                             2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                                                                                                                             hhhhhhhhhhhhhhhhhh
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
- |  esc interrupt   alt+enter a new line   ctrl+c clear                                                                              2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                                                                              hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
+ |  ESC stop       A-ENTER a new line   ^C clear                                                                                     2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                                                                                     hhhhhhhhhhhhhhhhhh
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc interrupt   alt+enter a new line   ctrl+c clear                                     2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                                     hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC stop       A-ENTER a new line   ^C clear                                            2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                                            hhhhhhhhhhhhhhhhhh
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc interrupt   alt+enter a new line   ctrl+c clear                                   2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                                   hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC stop       A-ENTER a new line   ^C clear                                          2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                                          hhhhhhhhhhhhhhhhhh
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
- |  esc interrupt   alt+enter a new line   ctrl+c clear                                          2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                                          hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
+ |  ESC stop       A-ENTER a new line   ^C clear                                                 2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                                                 hhhhhhhhhhhhhhhhhh
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
- |  esc interrupt   alt+enter a new line   ctrl+c clear                      2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                      hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                     AUTO     asks beyond the work tree                  WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd                  dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
+ |  ESC stop       A-ENTER a new line   ^C clear                             2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                             hhhhhhhhhhhhhhhhhh
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    AUTO                    WK    38%
- :  ddddddSSSSSS                                    gggg                    dd
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
- |  esc interrupt   alt+enter a new line   ctrl+c clear                     2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                     hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                                    AUTO                                WK    38%
+ :  ddddddSSSSSS                                    gggg                                dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
+ |  ESC stop       A-ENTER a new line   ^C clear                            2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                            hhhhhhhhhhhhhhhhhh
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc interrupt   alt+enter a new line   ctrl+c clear      2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd      hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC stop       A-ENTER a new line   ^C clear             2 paths go with it
+ :     ddddd              ddddddddddd     dddddd             hhhhhhhhhhhhhhhhhh
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
- :  ddddddSSSSSS                       dd                      dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
- |  esc interrupt   alt+enter a new line   ctrl+c clear        2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd        hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor  fix/timeout-default  2Δ                               WK    38%
+ :  ddddddSSSSSS                       dd                               dd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
+ |  ESC stop       A-ENTER a new line   ^C clear               2 paths go with it
+ :     ddddd              ddddddddddd     dddddd               hhhhhhhhhhhhhhhhhh
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-default  2Δ         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc interrupt   alt+enter a new line    2 paths go with it
- :     dddddddddd            ddddddddddd    hhhhhhhhhhhhhhhhhh
+ |  harbor  fix/timeout-default  2Δ                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC stop       A-ENTER a new line       2 paths go with it
+ :     ddddd              ddddddddddd       hhhhhhhhhhhhhhhhhh
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc interrupt   alt+enter a new line   2 paths go with it
- :     dddddddddd            ddddddddddd   hhhhhhhhhhhhhhhhhh
+ |  ESC stop       A-ENTER a new line      2 paths go with it
+ :     ddddd              ddddddddddd      hhhhhhhhhhhhhhhhhh
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc interrupt       2 paths go with it
- :     dddddddddd       hhhhhhhhhhhhhhhhhh
+ |  ESC stop            2 paths go with it
+ :     ddddd            hhhhhhhhhhhhhhhhhh
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc interrupt   alt+enter a new line   ctrl+c clear                                     2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd                                     hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC stop       A-ENTER a new line   ^C clear                                            2 paths go with it
+ :     ddddd              ddddddddddd     dddddd                                            hhhhhhhhhhhhhhhhhh
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     AUTO                    WK    38%
- :  ddddddSSSSSS                     gggg                    dd
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
- |  esc interrupt   alt+enter a new line   ctrl+c clear      2 paths go with it
- :     dddddddddd            ddddddddddd         dddddd      hhhhhhhhhhhhhhhhhh
+ |  ~/src/harbor                     AUTO                                WK    38%
+ :  ddddddSSSSSS                     gggg                                dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
+ |  ESC stop       A-ENTER a new line   ^C clear             2 paths go with it
+ :     ddddd              ddddddddddd     dddddd             hhhhhhhhhhhhhhhhhh
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-default  2d         WK    38%
- :  SSSSSS                       dd         dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc interrupt   alt+enter a new line    2 paths go with it
- :     dddddddddd            ddddddddddd    hhhhhhhhhhhhhhhhhh
+ |  harbor  fix/timeout-default  2d                  WK    38%
+ :  SSSSSS                       dd                  dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC stop       A-ENTER a new line       2 paths go with it
+ :     ddddd              ddddddddddd       hhhhhhhhhhhhhhhhhh
 ######## 119x12
 == status (1 rows)
- |  AUTO     esc interrupt   alt+enter a new line   ctrl+c clear                            2 paths go with it
- :  gggg        dddddddddd            ddddddddddd         dddddd                            hhhhhhhhhhhhhhhhhh
+ |  AUTO     ESC stop       A-ENTER a new line   ^C clear                                   2 paths go with it
+ :  gggg        ddddd              ddddddddddd     dddddd                                   hhhhhhhhhhhhhhhhhh
 ######## 80x12
 == status (1 rows)
- |  AUTO     esc interrupt   alt+enter a new line            2 paths go with it
- :  gggg        dddddddddd            ddddddddddd            hhhhhhhhhhhhhhhhhh
+ |  AUTO     ESC stop       A-ENTER a new line   ^C clear    2 paths go with it
+ :  gggg        ddddd              ddddddddddd     dddddd    hhhhhhhhhhhhhhhhhh
 ######## 48x12
 == status (1 rows)
- |  AUTO     esc interrupt      2 paths go with it
- :  gggg        dddddddddd      hhhhhhhhhhhhhhhhhh
+ |  AUTO     ESC stop           2 paths go with it
+ :  gggg        ddddd           hhhhhhhhhhhhhhhhhh
 ######## 80x12 ascii
 == status (1 rows)
- |  AUTO     esc interrupt   alt+enter a new line            2 paths go with it
- :  gggg        dddddddddd            ddddddddddd            hhhhhhhhhhhhhhhhhh
+ |  AUTO     ESC stop       A-ENTER a new line   ^C clear    2 paths go with it
+ :  gggg        ddddd              ddddddddddd     dddddd    hhhhhhhhhhhhhhhhhh

@@ -18,11 +18,11 @@ and the ones the SVGs here use. The writfold.dev screens use the same hexes.
 | `Strong` | `--t-hi` | A tool's name, the main agent, a sent prompt | the terminal's foreground, bold (site: `#F5F6F9`) |
 | `Dim` | `--t-dim` | Secondary text: tool output, hints, statuses, the rule's file | `#858B98` |
 | `Faint` | `--t-faint` | Chrome: gutters, rules, square box corners, an idle meter cell | `#505562` |
-| `Accent` | `--t-accent` | The harness's own voice: `❯`, the text chevron `▸`, focus `▸`, `PLAN` | `#F05D3B` |
+| `Accent` | `--t-accent` | The harness's own voice: `❯`, the text chevron `▸`, focus `▸`, acting `/commands` & `/skills`, `PLAN` | `#F05D3B` |
 | `Good` | `--t-ok` | A call that returned, `complete`, a finished child, `AUTO` | `#4EC07A` |
 | `Bad` | `--t-err` | A failed or refused call, `✗`, a danger approval rail | `#F4586A` |
 | `Warn` | `--t-warn` | `next:`, `owes:`, `N uncertain calls`, low shares, `OPEN` | `#EAB642` |
-| `Host` | `--t-host` | What the harness did itself (`◆`), picked paths, `CONFIRM` | `#7E9EF0` |
+| `Host` | `--t-host` | What the harness did itself (`◆`), picked `@paths`, `CONFIRM` | `#7E9EF0` |
 | `Amber` | `--t-amber` | A running call, an active child, `partial`, `WAIT`/`RUN`, lit meter cells | `#D4A366` |
 
 ### Three tones for the model's text
@@ -106,7 +106,7 @@ not behind a row: the label of a tab and two cells on each side.
 
 | Fill | Meaning | Dark (bg / fg) | Light Cotton Paper (bg / fg) |
 |---|---|---|---|
-| `TabOpen` | The tab that is open | `#F05D3B` / `#131417`, bold | `#C83918` / `#FFFFFF`, bold |
+| `TabOpen` | The tab that is open | `#F05D3B` / `#131417`, bold | `#BD3212` / `#FFFFFF`, bold |
 | `TabDanger` | An open `OUTSIDE` or `PUBLISH` tab (paired with a `Bad` upper-left rail) | `#F4586A` / `#131417`, bold | `#CA2036` / `#FFFFFF`, bold |
 | `TabWait` | A request with no answer yet, `REVIEW`, and `FLOW` | `#24272F` / `#D5D8E0` | `#E6E9F0` / `#16181D` |
 | `TabYes` | A kept yes, or an answered question | `#163022` / `#C3F0D4` | `#DCF1E5` / `#134B2B` |
@@ -148,12 +148,12 @@ word tone until it reaches ≥ 4.5:1 on white in both 24-bit and 256-colour mode
 |---|---|---|---|
 | `Dim` | `#858B98` | `#5C6370` | 6.1:1 |
 | `Faint` | `#505562` | `#979EAB` | 2.7:1 (chrome, lighter than `Dim` as on the dark ground) |
-| `Accent` | `#F05D3B` | `#C83918` | 5.2:1 (256-colour step `130`, 4.7:1) |
-| `Good` | `#4EC07A` | `#1E7A45` | 5.4:1 |
-| `Bad` | `#F4586A` | `#CA2036` | 5.6:1 |
-| `Warn` | `#EAB642` | `#946400` | 5.1:1 |
-| `Host` | `#7E9EF0` | `#3557C7` | 6.3:1 |
-| `Amber` | `#D4A366` | `#9A5B14` | 5.4:1 |
+| `Accent` | `#F05D3B` | `#BD3212` | 5.8:1 (≥ 4.7:1 on `Focus`; 256-colour step `130`, 4.7:1) |
+| `Good` | `#4EC07A` | `#18713E` | 6.1:1 (≥ 4.9:1 on `Focus`) |
+| `Bad` | `#F4586A` | `#CA2036` | 5.6:1 (≥ 4.5:1 on `Focus`) |
+| `Warn` | `#EAB642` | `#865A00` | 6.0:1 (≥ 4.9:1 on `Focus`) |
+| `Host` | `#7E9EF0` | `#3557C7` | 6.3:1 (≥ 5.1:1 on `Focus`) |
+| `Amber` | `#D4A366` | `#925510` | 5.9:1 (≥ 4.8:1 on `Focus`) |
 | `Code` | `#66C5DB` | `#1A6D82` | 5.9:1 |
 | `Heat1`, `Heat2`, `Heat3` | `#5A392E`, `#9C4E38`, `#D96848` | `#E8C4B8`, `#DC8A72`, `#CE5432` | the ramp runs the other way: the busiest day is the darkest |
 
@@ -200,7 +200,9 @@ in code and on the site. Two differences:
 - **`Plain` and `Strong`, deliberate.** The site paints them `#E8E4DA` and `#FAF8F2`; the code uses
   the terminal's own foreground (bold for `Strong`), because bright white would vanish on a light
   terminal (`theme.rs`). The frames here are what the harness looks like on a dark terminal.
-- **The status box.** The site's older frames painted the branch green and `ctx`, `agents` and `auto`
-  in an ink of their own (`#B7B3A8`). The code is the design: the model is accent, the branch, `auto`,
-  `ctx` and `agents` are `Dim`, and the session id is `Faint`. A branch is not an outcome, so it is not
-  green. The frames here follow `status.rs`.
+- **The status line.** The site's older frames drew a rounded status box and painted the model in
+  `Accent`, the branch green, and `auto`/`ctx`/`agents` in `#B7B3A8`. Under Direction C (*Crisp
+  Swiss Grid*, #1900) the status line is frameless in three columns: the model is `Strong`, `AUTO`
+  is `Good`, `CONFIRM` is `Host`, `FLOW` is `TabWait`, `OPEN` is `ModeOpen`, `WK`/`CTX` labels are
+  `Dim` with `Amber` `▪` on `Faint` `▫` meters, and keys are `Plain` with `Dim` verbs. The frames
+  here follow `status.rs`.

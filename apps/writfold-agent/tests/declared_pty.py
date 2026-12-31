@@ -170,7 +170,7 @@ def skills():
 
 
 start('one', f'--run {RUN} --session s-skill')
-until_bar('one', 'esc esc rewind')
+until_bar('one', 'ESC×2 rewind')
 line('one', '/agents')
 until('one', 'no agent profile is declared')
 tmux('send-keys', '-t', 'one', 'C-c')

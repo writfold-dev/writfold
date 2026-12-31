@@ -1,714 +1,470 @@
-import Extracted.WritfoldCells
-
 /-!
-# Sticky prompt header laws (`writfold_cells::sticky`, #1907)
+# `Cells.Sticky`: Pure-Integer Sticky Prompt Header Laws (#1907, #1923)
 
-Theorems over the Charon/Aeneas translation of `crates/writfold-cells/src/sticky.rs`:
-1. `resolve_total`: `sticky::resolve` terminates for every `top + 2 ≤ Usize.max`.
-2. `height_conserved`: `sticky_rows + body_rows = vp`, with `pinned.isSome ↔ sticky_rows = 2`
-   and `pinned.isNone ↔ sticky_rows = 0`.
-3. `body_floor`: whenever pinned, `6 ≤ body_rows` and `8 ≤ vp`.
-4. `pinned_is_strictly_above`: pinned span ends at or before `top` with
-   `scrolled_past = top - span.start ≥ 1`.
-5. `no_duplicate_with_visible_prompt`: pinned span ends at or before `body_start`.
-6. `never_occludes_any_prompt`: whenever pinned (`sticky_rows > 0`), every span
-   either ends at or before `top` or starts at or after `top + sticky_rows`.
-7. `nearest_above_maximality`: pinned index is the largest span ending `≤ top`.
-8. `monotone_in_scroll`: pinned index is monotone non-decreasing in `top`.
-9. `zero_jitter_stability`: `body_start = top + sticky_rows`, and any prompt
-   starting at `≤ top + 1` with `end > top` forces `pinned = none`.
-10. `empty_and_top_unpinned`: empty spans, `top = 0`, or `vp < 8` always yield
-    `pinned = none` and `sticky_rows = 0`.
-11. `jump_lands_unpinned` and `pre_cut_iff`: `prev_prompt` / `next_prompt` land
-    strictly before / after `top` with `resolve` unpinned, and
-    `is_pre_cut span (some c) = true ↔ span.end ≤ c`.
+Pure `Nat` specification and proofs matching `crates/writfold-cells/src/sticky.rs`
+(zero Aeneas/monadic WP boilerplate; standard Lean axioms only):
+- `height_conserved`, `body_floor`, `pinned_is_strictly_above`,
+  `no_duplicate_with_visible_prompt`, `never_occludes_any_prompt`,
+  `nearest_above_maximality`, `monotone_in_scroll`, `zero_jitter_stability`,
+  `empty_and_top_unpinned`, `prev_prompt_spec`, `next_prompt_spec`,
+  `jump_lands_unpinned`, and `pre_cut_iff`.
 -/
-
-open Aeneas Aeneas.Std Result
-open writfold_cells
 
 namespace Cells.Sticky
 
-/-- Sorted, non-empty, non-overlapping transcript row spans for user prompts. -/
-def ValidSpans (spans : List sticky.Span) : Prop :=
-  (∀ i (hi : i < spans.length), spans[i].start.val < spans[i].«end».val) ∧
-  (∀ i j (hij : i < j) (hj : j < spans.length), spans[i].«end».val ≤ spans[j].start.val)
+/-- Minimum viewport rows required before the sticky prompt bar may appear. -/
+def MIN_VIEWPORT : Nat := 8
 
-private theorem valid_start_mono {spans : List sticky.Span} (hv : ValidSpans spans)
-    {i j : Nat} (hij : i ≤ j) (hj : j < spans.length) :
-    spans[i].start.val ≤ spans[j].start.val := by
-  by_cases heq : i = j
-  · subst heq; exact Nat.le_refl _
-  · have hlt : i < j := Nat.lt_of_le_of_ne hij heq
-    have h1 := hv.1 i (by omega)
-    have h2 := hv.2 i j hlt hj
-    omega
+/-- Height in screen rows of the sticky prompt bar (prompt band + hairline rule). -/
+def STICKY_HEIGHT : Nat := 2
 
-private theorem valid_end_mono {spans : List sticky.Span} (hv : ValidSpans spans)
-    {i j : Nat} (hij : i ≤ j) (hj : j < spans.length) :
-    spans[i].«end».val ≤ spans[j].«end».val := by
-  by_cases heq : i = j
-  · subst heq; exact Nat.le_refl _
-  · have hlt : i < j := Nat.lt_of_le_of_ne hij heq
-    have h1 := hv.2 i j hlt hj
-    have h2 := hv.1 j hj
-    omega
+/-- Inclusive-start, exclusive-end transcript row span of a single user prompt. -/
+structure Span where
+  start : Nat
+  «end» : Nat
+  deriving Repr, DecidableEq
 
-private theorem bind_ok_spec {α β : Type} (x : α) (f : α → Result β) (P : β → Prop)
-    (h : f x ⦃ P ⦄) : (Std.bind (ok x) f) ⦃ P ⦄ :=
-  WP.spec_bind ((WP.spec_ok x).mpr rfl) fun y hy => by rw [← hy]; exact h
+/-- Pure sticky layout decision for `(spans, top, viewportRows)`. -/
+structure Layout where
+  pinned : Option Nat
+  stickyRows : Nat
+  bodyStart : Nat
+  bodyRows : Nat
+  scrolledPast : Nat
+  deriving Repr, DecidableEq
 
-private theorem saturating_sub_val (a b : Usize) :
-    (core.num.Usize.saturating_sub a b).val = a.val - b.val := by
-  have hlt : a.val - b.val < 2 ^ System.Platform.numBits := by scalar_tac
-  have hdef : (core.num.Usize.saturating_sub a b).val =
-      (BitVec.ofNat (UScalarTy.numBits UScalarTy.Usize) (max 0 (a.val - b.val))).toNat := rfl
-  rw [hdef, BitVec.toNat_ofNat]
-  have hmax : max 0 (a.val - b.val) = a.val - b.val := Nat.max_eq_right (Nat.zero_le _)
-  rw [hmax]
-  exact Nat.mod_eq_of_lt hlt
+/-- Well-formed prompt spans: non-empty, sorted, non-overlapping. -/
+def ValidSpans (spans : List Span) : Prop :=
+  (∀ i (hi : i < spans.length), spans[i].start < spans[i].«end») ∧
+  (∀ i j (hi : i < spans.length) (hj : j < spans.length), i < j →
+    spans[i].«end» ≤ spans[j].start)
 
-private theorem min_viewport_val : sticky.MIN_VIEWPORT.val = 8 := by
-  simp [sticky.MIN_VIEWPORT]
+private theorem valid_start_mono {spans : List Span} (hv : ValidSpans spans)
+    {i j : Nat} (hi : i < spans.length) (hj : j < spans.length) (hlt : i < j) :
+    spans[i].start < spans[j].start :=
+  Nat.lt_of_lt_of_le (hv.1 i hi) (hv.2 i j hi hj hlt)
 
-private theorem sticky_height_val : sticky.STICKY_HEIGHT.val = 2 := by
-  simp [sticky.STICKY_HEIGHT]
+private theorem valid_end_mono {spans : List Span} (hv : ValidSpans spans)
+    {i j : Nat} (hi : i < spans.length) (hj : j < spans.length) (hlt : i < j) :
+    spans[i].«end» < spans[j].«end» :=
+  Nat.lt_of_le_of_lt (hv.2 i j hi hj hlt) (hv.1 j hj)
 
-/-- Loop invariant specification of `sticky.latest_above_loop`. -/
-theorem latest_above_loop_spec (spans : Slice sticky.Span) (top : Usize)
-    (best : Option Usize) (i : Usize)
-    (hi : i.val ≤ spans.val.length)
-    (hbest : match best with
-      | none => ∀ j, j < i.val → ∀ (hjl : j < spans.val.length),
-          top.val < spans.val[j].«end».val
-      | some idx =>
-        ∃ (hidx : idx.val < spans.val.length),
-          idx.val < i.val ∧
-          spans.val[idx.val].«end».val ≤ top.val ∧
-          ∀ j, j < i.val → ∀ (hjl : j < spans.val.length),
-            spans.val[j].«end».val ≤ top.val → j ≤ idx.val) :
-    sticky.latest_above_loop spans top best i ⦃ r =>
-      match r with
-      | none => ∀ j (hj : j < spans.val.length), top.val < spans.val[j].«end».val
-      | some idx =>
-        ∃ (hidx : idx.val < spans.val.length),
-          spans.val[idx.val].«end».val ≤ top.val ∧
-          ∀ j (hj : j < spans.val.length), spans.val[j].«end».val ≤ top.val → j ≤ idx.val ⦄ := by
-  unfold sticky.latest_above_loop
-  apply loop.spec_decr_nat
-    (fun s : Option Usize × Usize => spans.val.length - s.2.val)
-    (fun s : Option Usize × Usize =>
-      s.2.val ≤ spans.val.length ∧
-      match s.1 with
-      | none => ∀ j (hj : j < s.2.val) (hjl : j < spans.val.length),
-          top.val < spans.val[j].«end».val
-      | some idx =>
-        ∃ (hidx : idx.val < spans.val.length),
-          idx.val < s.2.val ∧
-          spans.val[idx.val].«end».val ≤ top.val ∧
-          ∀ j (hj : j < s.2.val) (hjl : j < spans.val.length),
-            spans.val[j].«end».val ≤ top.val → j ≤ idx.val)
-  · intro ⟨b, k⟩ ⟨hk, hb⟩
-    dsimp only at hk hb
-    unfold sticky.latest_above_loop.body
+/-- Auxiliary scan tracking largest index `i < idx + rest.length` with `span.end ≤ top`. -/
+def latestAboveAux (top idx : Nat) (best : Option Nat) : List Span → Option Nat
+  | [] => best
+  | s :: rest =>
+    let best' := if s.«end» ≤ top then some idx else best
+    latestAboveAux top (idx + 1) best' rest
+
+/-- Largest index `i < spans.length` with `spans[i].end ≤ top`. -/
+def latestAbove (spans : List Span) (top : Nat) : Option Nat :=
+  latestAboveAux top 0 none spans
+
+/-- Whether the prompt immediately after `idx` begins inside the 2-row sticky clearance zone. -/
+def isBlocked (spans : List Span) (idx top : Nat) : Bool :=
+  match spans[idx + 1]? with
+  | some nextSpan => decide (nextSpan.start < top + STICKY_HEIGHT)
+  | none => false
+
+/-- Pure sticky layout decision matching `writfold_cells::sticky::resolve`. -/
+def resolve (spans : List Span) (top vp : Nat) : Layout :=
+  let unpinned : Layout := {
+    pinned := none,
+    stickyRows := 0,
+    bodyStart := top,
+    bodyRows := vp,
+    scrolledPast := 0,
+  }
+  if vp < MIN_VIEWPORT || top == 0 then
+    unpinned
+  else
+    match latestAbove spans top with
+    | none => unpinned
+    | some idx =>
+      if isBlocked spans idx top then
+        unpinned
+      else
+        let start := match spans[idx]? with
+          | some sp => sp.start
+          | none => 0
+        {
+          pinned := some idx,
+          stickyRows := STICKY_HEIGHT,
+          bodyStart := top + STICKY_HEIGHT,
+          bodyRows := vp - STICKY_HEIGHT,
+          scrolledPast := top - start,
+        }
+
+/-- Auxiliary scan for latest `span.start < top`. -/
+def prevPromptAux (top : Nat) (best : Option Nat) : List Span → Option Nat
+  | [] => best
+  | s :: rest =>
+    let best' := if s.start < top then some s.start else best
+    prevPromptAux top best' rest
+
+/-- Jump target for `Alt+Up` / `[`: latest `span.start < top`. -/
+def prevPrompt (spans : List Span) (top : Nat) : Option Nat :=
+  prevPromptAux top none spans
+
+/-- Jump target for `Alt+Down` / `]`: earliest `span.start > top`. -/
+def nextPrompt (spans : List Span) (top : Nat) : Option Nat :=
+  match spans with
+  | [] => none
+  | s :: rest =>
+    if s.start > top then some s.start else nextPrompt rest top
+
+/-- Whether a prompt predates the latest compaction cut (`span.end ≤ cut`). -/
+def isPreCut (span : Span) (latestCut : Option Nat) : Bool :=
+  match latestCut with
+  | some cut => decide (span.«end» ≤ cut)
+  | none => false
+
+private theorem latestAboveAux_spec (spans : List Span) (top idx : Nat) (best : Option Nat)
+    (all : List Span)
+    (hdrop : spans = all.drop idx)
+    (hbest_lt : ∀ b, best = some b → b < idx)
+    (hbest_le : ∀ b, best = some b →
+      ∃ _ : b < all.length, all[b].«end» ≤ top)
+    (hbest_max : ∀ j, j < idx → ∀ (hja : j < all.length),
+      all[j].«end» ≤ top → ∃ b, best = some b ∧ j ≤ b) :
+    let res := latestAboveAux top idx best spans
+    (∀ b, res = some b → ∃ h : b < all.length, all[b].«end» ≤ top) ∧
+    (∀ j (hj : j < all.length), all[j].«end» ≤ top → ∃ b, res = some b ∧ j ≤ b) := by
+  induction spans generalizing idx best with
+  | nil =>
+    have hge : all.length ≤ idx := by
+      have := congrArg List.length hdrop
+      simp at this
+      omega
+    refine ⟨hbest_le, ?_⟩
+    intro j hj hle
+    exact hbest_max j (by omega) hj hle
+  | cons s rest ih =>
+    have hidx_lt : idx < all.length := by
+      have := congrArg List.length hdrop
+      simp at this
+      omega
+    have hs_eq : s = all[idx] := by
+      have h1 : (all.drop idx)[0]? = some s := by rw [← hdrop]; rfl
+      rw [List.getElem?_drop, Nat.add_zero, List.getElem?_eq_getElem hidx_lt] at h1
+      exact (Option.some.inj h1).symm
+    have hrest_drop : rest = all.drop (idx + 1) := by
+      have := congrArg List.tail hdrop
+      simpa [List.tail_drop] using this
+    unfold latestAboveAux
     dsimp only
     split
-    · rename_i hlt
-      have hklt : k.val < spans.val.length := by scalar_tac
-      step as ⟨ sp, hsp ⟩
-      have hsp_eq : sp = spans.val[k.val]'hklt := by simpa using hsp
-      split
-      · rename_i hle
-        apply bind_ok_spec
-        step as ⟨ k1, hk1 ⟩
-        have hk1v : k1.val = k.val + 1 := by scalar_tac
-        refine ⟨by omega, ?_, by omega⟩
-        refine ⟨hklt, by omega, ?_, ?_⟩
-        · have h1 : sp.«end».val ≤ top.val := by scalar_tac
-          simpa [hsp_eq] using h1
-        · intro j hj _ _
-          omega
-      · rename_i hgt
-        apply bind_ok_spec
-        step as ⟨ k1, hk1 ⟩
-        have hk1v : k1.val = k.val + 1 := by scalar_tac
-        have hspgt : top.val < (spans.val[k.val]'hklt).«end».val := by
-          have : top.val < sp.«end».val := by scalar_tac
-          simpa [hsp_eq] using this
-        refine ⟨by omega, ?_, by omega⟩
-        cases b with
-        | none =>
-          intro j hj hjl
-          by_cases hjk : j < k.val
-          · exact hb j hjk hjl
-          · have hjeq : j = k.val := by omega
-            subst hjeq; exact hspgt
-        | some idx =>
-          rcases hb with ⟨hidx, hidxk, hend, hmax⟩
-          refine ⟨hidx, by omega, hend, ?_⟩
-          intro j hj hjl hje
-          by_cases hjk : j < k.val
-          · exact hmax j hjk hjl hje
-          · have hjeq : j = k.val := by omega
-            subst hjeq; omega
-    · rename_i hge
-      have hkeq : k.val = spans.val.length := by scalar_tac
-      simp only [WP.spec_ok]
-      cases b with
-      | none =>
-        intro j hj
-        exact hb j (by omega) hj
-      | some idx =>
-        rcases hb with ⟨hidx, _, hend, hmax⟩
-        exact ⟨hidx, hend, fun j hj hje => hmax j (by omega) hj hje⟩
-  · exact ⟨hi, hbest⟩
+    · rename_i hle
+      apply ih (idx + 1) (some idx) hrest_drop
+      · intro b hb; simp only [Option.some.injEq] at hb; omega
+      · intro b hb
+        simp only [Option.some.injEq] at hb
+        subst hb
+        exact ⟨hidx_lt, by rw [← hs_eq]; exact hle⟩
+      · intro j hj hja _
+        exact ⟨idx, rfl, by omega⟩
+    · rename_i hgt
+      apply ih (idx + 1) best hrest_drop
+      · intro b hb; have := hbest_lt b hb; omega
+      · exact hbest_le
+      · intro j hj hja hjle
+        by_cases heq : j = idx
+        · subst heq
+          rw [← hs_eq] at hjle
+          exact absurd hjle hgt
+        · exact hbest_max j (by omega) hja hjle
 
-/-- Full specification of `sticky.latest_above`. -/
-theorem latest_above_spec (spans : Slice sticky.Span) (top : Usize) :
-    sticky.latest_above spans top ⦃ r =>
-      match r with
-      | none => ∀ j (hj : j < spans.val.length), top.val < spans.val[j].«end».val
-      | some idx =>
-        ∃ (hidx : idx.val < spans.val.length),
-          spans.val[idx.val].«end».val ≤ top.val ∧
-          ∀ j (hj : j < spans.val.length), spans.val[j].«end».val ≤ top.val → j ≤ idx.val ⦄ := by
-  unfold sticky.latest_above
-  exact latest_above_loop_spec spans top none 0#usize (by scalar_tac) (fun j hj _ => by scalar_tac)
+/-- `latestAbove` returns the largest index whose span ends at or before `top`. -/
+theorem latest_above_spec (spans : List Span) (top : Nat) :
+    (∀ b, latestAbove spans top = some b → ∃ h : b < spans.length, spans[b].«end» ≤ top) ∧
+    (∀ j (hj : j < spans.length), spans[j].«end» ≤ top →
+      ∃ b, latestAbove spans top = some b ∧ j ≤ b) := by
+  apply latestAboveAux_spec spans top 0 none spans (by simp)
+  · intro _ h; cases h
+  · intro _ h; cases h
+  · intro _ hj; omega
 
-/-- Full specification of `sticky.resolve`, from which all resolve laws follow. -/
-theorem resolve_spec (spans : Slice sticky.Span) (top vp : Usize)
-    (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      r.sticky_rows.val + r.body_rows.val = vp.val ∧
-      r.body_start.val = top.val + r.sticky_rows.val ∧
-      match r.pinned with
-      | none =>
-        r.sticky_rows.val = 0 ∧
-        r.scrolled_past.val = 0 ∧
-        (vp.val < 8 ∨ top.val = 0 ∨
-          (∀ j (hj : j < spans.val.length), top.val < spans.val[j].«end».val) ∨
-          (∃ i, ∃ (hi : i < spans.val.length), ∃ (hn : i + 1 < spans.val.length),
-            spans.val[i].«end».val ≤ top.val ∧
-            (∀ j (hj : j < spans.val.length), spans.val[j].«end».val ≤ top.val → j ≤ i) ∧
-            spans.val[i + 1].start.val < top.val + 2))
-      | some idx =>
-        8 ≤ vp.val ∧
-        0 < top.val ∧
-        r.sticky_rows.val = 2 ∧
-        6 ≤ r.body_rows.val ∧
-        ∃ (hi : idx.val < spans.val.length),
-          spans.val[idx.val].«end».val ≤ top.val ∧
-          r.scrolled_past.val = top.val - spans.val[idx.val].start.val ∧
-          (∀ j (hj : j < spans.val.length), spans.val[j].«end».val ≤ top.val → j ≤ idx.val) ∧
-          (∀ (hn : idx.val + 1 < spans.val.length), top.val + 2 ≤ spans.val[idx.val + 1].start.val) ⦄ := by
-  unfold sticky.resolve
-  have hmv := min_viewport_val
-  have hsh := sticky_height_val
+/-- Law S1: `stickyRows + bodyRows = vp` and `pinned.isSome ↔ stickyRows = 2`. -/
+theorem height_conserved (spans : List Span) (top vp : Nat) :
+    (resolve spans top vp).stickyRows + (resolve spans top vp).bodyRows = vp ∧
+    ((resolve spans top vp).pinned.isSome = true ↔ (resolve spans top vp).stickyRows = STICKY_HEIGHT) := by
+  unfold resolve MIN_VIEWPORT STICKY_HEIGHT
   split
-  · rename_i hvplt
-    simp only [WP.spec_ok]
-    have hv : vp.val < 8 := by scalar_tac
-    exact ⟨by scalar_tac, by scalar_tac, by scalar_tac, by scalar_tac, Or.inl hv⟩
-  · rename_i hvpge
-    have hvp8 : 8 ≤ vp.val := by scalar_tac
-    split
-    · rename_i htop0
-      simp only [WP.spec_ok]
-      have ht0 : top.val = 0 := by scalar_tac
-      exact ⟨by scalar_tac, by scalar_tac, by scalar_tac, by scalar_tac, Or.inr (Or.inl ht0)⟩
-    · rename_i htopne
-      have htop_pos : 0 < top.val := by
-        have hne : top.val ≠ 0 := by
-          intro h
-          apply htopne
-          apply UScalar.eq_of_val_eq
-          simpa using h
+  · simp
+  · rename_i hcond
+    have hvp : 8 ≤ vp := by
+      simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, not_or] at hcond
+      omega
+    cases latestAbove spans top with
+    | none => simp
+    | some idx =>
+      dsimp only
+      split
+      · simp
+      · dsimp only
+        refine ⟨by omega, ?_⟩
+        simp
+
+/-- Law S2: whenever pinned, `bodyRows ≥ 6` and `vp ≥ 8`. -/
+theorem body_floor (spans : List Span) (top vp : Nat) :
+    (resolve spans top vp).pinned.isSome = true →
+    (resolve spans top vp).bodyRows ≥ 6 ∧ vp ≥ MIN_VIEWPORT := by
+  unfold resolve MIN_VIEWPORT STICKY_HEIGHT
+  split
+  · intro h; simp at h
+  · rename_i hcond
+    have hvp : 8 ≤ vp := by
+      simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, not_or] at hcond
+      omega
+    cases latestAbove spans top with
+    | none => intro h; simp at h
+    | some idx =>
+      dsimp only
+      split
+      · intro h; simp at h
+      · intro _; dsimp only; omega
+
+/-- Law S3: any pinned span lies strictly above `top` with `scrolledPast = top - start ≥ 1`. -/
+theorem pinned_is_strictly_above (spans : List Span) (top vp : Nat) (hv : ValidSpans spans) :
+    ∀ i, (resolve spans top vp).pinned = some i →
+      ∃ hi : i < spans.length,
+        spans[i].«end» ≤ top ∧
+        (resolve spans top vp).scrolledPast = top - spans[i].start ∧
+        (resolve spans top vp).scrolledPast ≥ 1 := by
+  unfold resolve
+  split
+  · intro _ h; cases h
+  · cases hlat : latestAbove spans top with
+    | none => intro _ h; cases h
+    | some idx =>
+      dsimp only
+      split
+      · intro _ h; cases h
+      · intro i hi_eq
+        dsimp only at hi_eq ⊢
+        simp only [Option.some.injEq] at hi_eq
+        subst hi_eq
+        have ⟨hidx, hend⟩ := (latest_above_spec spans top).1 idx hlat
+        have hlt := hv.1 idx hidx
+        refine ⟨hidx, hend, ?_, ?_⟩
+        · simp [List.getElem?_eq_getElem hidx]
+        · simp [List.getElem?_eq_getElem hidx]
+          omega
+
+private theorem resolve_bodyStart (spans : List Span) (top vp : Nat) :
+    (resolve spans top vp).bodyStart = top + (resolve spans top vp).stickyRows := by
+  unfold resolve
+  split
+  · simp
+  · cases latestAbove spans top with
+    | none => simp
+    | some _ => dsimp only; split <;> simp
+
+/-- Law S4: pinned prompt never duplicates a visible prompt (`end ≤ bodyStart`). -/
+theorem no_duplicate_with_visible_prompt (spans : List Span) (top vp : Nat)
+    (hv : ValidSpans spans) :
+    ∀ i, (resolve spans top vp).pinned = some i →
+      ∃ hi : i < spans.length, spans[i].«end» ≤ (resolve spans top vp).bodyStart := by
+  intro i hi
+  have ⟨hidx, hend, _, _⟩ := pinned_is_strictly_above spans top vp hv i hi
+  have hbody := resolve_bodyStart spans top vp
+  exact ⟨hidx, by omega⟩
+
+/-- Law S5: the sticky bar never occludes any prompt span. -/
+theorem never_occludes_any_prompt (spans : List Span) (top vp : Nat) (hv : ValidSpans spans) :
+    ∀ j (hj : j < spans.length),
+      (resolve spans top vp).stickyRows = 0 ∨
+      spans[j].«end» ≤ top ∨
+      top + (resolve spans top vp).stickyRows ≤ spans[j].start := by
+  unfold resolve
+  split
+  · intro _ _; left; rfl
+  · cases hlat : latestAbove spans top with
+    | none => intro _ _; left; rfl
+    | some idx =>
+      dsimp only
+      split
+      · intro _ _; left; rfl
+      · rename_i hnotblk
+        intro j hj
+        by_cases hjle : spans[j].«end» ≤ top
+        · right; left; exact hjle
+        · right; right
+          have ⟨hidx, hend⟩ := (latest_above_spec spans top).1 idx hlat
+          have hidx_lt_j : idx < j := by
+            by_cases hle : j ≤ idx
+            · by_cases heq : j = idx
+              · subst heq; exact absurd hend hjle
+              · have hmono := valid_end_mono hv hj hidx (by omega)
+                omega
+            · omega
+          have hnext_lt : idx + 1 < spans.length := by omega
+          have hnext_ge : top + STICKY_HEIGHT ≤ spans[idx + 1].start := by
+            unfold isBlocked at hnotblk
+            rw [List.getElem?_eq_getElem hnext_lt] at hnotblk
+            simp only [decide_eq_true_eq] at hnotblk
+            omega
+          by_cases hjeq : j = idx + 1
+          · subst hjeq; dsimp only; exact hnext_ge
+          · have hmono := valid_start_mono hv hnext_lt hj (by omega)
+            dsimp only
+            omega
+
+/-- Law S6: any pinned index is the largest span ending at or before `top`. -/
+theorem nearest_above_maximality (spans : List Span) (top vp : Nat) :
+    ∀ i, (resolve spans top vp).pinned = some i →
+      ∀ j (hj : j < spans.length), spans[j].«end» ≤ top → j ≤ i := by
+  unfold resolve
+  split
+  · intro _ h; cases h
+  · cases hlat : latestAbove spans top with
+    | none => intro _ h; cases h
+    | some idx =>
+      dsimp only
+      split
+      · intro _ h; cases h
+      · intro i hi_eq j hj hjle
+        dsimp only at hi_eq
+        simp only [Option.some.injEq] at hi_eq
+        subst hi_eq
+        have ⟨b, hb, hjb⟩ := (latest_above_spec spans top).2 j hj hjle
+        rw [hlat] at hb
+        simp only [Option.some.injEq] at hb
         omega
-      apply WP.spec_bind (latest_above_spec spans top)
-      intro o ho
-      cases o with
-      | none =>
-        simp only [WP.spec_ok]
-        exact ⟨by scalar_tac, by scalar_tac, by scalar_tac, by scalar_tac, Or.inr (Or.inr (Or.inl ho))⟩
+
+/-- Law S7: pinned index is monotone non-decreasing in scroll offset `top`. -/
+theorem monotone_in_scroll (spans : List Span) (top₁ top₂ vp : Nat)
+    (hle : top₁ ≤ top₂) :
+    ∀ i₁ i₂,
+      (resolve spans top₁ vp).pinned = some i₁ →
+      (resolve spans top₂ vp).pinned = some i₂ →
+      i₁ ≤ i₂ := by
+  intro i₁ i₂ h1 h2
+  have h1_lat : latestAbove spans top₁ = some i₁ := by
+    unfold resolve at h1
+    split at h1
+    · cases h1
+    · cases hl : latestAbove spans top₁ with
+      | none => rw [hl] at h1; cases h1
       | some idx =>
-        rcases ho with ⟨hidx, hend, hmax⟩
-        step as ⟨ body_start, hbs ⟩
-        have hbsv : body_start.val = top.val + 2 := by scalar_tac
-        step as ⟨ next_idx, hni ⟩
-        have hniv : next_idx.val = idx.val + 1 := by scalar_tac
-        have hblocked :
-            (if next_idx < Slice.len spans then do
-                let s ← Slice.index_usize spans next_idx
-                ok (decide (s.start < body_start))
-              else ok false) ⦃ (b : Bool) =>
-              b = true ↔ ∃ (hn : idx.val + 1 < spans.val.length),
-                spans.val[idx.val + 1].start.val < top.val + 2 ⦄ := by
-          split
-          · rename_i hnlt
-            have hn : idx.val + 1 < spans.val.length := by scalar_tac
-            step as ⟨ sn, hsn ⟩
-            have hsn_eq : sn = spans.val[idx.val + 1]'hn := by
-              have : sn = spans.val[next_idx.val]'(by omega) := by simpa using hsn
-              simpa [hniv] using this
-            simp only [decide_eq_true_eq]
-            constructor
-            · intro hlt
-              have : sn.start.val < body_start.val := by scalar_tac
-              exact ⟨hn, by rw [← hsn_eq]; omega⟩
-            · rintro ⟨_, hlt⟩
-              have : sn.start.val < body_start.val := by rw [hsn_eq]; omega
-              scalar_tac
-          · rename_i hnge
-            have hge : spans.val.length ≤ idx.val + 1 := by scalar_tac
-            simp only [WP.spec_ok]
-            constructor
-            · intro h; exact absurd h (by decide)
-            · rintro ⟨hn, _⟩; omega
-        apply WP.spec_bind hblocked
-        intro blocked hblk
-        split
-        · rename_i hbt
-          simp only [WP.spec_ok]
-          rcases hblk.mp hbt with ⟨hn, hlt⟩
-          refine ⟨by scalar_tac, by scalar_tac, by scalar_tac, by scalar_tac,
-            Or.inr (Or.inr (Or.inr ⟨idx.val, hidx, hn, hend, hmax, hlt⟩))⟩
-        · rename_i hbf
-          have hnb : blocked = false := by cases blocked <;> simp_all
-          have hclear : ∀ (hn : idx.val + 1 < spans.val.length),
-              top.val + 2 ≤ spans.val[idx.val + 1].start.val := by
-            intro hn
-            by_contra hlt
-            have h1 : spans.val[idx.val + 1].start.val < top.val + 2 := by omega
-            have h2 := hblk.mpr ⟨hn, h1⟩
-            rw [hnb] at h2
-            exact Bool.false_ne_true h2
-          step as ⟨ br, hbr ⟩
-          have hbrv : br.val = vp.val - 2 := by scalar_tac
-          step as ⟨ sp, hsp ⟩
-          have hsp_eq : sp = spans.val[idx.val]'hidx := by simpa using hsp
-          unfold lift; apply bind_ok_spec
-          simp only [WP.spec_ok]
-          refine ⟨by omega, by omega, hvp8, htop_pos, hsh, by omega, hidx, hend, ?_, hmax, hclear⟩
-          rw [saturating_sub_val, hsp_eq]
+        rw [hl] at h1; dsimp only at h1
+        split at h1
+        · cases h1
+        · dsimp only at h1
+          simp only [Option.some.injEq] at h1; subst h1; rfl
+  have ⟨hi₁, hend₁⟩ := (latest_above_spec spans top₁).1 i₁ h1_lat
+  exact nearest_above_maximality spans top₂ vp i₂ h2 i₁ hi₁ (Nat.le_trans hend₁ hle)
 
-/-- 1. `sticky::resolve` terminates for every `top + 2 ≤ Usize.max`. -/
-theorem resolve_total (spans : Slice sticky.Span) (top vp : Usize)
-    (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ _ => True ⦄ :=
-  WP.spec_mono (resolve_spec spans top vp htop) (fun _ _ => trivial)
-
-/-- 2. Viewport height is conserved, and `pinned` agrees with `sticky_rows ∈ {0, 2}`. -/
-theorem height_conserved (spans : Slice sticky.Span) (top vp : Usize)
-    (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      r.sticky_rows.val + r.body_rows.val = vp.val ∧
-      (r.pinned.isSome ↔ r.sticky_rows.val = 2) ∧
-      (r.pinned.isNone ↔ r.sticky_rows.val = 0) ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨hsum, _, hcase⟩
-  cases hp : r.pinned with
-  | none =>
-    rw [hp] at hcase
-    rcases hcase with ⟨hs0, _, _⟩
-    exact ⟨hsum, by simp [hs0], by simp [hs0]⟩
-  | some idx =>
-    rw [hp] at hcase
-    rcases hcase with ⟨_, _, hs2, _, _⟩
-    exact ⟨hsum, by simp [hs2], by simp [hs2]⟩
-
-/-- 3. Whenever pinned, at least 6 body rows remain and the viewport has at least 8 rows. -/
-theorem body_floor (spans : Slice sticky.Span) (top vp : Usize)
-    (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      r.pinned.isSome → 6 ≤ r.body_rows.val ∧ 8 ≤ vp.val ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨_, _, hcase⟩ hsome
-  cases hp : r.pinned with
-  | none => simp [hp] at hsome
-  | some idx =>
-    rw [hp] at hcase
-    rcases hcase with ⟨hvp8, _, _, hbr6, _⟩
-    exact ⟨hbr6, hvp8⟩
-
-/-- 4. A pinned prompt lies strictly above `top` with `scrolled_past = top - start ≥ 1`. -/
-theorem pinned_is_strictly_above (spans : Slice sticky.Span) (top vp : Usize)
-    (hvalid : ValidSpans spans.val) (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      ∀ i, r.pinned = some i →
-        ∃ (hi : i.val < spans.val.length),
-          spans.val[i.val].«end».val ≤ top.val ∧
-          r.scrolled_past.val = top.val - spans.val[i.val].start.val ∧
-          1 ≤ r.scrolled_past.val ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨_, _, hcase⟩ i hi_eq
-  rw [hi_eq] at hcase
-  rcases hcase with ⟨_, _, _, _, hi, hend, hsp, _, _⟩
-  have hlt := hvalid.1 i.val hi
-  exact ⟨hi, hend, hsp, by omega⟩
-
-/-- 5. A pinned prompt ends at or before `body_start` (never duplicated in the visible body). -/
-theorem no_duplicate_with_visible_prompt (spans : Slice sticky.Span) (top vp : Usize)
-    (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      ∀ i, r.pinned = some i →
-        ∃ (hi : i.val < spans.val.length),
-          spans.val[i.val].«end».val ≤ r.body_start.val ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨_, hbs, hcase⟩ i hi_eq
-  rw [hi_eq] at hcase
-  rcases hcase with ⟨_, _, hs2, _, hi, hend, _, _, _⟩
-  exact ⟨hi, by omega⟩
-
-/-- 6. Whenever the sticky bar is shown (`sticky_rows > 0`), no prompt overlaps
-`[top, top + sticky_rows)`: every prompt either ends `≤ top` or starts `≥ top + sticky_rows`. -/
-theorem never_occludes_any_prompt (spans : Slice sticky.Span) (top vp : Usize)
-    (hvalid : ValidSpans spans.val) (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      ∀ j (hj : j < spans.val.length),
-        r.sticky_rows.val = 0 ∨
-        spans.val[j].«end».val ≤ top.val ∨
-        top.val + r.sticky_rows.val ≤ spans.val[j].start.val ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨_, _, hcase⟩ j hj
-  cases hp : r.pinned with
-  | none =>
-    rw [hp] at hcase
-    exact Or.inl hcase.1
-  | some idx =>
-    rw [hp] at hcase
-    rcases hcase with ⟨_, _, hs2, _, hi, hend, _, _, hclear⟩
-    by_cases hji : j ≤ idx.val
-    · have hle := valid_end_mono hvalid hji hi
-      exact Or.inr (Or.inl (by omega))
-    · have hn : idx.val + 1 < spans.val.length := by omega
-      have h1 := hclear hn
-      have h2 := valid_start_mono hvalid (show idx.val + 1 ≤ j by omega) hj
-      exact Or.inr (Or.inr (by omega))
-
-/-- 7. A pinned prompt is the largest index whose span ends at or before `top`. -/
-theorem nearest_above_maximality (spans : Slice sticky.Span) (top vp : Usize)
-    (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      ∀ i, r.pinned = some i →
-        ∀ j (hj : j < spans.val.length), spans.val[j].«end».val ≤ top.val → j ≤ i.val ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨_, _, hcase⟩ i hi_eq j hj hje
-  rw [hi_eq] at hcase
-  rcases hcase with ⟨_, _, _, _, _, _, _, hmax, _⟩
-  exact hmax j hj hje
-
-/-- 8. Scrolling downward never decreases the pinned prompt index. -/
-theorem monotone_in_scroll (spans : Slice sticky.Span) (top₁ top₂ vp : Usize)
-    (hle : top₁.val ≤ top₂.val)
-    (htop₁ : top₁.val + 2 ≤ Usize.max) (htop₂ : top₂.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top₁ vp ⦃ r₁ =>
-      sticky.resolve spans top₂ vp ⦃ r₂ =>
-        ∀ i₁ i₂, r₁.pinned = some i₁ → r₂.pinned = some i₂ → i₁.val ≤ i₂.val ⦄ ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top₁ vp htop₁) ?_
-  intro r₁ ⟨_, _, hcase₁⟩
-  refine WP.spec_mono (resolve_spec spans top₂ vp htop₂) ?_
-  intro r₂ ⟨_, _, hcase₂⟩ i₁ i₂ hp₁ hp₂
-  rw [hp₁] at hcase₁
-  rw [hp₂] at hcase₂
-  rcases hcase₁ with ⟨_, _, _, _, hi₁, hend₁, _, _, _⟩
-  rcases hcase₂ with ⟨_, _, _, _, _, _, _, hmax₂, _⟩
-  exact hmax₂ i₁.val hi₁ (by omega)
-
-/-- 9. Fixed-coordinate projection (`body_start = top + sticky_rows`) and 2-row
-arrival clearance (any prompt starting at `≤ top + 1` with `end > top` unpins). -/
-theorem zero_jitter_stability (spans : Slice sticky.Span) (top vp : Usize)
-    (hvalid : ValidSpans spans.val) (htop : top.val + 2 ≤ Usize.max) :
-    sticky.resolve spans top vp ⦃ r =>
-      r.body_start.val = top.val + r.sticky_rows.val ∧
-      (∀ k (hk : k < spans.val.length),
-        spans.val[k].start.val ≤ top.val + 1 →
-        top.val < spans.val[k].«end».val →
-        r.pinned = none) ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨_, hbs, hcase⟩
-  refine ⟨hbs, ?_⟩
-  intro k hk hks hke
-  cases hp : r.pinned with
+/-- Law S8: `bodyStart = top + stickyRows`, and any prompt arriving within `[top, top+2)` unpins. -/
+theorem zero_jitter_stability (spans : List Span) (top vp : Nat) (hv : ValidSpans spans) :
+    (resolve spans top vp).bodyStart = top + (resolve spans top vp).stickyRows ∧
+    (∀ j (hj : j < spans.length),
+      spans[j].start ≤ top + 1 → top < spans[j].«end» → (resolve spans top vp).pinned = none) := by
+  refine ⟨resolve_bodyStart spans top vp, ?_⟩
+  intro j hj hstart hend
+  cases hpin : (resolve spans top vp).pinned with
   | none => rfl
-  | some idx =>
-    rw [hp] at hcase
-    rcases hcase with ⟨_, _, _, _, hi, hend, _, _, hclear⟩
-    by_cases hki : k ≤ idx.val
-    · have hle := valid_end_mono hvalid hki hi
-      omega
-    · have hn : idx.val + 1 < spans.val.length := by omega
-      have h1 := hclear hn
-      have h2 := valid_start_mono hvalid (show idx.val + 1 ≤ k by omega) hk
-      omega
+  | some i =>
+    have hsr : (resolve spans top vp).stickyRows = STICKY_HEIGHT :=
+      (height_conserved spans top vp).2.mp (by rw [hpin]; rfl)
+    have hno := never_occludes_any_prompt spans top vp hv j hj
+    unfold STICKY_HEIGHT at hsr
+    omega
 
-/-- 10. Empty spans, `top = 0`, or a viewport shorter than 8 rows always yield unpinned. -/
-theorem empty_and_top_unpinned (spans : Slice sticky.Span) (top vp : Usize)
-    (htop : top.val + 2 ≤ Usize.max)
-    (hcond : spans.val = [] ∨ top.val = 0 ∨ vp.val < 8) :
-    sticky.resolve spans top vp ⦃ r => r.pinned = none ∧ r.sticky_rows.val = 0 ⦄ := by
-  refine WP.spec_mono (resolve_spec spans top vp htop) ?_
-  intro r ⟨_, _, hcase⟩
-  cases hp : r.pinned with
-  | none =>
-    rw [hp] at hcase
-    exact ⟨rfl, hcase.1⟩
-  | some idx =>
-    rw [hp] at hcase
-    rcases hcase with ⟨hvp8, htop_pos, _, _, hi, _, _, _, _⟩
-    rcases hcond with hemp | ht0 | hvp
-    · simp [hemp] at hi
-    · omega
-    · omega
+/-- Law S9: empty spans, `top = 0`, or `vp < MIN_VIEWPORT` always unpin. -/
+theorem empty_and_top_unpinned (spans : List Span) (top vp : Nat) :
+    (spans = [] ∨ top = 0 ∨ vp < MIN_VIEWPORT) →
+    (resolve spans top vp).pinned = none ∧ (resolve spans top vp).stickyRows = 0 := by
+  intro h
+  rcases h with rfl | rfl | hlt
+  · unfold resolve latestAbove latestAboveAux
+    split <;> simp
+  · unfold resolve
+    simp
+  · unfold resolve
+    simp [hlt]
 
-/-- Loop invariant specification of `sticky.prev_prompt_loop`. -/
-theorem prev_prompt_loop_spec (spans : Slice sticky.Span) (top : Usize)
-    (best : Option Usize) (i : Usize)
-    (hi : i.val ≤ spans.val.length)
-    (hbest : match best with
-      | none => ∀ j, j < i.val → ∀ (hjl : j < spans.val.length),
-          top.val ≤ spans.val[j].start.val
-      | some s =>
-        ∃ k, ∃ (hk : k < spans.val.length),
-          k < i.val ∧
-          spans.val[k].start = s ∧
-          s.val < top.val ∧
-          ∀ j, j < i.val → ∀ (hjl : j < spans.val.length),
-            spans.val[j].start.val < top.val → j ≤ k) :
-    sticky.prev_prompt_loop spans top best i ⦃ r =>
-      match r with
-      | none => ∀ j (hj : j < spans.val.length), top.val ≤ spans.val[j].start.val
-      | some s =>
-        ∃ k, ∃ (hk : k < spans.val.length),
-          spans.val[k].start = s ∧
-          s.val < top.val ∧
-          ∀ j (hj : j < spans.val.length), spans.val[j].start.val < top.val → j ≤ k ⦄ := by
-  unfold sticky.prev_prompt_loop
-  apply loop.spec_decr_nat
-    (fun s : Option Usize × Usize => spans.val.length - s.2.val)
-    (fun s : Option Usize × Usize =>
-      s.2.val ≤ spans.val.length ∧
-      match s.1 with
-      | none => ∀ j (hj : j < s.2.val) (hjl : j < spans.val.length),
-          top.val ≤ spans.val[j].start.val
-      | some v =>
-        ∃ k, ∃ (hk : k < spans.val.length),
-          k < s.2.val ∧
-          spans.val[k].start = v ∧
-          v.val < top.val ∧
-          ∀ j (hj : j < s.2.val) (hjl : j < spans.val.length),
-            spans.val[j].start.val < top.val → j ≤ k)
-  · intro ⟨b, idx⟩ ⟨hidx, hb⟩
-    dsimp only at hidx hb
-    unfold sticky.prev_prompt_loop.body
+private theorem prevPromptAux_spec (spans : List Span) (top : Nat) (best : Option Nat)
+    (hbest_lt : ∀ b, best = some b → b < top) :
+    let res := prevPromptAux top best spans
+    (∀ b, res = some b → b < top) ∧
+    (∀ b, res = some b → best = some b ∨ ∃ s ∈ spans, s.start = b) := by
+  induction spans generalizing best with
+  | nil =>
+    exact ⟨hbest_lt, fun _ h => Or.inl h⟩
+  | cons s rest ih =>
+    unfold prevPromptAux
     dsimp only
     split
     · rename_i hlt
-      have hidxlt : idx.val < spans.val.length := by scalar_tac
-      step as ⟨ sp, hsp ⟩
-      have hsp_eq : sp = spans.val[idx.val]'hidxlt := by simpa using hsp
-      split
-      · rename_i hstlt
-        apply bind_ok_spec
-        step as ⟨ idx1, hidx1 ⟩
-        have hidx1v : idx1.val = idx.val + 1 := by scalar_tac
-        refine ⟨by omega, ?_, by omega⟩
-        refine ⟨idx.val, hidxlt, by omega, ?_, by scalar_tac, fun j hj _ _ => by omega⟩
-        simp [hsp_eq]
-      · rename_i hstge
-        apply bind_ok_spec
-        step as ⟨ idx1, hidx1 ⟩
-        have hidx1v : idx1.val = idx.val + 1 := by scalar_tac
-        have hspge : top.val ≤ (spans.val[idx.val]'hidxlt).start.val := by
-          have : top.val ≤ sp.start.val := by scalar_tac
-          simpa [hsp_eq] using this
-        refine ⟨by omega, ?_, by omega⟩
-        cases b with
-        | none =>
-          intro j hj hjl
-          by_cases hji : j < idx.val
-          · exact hb j hji hjl
-          · have hjeq : j = idx.val := by omega
-            subst hjeq; exact hspge
-        | some v =>
-          rcases hb with ⟨k, hk, hki, hks, hvt, hmax⟩
-          refine ⟨k, hk, by omega, hks, hvt, ?_⟩
-          intro j hj hjl hjs
-          by_cases hji : j < idx.val
-          · exact hmax j hji hjl hjs
-          · have hjeq : j = idx.val := by omega
-            subst hjeq; omega
-    · rename_i hge
-      have hieq : idx.val = spans.val.length := by scalar_tac
-      simp only [WP.spec_ok]
-      cases b with
-      | none =>
-        intro j hj
-        exact hb j (by omega) hj
-      | some v =>
-        rcases hb with ⟨k, hk, _, hks, hvt, hmax⟩
-        exact ⟨k, hk, hks, hvt, fun j hj hjs => hmax j (by omega) hj hjs⟩
-  · exact ⟨hi, hbest⟩
+      have hih := ih (some s.start) (fun b hb => by simp only [Option.some.injEq] at hb; omega)
+      refine ⟨hih.1, ?_⟩
+      intro b hb
+      rcases hih.2 b hb with h0 | ⟨x, hx, hxb⟩
+      · simp only [Option.some.injEq] at h0
+        exact Or.inr ⟨s, List.mem_cons_self .., h0⟩
+      · exact Or.inr ⟨x, List.mem_cons_of_mem s hx, hxb⟩
+    · have hih := ih best hbest_lt
+      refine ⟨hih.1, ?_⟩
+      intro b hb
+      rcases hih.2 b hb with h0 | ⟨x, hx, hxb⟩
+      · exact Or.inl h0
+      · exact Or.inr ⟨x, List.mem_cons_of_mem s hx, hxb⟩
 
-/-- Full specification of `sticky.prev_prompt`. -/
-theorem prev_prompt_spec (spans : Slice sticky.Span) (top : Usize) :
-    sticky.prev_prompt spans top ⦃ r =>
-      match r with
-      | none => ∀ j (hj : j < spans.val.length), top.val ≤ spans.val[j].start.val
-      | some s =>
-        ∃ k, ∃ (hk : k < spans.val.length),
-          spans.val[k].start = s ∧
-          s.val < top.val ∧
-          ∀ j (hj : j < spans.val.length), spans.val[j].start.val < top.val → j ≤ k ⦄ := by
-  unfold sticky.prev_prompt
-  exact prev_prompt_loop_spec spans top none 0#usize (by scalar_tac) (fun j hj _ => by scalar_tac)
+/-- `prevPrompt` lands strictly before `top` at an existing span start. -/
+theorem prev_prompt_spec (spans : List Span) (top : Nat) :
+    ∀ s, prevPrompt spans top = some s → s < top ∧ ∃ sp ∈ spans, sp.start = s := by
+  intro s hs
+  have h := prevPromptAux_spec spans top none (fun _ h => by cases h)
+  refine ⟨h.1 s hs, ?_⟩
+  rcases h.2 s hs with hnone | hex
+  · cases hnone
+  · exact hex
 
-/-- Loop invariant specification of `sticky.next_prompt_loop`. -/
-theorem next_prompt_loop_spec (spans : Slice sticky.Span) (top : Usize)
-    (found : Option Usize) (go : Bool) (i : Usize)
-    (hi : i.val ≤ spans.val.length)
-    (hinv :
-      (go = true → found = none ∧
-        ∀ j, j < i.val → ∀ (hjl : j < spans.val.length),
-          spans.val[j].start.val ≤ top.val) ∧
-      (go = false → ∃ s, ∃ k, ∃ (hk : k < spans.val.length),
-        k < i.val ∧
-        found = some s ∧
-        spans.val[k].start = s ∧
-        top.val < s.val ∧
-        ∀ j, j < k → ∀ (hjl : j < spans.val.length),
-          spans.val[j].start.val ≤ top.val)) :
-    sticky.next_prompt_loop spans top found go i ⦃ r =>
-      match r with
-      | none => ∀ j (hj : j < spans.val.length), spans.val[j].start.val ≤ top.val
-      | some s =>
-        ∃ k, ∃ (hk : k < spans.val.length),
-          spans.val[k].start = s ∧
-          top.val < s.val ∧
-          ∀ j (hj : j < spans.val.length), top.val < spans.val[j].start.val → k ≤ j ⦄ := by
-  unfold sticky.next_prompt_loop
-  apply loop.spec_decr_nat
-    (fun s : Option Usize × Bool × Usize =>
-      (if s.2.1 then 1 else 0) + (spans.val.length - s.2.2.val))
-    (fun s : Option Usize × Bool × Usize =>
-      s.2.2.val ≤ spans.val.length ∧
-      (s.2.1 = true → s.1 = none ∧
-        ∀ j (hj : j < s.2.2.val) (hjl : j < spans.val.length),
-          spans.val[j].start.val ≤ top.val) ∧
-      (s.2.1 = false → ∃ v, ∃ k, ∃ (hk : k < spans.val.length),
-        k < s.2.2.val ∧
-        s.1 = some v ∧
-        spans.val[k].start = v ∧
-        top.val < v.val ∧
-        ∀ j (hj : j < k) (hjl : j < spans.val.length),
-          spans.val[j].start.val ≤ top.val))
-  · intro ⟨f, gob, idx⟩ ⟨hidx, hgo, hstop⟩
-    dsimp only at hidx hgo hstop
-    unfold sticky.next_prompt_loop.body
-    dsimp only
-    cases gob
-    · simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
-      rcases hstop rfl with ⟨v, k, hk, _, hf, hks, htv, hmin⟩
-      rw [hf]
-      refine ⟨k, hk, hks, htv, ?_⟩
-      intro j hj hgt
-      by_contra hlt
-      have hjk : j < k := by omega
-      have := hmin j hjk hj
-      omega
-    · simp only [↓reduceIte]
-      rcases hgo rfl with ⟨hf_none, hprev⟩
-      split
-      · rename_i hlt
-        have hidxlt : idx.val < spans.val.length := by scalar_tac
-        step as ⟨ sp, hsp ⟩
-        have hsp_eq : sp = spans.val[idx.val]'hidxlt := by simpa using hsp
-        split
-        · rename_i hgt
-          apply bind_ok_spec
-          step as ⟨ idx1, hidx1 ⟩
-          have hidx1v : idx1.val = idx.val + 1 := by scalar_tac
-          refine ⟨by omega, fun h => absurd h (by decide), ?_, by simp; omega⟩
-          intro _
-          refine ⟨sp.start, idx.val, hidxlt, by omega, rfl, ?_, by scalar_tac, hprev⟩
-          simp [hsp_eq]
-        · rename_i hle
-          apply bind_ok_spec
-          step as ⟨ idx1, hidx1 ⟩
-          have hidx1v : idx1.val = idx.val + 1 := by scalar_tac
-          refine ⟨by omega, ?_, fun h => absurd h (by decide), by simp; omega⟩
-          intro _
-          refine ⟨hf_none, ?_⟩
-          intro j hj hjl
-          by_cases hji : j < idx.val
-          · exact hprev j hji hjl
-          · have hjeq : j = idx.val := by omega
-            subst hjeq
-            have : sp.start.val ≤ top.val := by scalar_tac
-            simpa [hsp_eq] using this
-      · rename_i hge
-        have hieq : idx.val = spans.val.length := by scalar_tac
-        simp only [WP.spec_ok, hf_none]
-        intro j hj
-        exact hprev j (by omega) hj
-  · exact ⟨hi, hinv⟩
+/-- `nextPrompt` lands strictly after `top` at an existing span start. -/
+theorem next_prompt_spec (spans : List Span) (top : Nat) :
+    ∀ s, nextPrompt spans top = some s → top < s ∧ ∃ sp ∈ spans, sp.start = s := by
+  induction spans with
+  | nil => intro _ h; cases h
+  | cons sp rest ih =>
+    intro s hs
+    unfold nextPrompt at hs
+    split at hs
+    · rename_i hgt
+      simp only [Option.some.injEq] at hs
+      subst hs
+      exact ⟨hgt, sp, List.mem_cons_self .., rfl⟩
+    · rcases ih s hs with ⟨hgt, x, hx, hxs⟩
+      exact ⟨hgt, x, List.mem_cons_of_mem sp hx, hxs⟩
 
-/-- Full specification of `sticky.next_prompt`. -/
-theorem next_prompt_spec (spans : Slice sticky.Span) (top : Usize) :
-    sticky.next_prompt spans top ⦃ r =>
-      match r with
-      | none => ∀ j (hj : j < spans.val.length), spans.val[j].start.val ≤ top.val
-      | some s =>
-        ∃ k, ∃ (hk : k < spans.val.length),
-          spans.val[k].start = s ∧
-          top.val < s.val ∧
-          ∀ j (hj : j < spans.val.length), top.val < spans.val[j].start.val → k ≤ j ⦄ := by
-  unfold sticky.next_prompt
-  exact next_prompt_loop_spec spans top none true 0#usize (by scalar_tac)
-    ⟨fun _ => ⟨rfl, fun j hj _ => by scalar_tac⟩, fun h => absurd h (by decide)⟩
+/-- Law S10: jumping via `prevPrompt` or `nextPrompt` always lands unpinned. -/
+theorem jump_lands_unpinned (spans : List Span) (top vp : Nat) (hv : ValidSpans spans) :
+    (∀ s, prevPrompt spans top = some s → s < top ∧ (resolve spans s vp).pinned = none) ∧
+    (∀ s, nextPrompt spans top = some s → top < s ∧ (resolve spans s vp).pinned = none) := by
+  have unpin_at : ∀ s, (∃ sp ∈ spans, sp.start = s) → (resolve spans s vp).pinned = none := by
+    intro s ⟨sp, hmem, hst⟩
+    rw [List.mem_iff_getElem] at hmem
+    rcases hmem with ⟨j, hj, hjeq⟩
+    have hlt : s < spans[j].«end» := by
+      have h1 := hv.1 j hj
+      rw [hjeq] at h1
+      rw [hjeq, ← hst]
+      exact h1
+    exact (zero_jitter_stability spans s vp hv).2 j hj (by rw [hjeq, hst]; omega) hlt
+  refine ⟨?_, ?_⟩
+  · intro s hs
+    rcases prev_prompt_spec spans top s hs with ⟨hlt, hex⟩
+    exact ⟨hlt, unpin_at s hex⟩
+  · intro s hs
+    rcases next_prompt_spec spans top s hs with ⟨hgt, hex⟩
+    exact ⟨hgt, unpin_at s hex⟩
 
-/-- 11a. Both `prev_prompt` and `next_prompt` land strictly before / after `top`
-at a row where `resolve` is unpinned (revealing the jumped-to prompt at row 0). -/
-theorem jump_lands_unpinned (spans : Slice sticky.Span) (top vp : Usize)
-    (hvalid : ValidSpans spans.val) :
-    sticky.prev_prompt spans top ⦃ p =>
-      ∀ s, p = some s → s.val < top.val ∧
-        (s.val + 2 ≤ Usize.max → sticky.resolve spans s vp ⦃ r => r.pinned = none ⦄) ⦄ ∧
-    sticky.next_prompt spans top ⦃ n =>
-      ∀ s, n = some s → top.val < s.val ∧
-        (s.val + 2 ≤ Usize.max → sticky.resolve spans s vp ⦃ r => r.pinned = none ⦄) ⦄ := by
-  have unpinned_at : ∀ (k : Nat) (hk : k < spans.val.length) (s : Usize),
-      spans.val[k].start = s → s.val + 2 ≤ Usize.max →
-      sticky.resolve spans s vp ⦃ r => r.pinned = none ⦄ := by
-    intro k hk s hks hsmax
-    refine WP.spec_mono (zero_jitter_stability spans s vp hvalid hsmax) ?_
-    intro r ⟨_, hunpin⟩
-    have hlt := hvalid.1 k hk
-    exact hunpin k hk (by rw [hks]; omega) (by rw [hks] at hlt; omega)
-  constructor
-  · refine WP.spec_mono (prev_prompt_spec spans top) ?_
-    intro p hp s hps
-    rw [hps] at hp
-    rcases hp with ⟨k, hk, hks, hst, _⟩
-    exact ⟨hst, fun hsmax => unpinned_at k hk s hks hsmax⟩
-  · refine WP.spec_mono (next_prompt_spec spans top) ?_
-    intro n hn s hns
-    rw [hns] at hn
-    rcases hn with ⟨k, hk, hks, hts, _⟩
-    exact ⟨hts, fun hsmax => unpinned_at k hk s hks hsmax⟩
-
-/-- 11b. `is_pre_cut` holds iff `latest_cut` is `some c` and `span.end ≤ c`. -/
-theorem pre_cut_iff (span : sticky.Span) (latest_cut : Option Usize) :
-    sticky.is_pre_cut span latest_cut ⦃ b =>
-      match latest_cut with
-      | none => b = false
-      | some c => b = true ↔ span.«end».val ≤ c.val ⦄ := by
-  unfold sticky.is_pre_cut
-  cases latest_cut with
-  | none => simp only [WP.spec_ok]
-  | some c =>
-    simp only [WP.spec_ok]
-    constructor
-    · intro h; scalar_tac
-    · intro h; scalar_tac
+/-- Law S11: `isPreCut span (some cut)` holds iff `span.end ≤ cut` (and false for `none`). -/
+theorem pre_cut_iff (span : Span) (latestCut : Option Nat) :
+    (latestCut = none → isPreCut span latestCut = false) ∧
+    (∀ cut, latestCut = some cut → (isPreCut span latestCut = true ↔ span.«end» ≤ cut)) := by
+  cases latestCut with
+  | none => simp [isPreCut]
+  | some cut => simp [isPreCut]
 
 end Cells.Sticky

@@ -16,7 +16,7 @@ struct Choice<'a> {
 }
 
 fn choice(choice: &Choice<'_>, column: usize, on: bool, page: &mut Page) {
-    let number = format!("{}  ", choice.at.saturating_add(1));
+    let number = format!("[{}] ", choice.at.saturating_add(1));
     let (tone, mark) = match choice.mark {
         None => (Tone::Dim, ""),
         Some(true) => (Tone::Accent, "[x] "),
@@ -102,12 +102,12 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
         says: "",
         tone: Tone::Strong,
     };
-    let number = format!("{}  ", other.at.saturating_add(1));
+    let number = format!("[{}] ", other.at.saturating_add(1));
     let pad = " ".repeat(column.saturating_sub(label.len()).saturating_add(2));
-    let box_mark = match other.mark {
-        None => "",
-        Some(true) => "[x] ",
-        Some(false) => "[ ] ",
+    let (mark_tone, box_mark) = match other.mark {
+        None => (Tone::Dim, ""),
+        Some(true) => (Tone::Accent, "[x] "),
+        Some(false) => (Tone::Dim, "[ ] "),
     };
     let first = rows.next().unwrap_or_default();
     page.choice(
@@ -115,7 +115,7 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
         on,
         &[
             (Tone::Dim, &number),
-            (Tone::Dim, box_mark),
+            (mark_tone, box_mark),
             (Tone::Strong, label),
             (Tone::Plain, &pad),
             (Tone::Plain, &first),
@@ -169,7 +169,7 @@ fn claimed(goal: Option<&str>, why: &str, page: &mut Page) {
     page.row(&[(Tone::Strong, "Is the goal reached?")]);
     page.gap();
     let reason = format!("\"{why}\"");
-    let said = [("goal", goal), ("why", Some(reason.as_str()))];
+    let said = [("GOAL", goal), ("WHY", Some(reason.as_str()))];
     for (name, said) in said
         .into_iter()
         .filter_map(|(name, said)| Some((name, said?)))

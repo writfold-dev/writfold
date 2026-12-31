@@ -21,7 +21,7 @@ fn a_letter_that_is_no_key_is_counted_in_the_key_row() {
     }
     let row = last(&reader.boxed, &asks);
     assert!(row.contains("4 letters dropped"), "{row}");
-    assert!(row.contains("ctrl+g to the prompt"), "{row}");
+    assert!(row.contains("^G to the prompt"), "{row}");
     // A letter that is a key, and Space, are not counted.
     for key in [Key::Char('k'), Key::Char('y'), Key::Char(' ')] {
         assert_eq!(reader.press(key, &asks), []);

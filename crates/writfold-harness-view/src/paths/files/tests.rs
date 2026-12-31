@@ -44,7 +44,7 @@ fn frame(width: usize, measure: fn(char) -> usize) -> Vec<String> {
         let mut accent = false;
         let mut marks = line.marks.iter().peekable();
         // The lane is in the accent tone too; it is no match.
-        let lane = line.text.find(|c: char| c != ' ' && c != '❯').unwrap_or(0);
+        let lane = line.text.find(|c: char| c != ' ' && c != '▸').unwrap_or(0);
         let mut tone = line.tone;
         for (at, letter) in line.text.char_indices() {
             while let Some(&(_, next)) = marks.next_if(|(from, _)| *from <= at) {
@@ -70,7 +70,7 @@ fn frame(width: usize, measure: fn(char) -> usize) -> Vec<String> {
 
 fn framed(long: &str, right: [&str; 2], more: &str) -> Vec<String> {
     vec![
-        format!("❯ src/[conf]ig.rs{}", right[0]),
+        format!("▸ src/[conf]ig.rs{}", right[0]),
         format!("  src/[conf]ig/{}", right[1]),
         "  docs/[conf]ig.md".to_owned(),
         "  tests/[conf]ig_file.rs".to_owned(),
@@ -133,7 +133,7 @@ fn in_ascii_a_cut_path_begins_with_three_dots_and_no_tilde_can_come_of_it() {
         for row in cut {
             let path = row
                 .get(2..)
-                .or_else(|| row.strip_prefix("❯ "))
+                .or_else(|| row.strip_prefix("▸ "))
                 .unwrap_or_default();
             assert!(!path.starts_with(['…', '~']), "{width}: {row}");
         }
@@ -241,7 +241,7 @@ fn a_folder_is_a_row_and_inside_it_the_list_shows_what_it_holds() {
         listed("net", "", &["src/net/", "tests/net.rs", "docs/network.md"]),
         [
             "  files · enter picks · esc closes",
-            "❯ src/net/         folder",
+            "▸ src/net/         folder",
             "  tests/net.rs",
             "  docs/network.md",
         ]
@@ -257,7 +257,7 @@ fn a_folder_is_a_row_and_inside_it_the_list_shows_what_it_holds() {
         listed("src/net/", "src/net/", &inside),
         [
             "  src/net/ · enter picks · esc closes",
-            "❯ src/net/client/   folder",
+            "▸ src/net/client/   folder",
             "  src/net/pool/     folder",
             "  src/net/mod.rs",
             "  src/net/retry.rs",
@@ -345,5 +345,5 @@ fn a_row_that_is_gone_leaves_no_focus() {
     }
     files.key(list::Key::Down);
     assert!(!files.lost());
-    assert_eq!(rows(&files)[1], "❯ a");
+    assert_eq!(rows(&files)[1], "▸ a");
 }

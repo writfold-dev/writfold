@@ -13,7 +13,7 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#EAB642">    next: choose a project below, or leave and start inside one: cd ~/work/harbor &amp;&amp; writfold</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> █</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#858B98">  projects with a session on this machine · enter starts there · esc leaves</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#F5F6F9"> ~/work/harbor</tspan><tspan x="144.0" fill="#858B98">          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">▸</tspan><tspan x="26.4" fill="#F5F6F9"> ~/work/harbor</tspan><tspan x="144.0" fill="#858B98">          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ~/work/ledgerlite</tspan><tspan x="177.6" fill="#858B98">      fix/sign             20 Dec 18:11  Why is the income balance negative?</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ~/work/harbor-retry</tspan><tspan x="194.4" fill="#858B98">    feature/retry-budget 19 Dec 09:40  Add a budget for retries per profile</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="34.8" fill="#858B98">~/work/old-gateway     the folder is gone</tspan></text>

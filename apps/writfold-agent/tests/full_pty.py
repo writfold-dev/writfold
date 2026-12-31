@@ -223,7 +223,7 @@ def key(name):
 
 
 def prompt_at_the_bottom(rows):
-    return len(rows) == 30 and rows[-1].startswith('  esc ') and rows[-4].startswith('─')
+    return len(rows) == 30 and rows[-1].startswith('  ESC ') and rows[-4].startswith('─')
 
 
 tmux('new-session', '-d', '-s', 'one', '-x', '100', '-y', '30', '-c', KB, 'sh', '-c',
@@ -310,7 +310,7 @@ expect('the next ctrl+c is the prompt\'s', lambda rows: not any('half a thought'
 print('ok   ctrl+c copies a selection first')
 
 key('C-o')
-expect('the pager opens', lambda rows: any('esc back' in r and 'rows ' in r for r in rows))
+expect('the pager opens', lambda rows: any('ESC back' in r and 'rows ' in r for r in rows))
 row, column = row_of('row 50')
 mouse(0, row, column)
 mouse(32, row + 1, column + 5)
@@ -318,13 +318,13 @@ expect('the pager counts too', lambda rows: any('selecting 2 lines' in r for r i
 mouse(0, row + 1, column + 5, 'm')
 copied('row 50 of src/a-b.rs:1 end\nrow 51')
 expect('the pager says it where its row count was',
-       lambda rows: any('esc back' in r and '✓ copied 2 lines' in r for r in rows))
+       lambda rows: any('ESC back' in r and '✓ copied 2 lines' in r for r in rows))
 key('q')
 expect('and closes', prompt_at_the_bottom)
 tmux('resize-window', '-t', 'one', '-x', '70', '-y', '24')
 time.sleep(1)
 rows = tmux('capture-pane', '-p', '-t', 'one').split('\n')[:24]
-if not rows[-1].startswith('  esc ') or sum('row 59' in r for r in rows) != 1:
+if not rows[-1].startswith('  ESC ') or sum('row 59' in r for r in rows) != 1:
     fail('a resize lays the screen out again')
 print('ok   the pager and a resize give the screen back whole')
 key('C-Home')

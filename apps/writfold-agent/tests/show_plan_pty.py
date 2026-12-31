@@ -178,9 +178,9 @@ command = (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
            f'XDG_STATE_HOME={ROOT}/state "{AGENT}" --kb "{KB}" --model-id gpt-6.3-astra')
 tmux('new-session', '-d', '-s', 'one', '-x', '110', '-y', '36', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
-until('esc esc rewind')
+until('ESC×2 rewind')
 line('where is the default said')
-until('esc interrupt')
+until('ESC stop')
 before = kept()
 
 line('/show-plan')
@@ -199,7 +199,7 @@ keys('r', 'c', 'x', 'y')
 until('working · ')
 keys('Escape')
 gone('Plan  change')
-until('esc interrupt')
+until('ESC stop')
 if 'xy' in screen():
     fail('a key of the screen reached the draft')
 if kept() != before:

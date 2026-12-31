@@ -7,14 +7,14 @@
 <rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#23262E"/>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> /resume</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#858B98">  sessions of this work tree · enter resumes · esc closes</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#F5F6F9"> 7f3a9c04</tspan><tspan x="102.0" fill="#858B98">  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">▸</tspan><tspan x="26.4" fill="#F5F6F9"> 7f3a9c04</tspan><tspan x="102.0" fill="#858B98">  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  c41d07aa</tspan><tspan x="102.0" fill="#858B98">  21 Dec 09:40   3 prompts  1 uncertain call  (by a program) Why does the loader…</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  a09b1201</tspan><tspan x="102.0" fill="#858B98">  20 Dec 18:11   9 prompts  interrupted       Add a test for the override</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#858B98">9d2f31b0  open in another terminal</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#858B98">55e0aa12  the journal is damaged at line 41</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#858B98">  … 12 more · type to filter</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">Using ChatGPT plan</tspan><tspan x="328.8" fill="#505562"> · </tspan><tspan x="354.0" fill="#858B98">auto</tspan><tspan x="387.6" fill="#505562"> · </tspan><tspan x="412.8" fill="#858B98">ctx 4% </tspan><tspan x="471.6" fill="#D4A366">▪</tspan><tspan x="480.0" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» idle</tspan><tspan x="93.6" fill="#858B98"> · ↑↓ move · enter resume · esc close</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#E5E7EC">~/work/harbor</tspan><tspan x="160.8" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#858B98">2 changed</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">gpt-6.3-astra</tspan><tspan x="144.0" fill="#858B98">  Using ChatGPT plan  </tspan><tspan x="328.8" fill="#4EC07A">AUTO</tspan><tspan x="362.4" fill="#858B98">  CTX 4% </tspan><tspan x="438.0" fill="#D4A366">▪</tspan><tspan x="446.4" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#858B98">idle</tspan><tspan x="68.4" fill="#858B98">   ↑↓ move   enter resume   esc close</tspan></text>
 </g>
 </svg>

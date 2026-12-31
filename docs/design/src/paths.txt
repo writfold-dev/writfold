@@ -64,7 +64,7 @@ First the files most likely meant: the ones changed in the work tree, then the o
 x {ac:❯} Why does the default differ in @█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} src/config.rs     {dim:changed}
+x {focus}{ac:▸} src/config.rs     {dim:changed}
 x   tests/timeout.rs  {dim:changed}
 x   docs/timeouts.md  {dim:read in this session}
 x   docs/             {dim:folder}
@@ -73,9 +73,9 @@ x   src/              {dim:folder}
 x   tests/            {dim:folder}
 x   Cargo.toml
 d   … 6 more · type to filter
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ## letters | Letters narrow it | partial | Claude Code documents one ranking rule, followed here: a file whose name holds the letters stands over one that matches only across its folders. | sheet
 The matched letters are in the accent tone. A path with no room loses its front, at a `/`, so the file name is always whole. Eight rows show, and the last row counts the rest. The words at the right stand after the paths of up to half the width, so one long path does not push them away. Letters also match in order and not only as one run, after the paths that hold the run.
@@ -83,7 +83,7 @@ The matched letters are in the accent tone. A path with no room loses its front,
 x {ac:❯} Why does the default differ in @conf█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} src/{ac:conf}ig.rs                           {dim:changed}
+x {focus}{ac:▸} src/{ac:conf}ig.rs                           {dim:changed}
 x   src/{ac:conf}ig/                             {dim:folder}
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
@@ -92,20 +92,20 @@ x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
 x   …/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ~ letters in order, across the folders and the name
 =
 x {ac:❯} Why does the default differ in @scop█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} src/{ac:scop}e.rs
+x {focus}{ac:▸} src/{ac:scop}e.rs
 x   src/{ac:sc}ene/{ac:op}ening.rs
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ## folder | A folder | partial | Claude Code: Tab completes the path, and a folder that is clicked is entered. That Enter picks the folder itself is our guess at the same habit. | sheet
 A folder ends in `/`. Tab goes into it and the list stays open on what it holds; Enter picks the folder itself. Once inside, a space ends the path, so `@src/net/` and a space is the folder too. Backspace over the `/` goes back out. The last line of the status box says what Tab does on the row in focus.
@@ -114,26 +114,26 @@ A folder ends in `/`. Tab goes into it and the list stays open on what it holds;
 x {ac:❯} Which of these can block? @net█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} src/{ac:net}/         {dim:folder}
+x {focus}{ac:▸} src/{ac:net}/         {dim:folder}
 x   tests/{ac:net}.rs
 x   docs/{ac:net}work.md
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab go in · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab go in · esc close}
 
 ~ after Tab: what src/net/ holds
 =
 x {ac:❯} Which of these can block? @src/net/█
 =
 x {dim:  src/net/ · enter picks · esc closes}
-x {focus}{ac:❯} src/net/client/   {dim:folder}
+x {focus}{ac:▸} src/net/client/   {dim:folder}
 x   src/net/pool/     {dim:folder}
 x   src/net/mod.rs
 x   src/net/retry.rs  {dim:read in this session}
 x   src/net/tls.rs
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab go in · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab go in · esc close}
 
 ## nomatch | Nothing matches, and an ignored file | planned | Claude Code leaves out what `.gitignore` matches, by default. Reaching an ignored file by typing its folder is ours.
 With no match there is no row to pick, so Enter sends what was typed, as it does under the command list. What Git ignores never stands among the matches; the note names what was left out, and does not look inside it. To reach one on purpose, type its folder with the `/`, or its whole name: the rows then say that Git ignores them.
@@ -142,29 +142,29 @@ With no match there is no row to pick, so Enter sends what was typed, as it does
 x {ac:❯} Look at @confgi█
 =
 x {dim:  files · nothing matches confgi · enter sends it as typed}
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · esc close}
 
 ~ the file is in a folder that Git ignores
 =
 x {ac:❯} Look at @run-0412█
 =
 x {dim:  files · nothing matches run-0412 · not searched, ignored by Git: logs/ target/}
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · esc close}
 
 ~ on purpose
 =
 x {ac:❯} Look at @logs/run█
 =
 x {dim:  logs/ · enter picks · esc closes}
-x {focus}{ac:❯} logs/{ac:run}-0412.txt  {dim:ignored by Git}
+x {focus}{ac:▸} logs/{ac:run}-0412.txt  {dim:ignored by Git}
 x   logs/{ac:run}-0411.txt  {dim:ignored by Git}
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ## listing | A very large repository | planned | The limits are the ones of the harness's own search: 200,000 entries or 20 seconds. Claude Code documents no limit here.
 The list opens at once with what is known; the folders nearest the top come first. While names still arrive the header says so, and rows that arrive do not move the focus: it stays on its path. When a limit ends the listing, the header says that too, and a typed folder is read directly, whatever the listing reached.
@@ -173,24 +173,24 @@ The list opens at once with what is known; the folders nearest the top come firs
 x {ac:❯} Compare it with @retry█
 =
 x {dim:  files · still listing, there may be more · enter picks · esc closes}
-x {focus}{ac:❯} src/net/{ac:retry}.rs  {dim:read in this session}
+x {focus}{ac:▸} src/net/{ac:retry}.rs  {dim:read in this session}
 x   docs/{ac:retry}.md
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ~ the listing stopped at its limit
 =
 x {ac:❯} Compare it with @retry█
 =
 x {dim:  files · the first 200,000 names only · type a folder to list it · enter picks · esc closes}
-x {focus}{ac:❯} src/net/{ac:retry}.rs               {dim:read in this session}
+x {focus}{ac:▸} src/net/{ac:retry}.rs               {dim:read in this session}
 x   docs/{ac:retry}.md
 x   services/gateway/src/{ac:retry}.rs
 d   … 41 more · type to filter
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ## picked | In the prompt | partial | Several paths in one prompt, and lines of a file, are in Claude Code too; it writes the lines `#10-12`. We write `:10-40`, as compilers do, and take `#10-40` as well. | sheet
 A picked path is text, in the tone of what the harness does itself, with a space after it. Every letter can be edited; editing it opens the list again. The status box counts the paths, so the tone is not the only sign. A path with a space gets quotes. A `:` typed after a pick takes that space back, and the note says how many lines there are.
@@ -198,26 +198,26 @@ A picked path is text, in the tone of what the harness does itself, with a space
 =
 x {ac:❯} Why does the default differ in {ho:@src/config.rs} █
 =
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · 1 path goes with it · alt+enter a new line · ctrl+c clear}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · 1 path goes with it · alt+enter a new line · ctrl+c clear}
 
 ~ two paths, one with a space in it
 =
 x {ac:❯} Does {ho:@src/config.rs} still do what {ho:@"docs/release notes.md"} says? █
 =
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · 2 paths go with it · alt+enter a new line · ctrl+c clear}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · 2 paths go with it · alt+enter a new line · ctrl+c clear}
 
 ~ lines of a file
 =
 x {ac:❯} Explain {ho:@src/config.rs:10-40}█
 =
 x {dim:  src/config.rs has 178 lines · :10-40 takes these · :10 takes one}
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · 1 path goes with it · alt+enter a new line · ctrl+c clear}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · 1 path goes with it · alt+enter a new line · ctrl+c clear}
 
 ## notpath | An @ that is not a path, and Esc | partial | That Esc closes the menu and Tab accepts is Claude Code's documented binding. Where the list opens is our rule.
 The list opens at the start of the prompt or after a space, a quote or an opening bracket, and never for pasted text. So an email address never opens it. A decorator does, finds nothing and is sent as typed; a space or Esc ends the list. Esc keeps the text and the list stays closed for that word: after it `@config` is not a path, even when a file has that name.
@@ -225,26 +225,26 @@ The list opens at the start of the prompt or after a space, a quote or an openin
 =
 x {ac:❯} Mail the summary to ops@example.org█
 =
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · alt+enter a new line · ctrl+c clear}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · alt+enter a new line · ctrl+c clear}
 
 ~ after a space: a list with nothing in it
 =
 x {ac:❯} Why is this slower with @lru_cache█
 =
 x {dim:  files · nothing matches lru_cache · enter sends it as typed}
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · esc close}
 
 ~ after Esc: the same text, no list
 =
 x {ac:❯} Move the @config█
 =
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · alt+enter a new line · ctrl+c clear}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · alt+enter a new line · ctrl+c clear}
 
 ## sent | What the model was given | partial | Claude Code puts a file's content, and for a folder its listing, in the conversation. The same here, with a receipt for each. | sheet
 The sent prompt keeps its words. Under it one host block says what went with it: the harness read these, the model did not have to ask. Each row is the receipt of the call the harness made, with the coverage first: a `read` for a file, a `search` for a folder, which gives the names in it and not what the files hold. Ctrl+O shows the text itself.
@@ -254,7 +254,7 @@ x   {f:⎿} src/config.rs:88-96     {am:partial · L88-L96 · 169 lines left · 
 x   {f:⎿} docs/timeouts.md        {ok:complete · L1-L41 · ledger:read:docs/timeouts.md}
 x   {f:⎿} src/net/                {ok:complete · 5 names, not what they hold}
 
-p ● The document says 5 ms and the code falls back to 50. Both callers in src/net/ take the default.
+p ▸ The document says 5 ms and the code falls back to 50. Both callers in src/net/ take the default.
 
 ~ one path: its receipt alone
 x {band}{dim:❯} Explain {ho:@src/net/retry.rs}
@@ -263,9 +263,9 @@ g   ⎿ complete · L1-L133 · ledger:read:src/net/retry.rs
 =
 x {ac:❯} █
 =
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit}
 
 ## sentnot | What could not go with it | partial | Claude Code sends only the path of a file its reader refuses, and leaves out what a deny rule matches. Saying each case in the transcript is ours. | sheet
 The prompt is always sent, and the model is told the same words as you. A file over the limit of a `read` (2,000 lines or 256 KiB) gives its first part. An image or a file that is not text gives its path. A file that has gone is red. A word that names no file, like `@types/node` here, is text: nothing is read and nothing is said. A name typed in full and sent before it could be looked up is sent as text, and the row says so. A rule's deny has the four parts every refusal has.
@@ -292,14 +292,14 @@ Typing `@~/`, `@/` or `@../` lists that folder; the names are for you and are no
 x {ac:❯} Does it match @~/notes/li█
 =
 x {dim:  ~/notes/ · outside the project: you are asked when you send it · enter picks · esc closes}
-x {focus}{ac:❯} ~/notes/{ac:li}mits.md
+x {focus}{ac:▸} ~/notes/{ac:li}mits.md
 x   ~/notes/{ac:li}nks/     {dim:folder}
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ~ after Enter on the prompt
-x {f:╭─ }{here:  ? main · folder  }{>}{dim:1 request}
+x {f:┌─ }{here:  ? main · folder  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:Your prompt names a file outside the project. Give it to the model?}
 x {f:│}
@@ -308,12 +308,12 @@ x {f:│}  {dim:without  }the prompt is sent with the path as text, and the mode
 x {f:│}
 x {f:│}    {dim:1}  {ok:Yes     }{dim:read this file, once}
 x {f:│}    {dim:2}  {ok:Yes     }{dim:and read ~/notes without asking, until this session ends}
-x {focus}{f:│}  {ac:❯} {dim:3}  {err:No      }the prompt goes without it
+x {focus}{f:│}  {ac:▸} {dim:3}  {err:No      }the prompt goes without it
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · esc no}
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» waiting for you}
+x {f:└─ }{dim:↑↓ move · enter sends No · y yes · n no · esc no}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» waiting for you}
 
 ## queued | While the agent works | partial | Queued messages go out as they do today, and Claude Code queues them too. Reading the file late is our choice. | sheet
 The list opens over a running turn as well. Its Esc closes the list and does not stop the turn; the next Esc does. A queued message stays dim, paths and all, and `↑` takes it back. Its files are read when it is sent, not when it is typed, so the model gets them as the turn left them.
@@ -329,12 +329,12 @@ x {f:  queued: sent with the next request, its path is read then · ↑ takes it
 x {ac:❯} And add a case to @tim█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} tests/{ac:tim}eout.rs  {dim:changed}
+x {focus}{ac:▸} tests/{ac:tim}eout.rs  {dim:changed}
 x   docs/{ac:tim}eouts.md  {dim:read in this session}
 x   src/{ac:tim}e.rs
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» thinking}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» thinking}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ## at60 | At sixty columns | partial | The same list, narrow. | 60 | sheet
 The right cell goes first, then the front of a path. The file name stays whole. No row wraps, and hints are dropped whole from the right.
@@ -342,7 +342,7 @@ The right cell goes first, then the front of a path. The file name stays whole. 
 x {ac:❯} Why does it differ in @conf█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} src/{ac:conf}ig.rs
+x {focus}{ac:▸} src/{ac:conf}ig.rs
 x   src/{ac:conf}ig/
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
@@ -351,9 +351,9 @@ x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
 x   …/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
-x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:┌─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete}
 
 ~ sent: a receipt stands under its path
 x {band}{dim:❯} Why does {ho:@src/config.rs:88-96} differ from {ho:@docs/photo.jpg}?
@@ -369,7 +369,7 @@ The right cell fits. The long path loses more of its front.
 x {ac:❯} Why does the default differ in @conf█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} src/{ac:conf}ig.rs                           {dim:changed}
+x {focus}{ac:▸} src/{ac:conf}ig.rs                           {dim:changed}
 x   src/{ac:conf}ig/                             {dim:folder}
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
@@ -378,9 +378,9 @@ x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
 x   …/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ## at120 | At a hundred and twenty columns | partial | The same list, wide. | 120
 Every path is whole. The columns are not stretched to the edge.
@@ -388,7 +388,7 @@ Every path is whole. The columns are not stretched to the edge.
 x {ac:❯} Why does the default differ in @conf█
 =
 x {dim:  files · enter picks · esc closes}
-x {focus}{ac:❯} src/{ac:conf}ig.rs                           {dim:changed}
+x {focus}{ac:▸} src/{ac:conf}ig.rs                           {dim:changed}
 x   src/{ac:conf}ig/                             {dim:folder}
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
@@ -397,9 +397,9 @@ x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
 x   crates/harbor-client/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ## named | A skill in a prompt | built | A skill named with / anywhere in the text: #1669. | 100 | paper
 / at the start of a word lists the skills, whose ID holds what follows. Enter or Tab puts the ID in the prompt, and the skill is loaded with it. A command acts only at the start, so here it is dimmed and cannot be picked. What acts has the harness's own colour, in the prompt and once sent.
@@ -407,7 +407,7 @@ x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · e
 p ❯ go over the retry change with {/review} and say what is /st
 =
 d   skills · enter picks · esc closes
-l ❯ style            .writfold/skills/style.toml           77c0…12be
+l ▸ style            .writfold/skills/style.toml           77c0…12be
 l   latest-status    .writfold/skills/latest-status.toml   5be1…c20a
 d   /status          at the start of a prompt
 o ~/work/harbor · fix/timeout-default · 2 changed

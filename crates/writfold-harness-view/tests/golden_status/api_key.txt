@@ -2,80 +2,80 @@
 == status (3 rows)
  |  ~/src/harbor                                                    AUTO     asks beyond the work tree
  :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     API key
  :       ddddddd        ddddd     dddddd                                                                                                                                     ddddddd
 ######## 160
 == status (3 rows)
  |  ~/src/harbor                                                    AUTO     asks beyond the work tree
  :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd
- |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                            ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             API key
  :       ddddddd        ddddd     dddddd                                                                                             ddddddd
 ######## 119
 == status (3 rows)
  |  ~/src/harbor                                   AUTO     asks beyond the work tree
  :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd
- |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    API key
  :       ddddddd        ddddd     dddddd                                                    ddddddd
 ######## 117
 == status (3 rows)
  |  ~/src/harbor                                 AUTO     asks beyond the work tree
  :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd
- |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                  API key
  :       ddddddd        ddddd     dddddd                                                  ddddddd
 ######## 116
 == status (3 rows)
  |  ~/src/harbor                                         AUTO     asks beyond the work tree
  :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd
- |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
- :                       dd                              SSSSSSSSSSSSS                           ddd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                               CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                         API key
  :       ddddddd        ddddd     dddddd                                                         ddddddd
 ######## 96
 == status (3 rows)
  |  ~/src/harbor                     AUTO     asks beyond the work tree
  :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
- :                       dd          SSSSSSSSSSSSS                           ddd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                     API key
  :       ddddddd        ddddd     dddddd                                     ddddddd
 ######## 95
 == status (3 rows)
  |  ~/src/harbor                                    AUTO
  :  ddddddSSSSSS                                    gggg
- |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
- :                       dd                         SSSSSSSSSSSSS           ddd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium               CTX   74%
+ :                       dd                         SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                                    API key
  :       ddddddd        ddddd     dddddd                                    ddddddd
 ######## 80
 == status (3 rows)
  |  ~/src/harbor                     AUTO
  :  ddddddSSSSSS                     gggg
- |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     API key
  :       ddddddd        ddddd     dddddd                     ddddddd
 ######## 79
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
  :  ddddddSSSSSS                       dd
- |  AUTO     gpt-6.3-astra  medium                             CTX   74%
- :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  AUTO     gpt-6.3-astra  medium                                      CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                              ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                       API key
  :       ddddddd        ddddd     dddddd                       ddddddd
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ
  :  SSSSSS                       dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    API key
  :       ddddddd        ddddd     dddddd    ddddddd
 ######## 59
@@ -98,24 +98,24 @@
 == status (3 rows)
  |  ~/src/harbor                                   AUTO     asks beyond the work tree
  :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd
- |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
- :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                            CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    API key
  :       ddddddd        ddddd     dddddd                                                    ddddddd
 ######## 80 ascii
 == status (3 rows)
  |  ~/src/harbor                     AUTO
  :  ddddddSSSSSS                     gggg
- |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
- :                       dd          SSSSSSSSSSSSS           ddd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium               CTX   74%
+ :                       dd          SSSSSSSSSSSSS                       ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager                     API key
  :       ddddddd        ddddd     dddddd                     ddddddd
 ######## 60 ascii
 == status (3 rows)
  |  harbor  fix/timeout-default  2d
  :  SSSSSS                       dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    API key
  :       ddddddd        ddddd     dddddd    ddddddd
 ######## 119x12

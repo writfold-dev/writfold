@@ -29,9 +29,9 @@ F|│  ▸ [3] OTHER  use git stash█
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `git push`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- |└─ esc no         enter sends No, with these words   ↑ back to the choices
+ |│    [4] [ ] This command  starts with `git push`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER sends No, with these words   ↑ back to the choices
  :fff   ddd              ddddddddddddddddddddddddddd    dddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
@@ -75,11 +75,11 @@ F|│  ▸ [3] OTHER  use git stash█
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `git push`, with the
- :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddd
- |│                         same reach
- :fffddddddddddddddddddddddddddddddddd
- |└─ esc no         enter sends No, with these words
+ |│    [4] [ ] This command  starts with `git push`, with the
+ :fffaaddddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddd
+ |│                          same reach
+ :fffdddddddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER sends No, with these words
  :fff   ddd              ddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
@@ -119,9 +119,9 @@ F||  > [3] OTHER  use git stash_
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- ||    4  [ ] This command  starts with `git push`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- |+- esc no         enter sends No, with these words   up/ back to the choices
+ ||    [4] [ ] This command  starts with `git push`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
+ |+- ESC no         ENTER sends No, with these words   up/ back to the choices
  :fff   ddd              ddddddddddddddddddddddddddd      dddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None

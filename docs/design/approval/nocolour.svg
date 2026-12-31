@@ -2,7 +2,7 @@
 <title>Without colour: The same screen with NO_COLOR. The open tab has square brackets in the cells its fill had, so nothing moves. The signs say the rest: ✓ yes, ✗ no, ! a permission, ? a question. The focused row has its ❯.</title>
 <rect width="876" height="388" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">╭─   ✓ main · commit   [ ! tester · network ]   ? docs · question     Review         1 of 3 answered</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">┌─   ✓ main · commit   [ ! tester · network ]   ? docs · question     Review         1 of 3 answered</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│  main/tester wants to run a command with the network</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│</tspan></text>
@@ -14,9 +14,9 @@
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│  scope    only once: it has a pipe, so no wider approval can cover it</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│    1  Yes     run this call, once</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│  ❯ 2  No      do not run it</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│  ▸ [2] NO     do not run it</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│    3  Other   do not run it, and say what to do instead</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">│</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">╰─ ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">└─ ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no</tspan></text>
 </g>
 </svg>

@@ -43,7 +43,7 @@ def click(row):
 
 
 def is_pager(lines):
-    return any('esc back' in line and 'pgup pgdn' in line and ' of ' in line for line in lines)
+    return any('ESC back' in line and 'PGUP PGDN' in line and ' of ' in line for line in lines)
 
 
 def wheel_up(row=5):
@@ -89,7 +89,7 @@ expect(any('Stop agent-2?' not in line for line in screen()), 'any other key kee
 expect(any('▸   ● agent-2' in line for line in screen()), 'the focus is unchanged')
 keys('m')
 expect(any('❯ To agent-2 ✉ │' in line for line in screen()), 'm opens a mail prompt for the focused agent')
-expect(any('esc cancel' in line and 'enter send' in line and 'alt+enter a new line' in line for line in screen()), 'the status line names the mail keys')
+expect(any('ESC cancel' in line and 'ENTER send' in line and 'A-ENTER a new line' in line for line in screen()), 'the status line names the mail keys')
 keys('x', 'M-Enter', 'y', 'Escape')
 expect(any('▸   ● agent-2' in line for line in screen()), 'Esc drops the multiline mail and the list is as it was')
 expect(any('❯ To agent-0' not in line or '✉' not in line for line in screen()), 'the mail prompt is gone')

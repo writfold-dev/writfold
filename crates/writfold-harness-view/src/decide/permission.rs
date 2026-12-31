@@ -302,7 +302,7 @@ fn checkbox((at, ticked, on): (usize, bool, bool), (name, covers): (&str, &str),
         (Tone::Dim, "[ ] ")
     };
     let says = if on { Tone::Plain } else { Tone::Dim };
-    let number = format!("{}  ", at.saturating_add(1));
+    let number = format!("[{}] ", at.saturating_add(1));
     let head = [
         (Tone::Dim, number.as_str()),
         (tone, mark),

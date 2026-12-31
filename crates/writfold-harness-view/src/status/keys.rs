@@ -22,7 +22,7 @@ pub(super) const PROMPT: [Pressed; 5] = [
 ];
 
 fn is_esc(keys: &str) -> bool {
-    keys.starts_with("esc") || keys.starts_with("ESC")
+    keys.starts_with("ESC")
 }
 
 /// The order the keys leave in: those of `first`, then the rest from the

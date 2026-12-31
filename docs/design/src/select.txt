@@ -15,9 +15,9 @@ x   {f:│} {rev:    .unwrap_or}(DEFAULT);
 =
 p ❯ █
 =
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» selecting}{dim: · 4 lines, 70 characters · let go to copy · esc drops it}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ac:» selecting}{dim: · 4 lines, 70 characters · let go to copy · esc drops it}
 
 ## copied | After letting go | built | What confirms a copy, and what is said when the harness cannot know: #953.
 The selection stays reversed until the next key or press, so what was copied can be seen, and the status box says how it went. A clipboard program that took the text is "copied". A terminal that was asked to take it cannot answer, so that is "sent". A failure is red, says why and what to do, and stays until a key.
@@ -32,18 +32,18 @@ x   {f:│} {rev:    .unwrap_or}(DEFAULT);
 =
 p ❯ █
 =
-x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ok:✓ copied 4 lines, 70 characters}{dim: · with wl-copy · esc esc rewind · ctrl+o output}
+x {f:┌─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▪▪}{f:▫▫▫▫▫▫}
+x {f:└─} {ok:✓ copied 4 lines, 70 characters}{dim: · with wl-copy · esc esc rewind · ctrl+o output}
 
 ~ through the terminal (OSC 52): the terminal does not answer, so it is not called copied
-x {f:╰─} {ok:✓ sent 4 lines, 70 characters to the terminal}{dim: · not there? shift+drag selects in the terminal}
+x {f:└─} {ok:✓ sent 4 lines, 70 characters to the terminal}{dim: · not there? shift+drag selects in the terminal}
 ~ under WSL, through Windows
-x {f:╰─} {ok:✓ copied 4 lines, 70 characters}{dim: · with clip.exe · esc esc rewind · ctrl+o output}
+x {f:└─} {ok:✓ copied 4 lines, 70 characters}{dim: · with clip.exe · esc esc rewind · ctrl+o output}
 ~ no program, and too much for the terminal
-x {f:╰─} {err:✗ not copied: no clipboard program was found, and 212 KB is too much to send to the terminal}
+x {f:└─} {err:✗ not copied: no clipboard program was found, and 212 KB is too much to send to the terminal}
 ~ a program that failed: its own words
-x {f:╰─} {err:✗ not copied: xclip: Error: Can't open display}{dim: · shift+drag selects in the terminal}
+x {f:└─} {err:✗ not copied: xclip: Error: Can't open display}{dim: · shift+drag selects in the terminal}
 ~ a selection of nothing (a press and no drag) says nothing
 
 ## copiedtext | What a selection copies | built | The text of a copy: #953. With markdown's second part: #948.

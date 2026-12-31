@@ -1,5 +1,5 @@
 ######## 100x16
-  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ▸ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Context                                          main · gpt-6.3-astra · a window of 1.05M tokens
@@ -14,9 +14,9 @@
     2 of 20 sent
   docs               4        18.0k        9.0k (50%)           700
     4 of 20 sent
-  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page                         rows 1–13 of 20
+  ESC back       ←→ tab   ↑↓ scroll   PGUP PGDN a page                         rows 1–13 of 20
 ######## 100x16
-  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ▸ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
   Context                                          main · gpt-6.3-astra · a window of 1.05M tokens
   ▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫  4% used   41.2k tokens · a cut is due at 120k
@@ -31,9 +31,9 @@
   docs               4        18.0k        9.0k (50%)           700
     4 of 20 sent
   build              3         9.1k        2.0k (22%)           410
-  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page                         rows 2–14 of 20
+  ESC back       ←→ tab   ↑↓ scroll   PGUP PGDN a page                         rows 2–14 of 20
 ######## 100x16
-  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ▸ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
   reviewer           7        31.0k       24.2k (78%)          2.2k
     7 of 20 sent
@@ -48,9 +48,9 @@
 
   Sign-in
   OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
-  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page                         rows 8–20 of 20
+  ESC back       ←→ tab   ↑↓ scroll   PGUP PGDN a page                         rows 8–20 of 20
 ######## 44x16
-  Usage     Overview ❯ Session   Models
+  Usage     Overview ▸ Session   Models
 ────────────────────────────────────────────
   Context         main · a window of 1.05M
   ▪▫▫▫▫▫▫▫▫▫▫▫  4% used
@@ -65,4 +65,4 @@
     not reported
     2 of 20 sent
   docs               4     18.0k      700
-  esc back       ←→ tab   rows 2–14 of 23
+  ESC back       ←→ tab   rows 2–14 of 23

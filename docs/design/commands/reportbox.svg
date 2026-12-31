@@ -3,7 +3,7 @@
 <rect width="876" height="916" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Report</tspan><tspan x="85.2" fill="#E5E7EC">(send 3fa9c1d2e07b44aa)</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#F05D3B"> you asked</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#F05D3B"> you asked</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC"> report: post this as a public issue on writfold-dev/writfold?</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC"> title       search: a second call returns fewer rows than its receipt says</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan></text>
@@ -35,12 +35,12 @@
 <text y="693" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC"> first       the tracker is searched for the fingerprint; a match is not posted again</tspan></text>
 <text y="715" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC"> without it  the draft stays on this machine</tspan></text>
 <text y="737" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">   1. Yes, post this report</tspan></text>
-<text y="759" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC"> ❯ 2. No, keep the draft</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC"> ▸ 2. No, keep the draft</tspan></text>
 <text y="781" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">   3. No, and drop the draft</tspan></text>
 <text y="803" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">   4. No, and edit it first</tspan></text>
-<text y="825" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan></text>
-<text y="847" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan></text>
-<text y="869" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">Using ChatGPT plan</tspan><tspan x="328.8" fill="#505562"> · </tspan><tspan x="354.0" fill="#858B98">auto</tspan><tspan x="387.6" fill="#505562"> · </tspan><tspan x="412.8" fill="#858B98">ctx 9% </tspan><tspan x="471.6" fill="#D4A366">▪</tspan><tspan x="480.0" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
-<text y="891" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» Report(send 3fa9c1d2e07b44aa)</tspan><tspan x="303.6" fill="#858B98"> · ↑↓ move · enter confirm · y yes · n no · ctrl+o whole · esc no</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan></text>
+<text y="847" xml:space="preserve"><tspan x="34.8" fill="#E5E7EC">~/work/harbor</tspan><tspan x="160.8" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#858B98">2 changed</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">gpt-6.3-astra</tspan><tspan x="144.0" fill="#858B98">  Using ChatGPT plan  </tspan><tspan x="328.8" fill="#4EC07A">AUTO</tspan><tspan x="362.4" fill="#858B98">  CTX 9% </tspan><tspan x="438.0" fill="#D4A366">▪</tspan><tspan x="446.4" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="34.8" fill="#858B98">Report(send 3fa9c1d2e07b44aa)</tspan><tspan x="278.4" fill="#858B98">   ↑↓ move   enter confirm   y yes   n no   ctrl+o whole   esc no</tspan></text>
 </g>
 </svg>

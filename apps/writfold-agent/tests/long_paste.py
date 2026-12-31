@@ -152,7 +152,7 @@ def said(body):
     return ''
 
 
-wait_for('esc esc rewind')
+wait_for('ESC×2 rewind')
 LOG = ''.join(f'2026-12-25 09:14:{n % 60:02} INFO  loader: batch {n} of 180, twelve files, one transaction\n'
               for n in range(1, 181))
 assert len(LOG) > 8192

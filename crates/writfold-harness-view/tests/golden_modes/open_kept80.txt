@@ -4,7 +4,7 @@
   confirm   asks before every change
   auto      asks beyond the work tree
   flow      asks to leave the sandbox                                    ● now
-❯ open      sandboxed                                               /mode open
+▸ open      sandboxed                                               /mode open
 
   In open        now                                  set by
   change         ✓ runs                               the mode
@@ -31,4 +31,4 @@
 
 
 
-  esc back       ↑↓ move   enter use it                    mode · open
+  ESC back       ↑↓ move   ENTER use it                    mode · open

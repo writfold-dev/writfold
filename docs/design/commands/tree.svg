@@ -7,16 +7,16 @@
 <path d="M18 117.0h840" stroke="#2A2D36"/>
 <rect x="12.0" y="216" width="852.0" height="22" rx="4" fill="#23262E"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#858B98">❯</tspan><tspan x="26.4" fill="#F5F6F9"> Show me the commit that changed it</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> a41c9e2, the loader rewrite, changed the fallback from 5 to 50.</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">▸</tspan><tspan x="26.4" fill="#E5E7EC"> a41c9e2, the loader rewrite, changed the fallback from 5 to 50.</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> /tree</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#858B98">  prompts of this session · enter continues from before one · the work tree is not rewound</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  1 Restore the 5 ms default in src/config.rs</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  2 ├ Does an explicit override still win?</tspan><tspan x="370.8" fill="#858B98">            left 21 Dec 14:02 · 2 prompts</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  3 │ └ Add a test for the override</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#F5F6F9"> 4 └ Why did the loader change it?</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">▸</tspan><tspan x="26.4" fill="#F5F6F9"> 4 └ Why did the loader change it?</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  5   └ Show me the commit that changed it</tspan><tspan x="370.8" fill="#858B98">          here</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">Using ChatGPT plan</tspan><tspan x="328.8" fill="#505562"> · </tspan><tspan x="354.0" fill="#858B98">auto</tspan><tspan x="387.6" fill="#505562"> · </tspan><tspan x="412.8" fill="#858B98">ctx 4% </tspan><tspan x="471.6" fill="#D4A366">▪</tspan><tspan x="480.0" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» idle</tspan><tspan x="93.6" fill="#858B98"> · ↑↓ move · enter continue from before it · esc close</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#E5E7EC">~/work/harbor</tspan><tspan x="160.8" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#858B98">2 changed</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">gpt-6.3-astra</tspan><tspan x="144.0" fill="#858B98">  Using ChatGPT plan  </tspan><tspan x="328.8" fill="#4EC07A">AUTO</tspan><tspan x="362.4" fill="#858B98">  CTX 4% </tspan><tspan x="438.0" fill="#D4A366">▪</tspan><tspan x="446.4" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#858B98">idle</tspan><tspan x="68.4" fill="#858B98">   ↑↓ move   enter continue from before it   esc close</tspan></text>
 </g>
 </svg>

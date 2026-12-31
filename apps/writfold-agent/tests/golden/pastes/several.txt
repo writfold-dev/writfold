@@ -7,10 +7,10 @@
  :aaWWWWWWWWWWWWWWWWWWWW
  |───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/load-batches                               gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                                                 SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/load-batches                               gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                                                 SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
  |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 == 119 columns - no cursor: on a paste (7 rows)
@@ -22,11 +22,11 @@
  :aaWWWWWWWWWWWWWWWWWWWW
  |───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
- :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
- |  fix/load-batches                               gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
- :                                                 SSSSSSSSSSSSS                            ddd        mmmmmmmfff
- |  esc leave it   tab unfold   backspace remove                                            Using ChatGPT plan
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd               dd         mmmmffffff
+ |  fix/load-batches                               gpt-6.3-astra  medium                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                                                 SSSSSSSSSSSSS                                    ddd        mmmmmmmfff
+ |  ESC leave it   TAB unfold   BACKSPACE remove                                            Using ChatGPT plan
  :     ddddddddd      ddddddd            ddddddd                                            dddddddddddddddddd
 == 60 columns - cursor at row 3, column 59 (8 rows)
  |────────────────────────────────────────────────────────────
@@ -39,10 +39,10 @@
  :aaWWWWWWWWWWWWWWWWWWWW
  |────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  ~/src/harbor  fix/load-batches          WK    38%
- :  ddddddSSSSSS                            dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ~/src/harbor  fix/load-batches                   WK    38%
+ :  ddddddSSSSSS                                     dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
  |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
  :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 == 60 columns - no cursor: on a paste (8 rows)
@@ -56,9 +56,9 @@
  :aaWWWWWWWWWWWWWWWWWWWW
  |────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  ~/src/harbor  fix/load-batches          WK    38%
- :  ddddddSSSSSS                            dd
- |  AUTO     gpt-6.3-astra  medium          CTX   74%
- :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc leave it   tab unfold               Using ChatGPT plan
+ |  ~/src/harbor  fix/load-batches                   WK    38%
+ :  ddddddSSSSSS                                     dd
+ |  AUTO     gpt-6.3-astra  medium                   CTX   74%
+ :  gggg     SSSSSSSSSSSSS                           ddd
+ |  ESC leave it   TAB unfold               Using ChatGPT plan
  :     ddddddddd      ddddddd               dddddddddddddddddd

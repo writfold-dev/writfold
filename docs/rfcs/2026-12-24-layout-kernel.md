@@ -5,7 +5,7 @@ status: accepted
 implementation: partial
 authors: [Opus]
 created: 2026-12-24
-updated: 2026-12-29
+updated: 2026-12-31
 issue: "https://github.com/writfold-dev/writfold/issues/1397"
 milestone: "Component boundaries"
 supersedes: []
@@ -342,3 +342,4 @@ never depends on a path or a repository outside its own.
 - 2026-12-24: draft.
 - 2026-12-27: accepted (default acceptance); C1 (#1398) and C2 (#1399) landed.
 - 2026-12-29: C3 (#1400) landed: `crates/writfold-cells` (613 lines of kernel Rust + 133 lines of Kani harnesses = 746 lines), separate Lean project `proofs/cells/` (2,138 lines in `Cells/Cut.lean` 363 + `Cells/Row.lean` 1,775; 15 claims, 23 perturbations, 0 failures, 59 theorems audited in 30s; digest record `cells-proofs.json` checked by quality and release preflight without touching Core's `proofs/`), `AGENTS.md` updated for `writfold-cells`, status line keys and branch placement migrated to `row::place` and `cut::keep` with byte-equal golden frames (`src/status.rs` + `src/status/*.rs`: 2,219 -> 2,251 lines; `status/cells.rs` 278 -> 256 with `keys`/`spread`/`branch` ladders removed, `status/place.rs` 177 -> 217). Stop rule triggered on two criteria (`proofs/cells/Cells/*.lean` is 2,138 lines > 1,000, and the status-line view code did not get shorter), so C2 and C3 stay and the programme stops before C4; other screens keep their tests and the frame checker.
+- 2026-12-31: Retired Charon/Aeneas monadic WP extraction (`proofs/cells/Extracted/WritfoldCells.lean` and `proofs/cells/extract.sh`) in `proofs/cells/` (#1923), adopting the pure-integer Lean 4 specification + `TautenMachine.Calibrate` + native Lean CLI oracle (`cells-calc`) + offline differential vector & property test pattern from Collet RFC-0006. `proofs/cells/` dropped from 4,068 SLOC to 2,166 SLOC while preserving every `Cut`, `Row`, and `Sticky` theorem and adding C4 readiness (`Cells/C4.lean`: `trackFill`, `stopAt`, `windowFollow`), with 109 audited theorems, 31 required claims, standard axioms only, zero `sorry`, 21 calibrated claims / 38 perturbations (`failures=0`), and 240 locked Lean-vs-Rust differential vectors plus 1,500 randomized property checks in `crates/writfold-cells/tests/lean_differential.rs`. Core's `proofs/` (Charon/Aeneas for `writfold-core`) is untouched.

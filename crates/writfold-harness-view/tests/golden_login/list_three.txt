@@ -2,7 +2,7 @@
   Login
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ● signed in       Alpha plan    a…@example.com                    weekly 38% left
+  ▸ Alpha        ● signed in       Alpha plan    a…@example.com                    weekly 38% left
     12 models · checked 23 Dec 14:02 · the session's model is here
 
     Beta Code    ✗ key refused     API key       …7f3a
@@ -22,12 +22,12 @@
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                                    login
 ######## 80
   Login
 ────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ● signed in       Alpha plan                  weekly 38% left
+  ▸ Alpha        ● signed in       Alpha plan                  weekly 38% left
     a…@example.com · 12 models · checked 23 Dec 14:02
 
     Beta Code    ✗ key refused     API key
@@ -47,12 +47,12 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                login
 ######## 60
   Login
 ────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ● signed in               weekly 38% left
+  ▸ Alpha        ● signed in               weekly 38% left
     Alpha plan · a…@example.com · 12 models
 
     Beta Code    ✗ key refused
@@ -72,4 +72,4 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · esc back
+  ESC back   ↑↓ move   ENTER or a click opens          login

@@ -17,15 +17,15 @@ B|❯ pick it
  :fffddddddddd
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F|│  ▸ 1  1 ms                      as fast as the clock allows
- :fffaadddSSSS
- |│    2  5 ms, and 50 ms in tests  the old default
- :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
- |│    3  50 ms                     slow, and safe on a busy host
- :fffaadddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
- |│    4  Other                     type an answer
- :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
- |└─ esc dismiss    enter sends this answer   ↑↓ move   o other
+F|│  ▸ [1] 1 ms                      as fast as the clock allows
+ :fffaaddddSSSS
+ |│    [2] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ |│    [3] 50 ms                     slow, and safe on a busy host
+ :fffaaddddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    [4] Other                     type an answer
+ :fffaaddddSSSSSddddddddddddddddddddddddddddddddddd
+ |└─ ESC dismiss    ENTER sends this answer   ↑↓ move   o other
  :fff   dddddddd         dddddddddddddddddd     ddddd    dddddd
 == pager (2 rows)
 B|❯ pick it
@@ -53,19 +53,19 @@ B|❯ pick it
  :fffddddddddd
  |├───────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F|│  ▸ 1  1 ms                      as fast as the clock
- :fffaadddSSSS
- |│                                 allows
+F|│  ▸ [1] 1 ms                      as fast as the clock
+ :fffaaddddSSSS
+ |│                                  allows
  :fff
- |│    2  5 ms, and 50 ms in tests  the old default
- :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
- |│    3  50 ms                     slow, and safe on a busy
- :fffaadddSSSSSddddddddddddddddddddddddddddddddddddddddddddd
- |│                                 host
- :fffddddddddddddddddddddddddddddddddddd
- |│    4  Other                     type an answer
- :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
- |└─ esc dismiss    enter sends this answer   ↑↓ move
+ |│    [2] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ |│    [3] 50 ms                     slow, and safe on a busy
+ :fffaaddddSSSSSddddddddddddddddddddddddddddddddddddddddddddd
+ |│                                  host
+ :fffdddddddddddddddddddddddddddddddddddd
+ |│    [4] Other                     type an answer
+ :fffaaddddSSSSSddddddddddddddddddddddddddddddddddd
+ |└─ ESC dismiss    ENTER sends this answer   ↑↓ move
  :fff   dddddddd         dddddddddddddddddd     ddddd
 == pager (3 rows)
 B|❯ pick it
@@ -93,15 +93,15 @@ B|> pick it
  :fffddddddddd
  |+---------------------------------------------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F||  > 1  1 ms                      as fast as the clock allows
- :fffaadddSSSS
- ||    2  5 ms, and 50 ms in tests  the old default
- :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
- ||    3  50 ms                     slow, and safe on a busy host
- :fffaadddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
- ||    4  Other                     type an answer
- :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
- |+- esc dismiss    enter sends this answer   up/down move   o other
+F||  > [1] 1 ms                      as fast as the clock allows
+ :fffaaddddSSSS
+ ||    [2] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ ||    [3] 50 ms                     slow, and safe on a busy host
+ :fffaaddddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||    [4] Other                     type an answer
+ :fffaaddddSSSSSddddddddddddddddddddddddddddddddddd
+ |+- ESC dismiss    ENTER sends this answer   up/down move   o other
  :fff   dddddddd         dddddddddddddddddd          ddddd    dddddd
 == pager (2 rows)
 B|> pick it

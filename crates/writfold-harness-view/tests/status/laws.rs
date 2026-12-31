@@ -224,10 +224,11 @@ fn the_columns_are_where_the_pictures_have_them() {
             _ => None,
         };
         let shares = width >= 60;
+        let share_at = status::columns(width, 40).share_at();
         assert_eq!(got.get(1), Some(&Some(middle.unwrap_or(2))), "{width}");
         assert_eq!(got.get(3), Some(&Some(middle.unwrap_or(11))), "{width}");
-        assert_eq!(got.get(4), Some(&shares.then_some(right)), "{width}");
-        assert_eq!(got.get(5), Some(&shares.then_some(right)), "{width}");
+        assert_eq!(got.get(4), Some(&shares.then_some(share_at)), "{width}");
+        assert_eq!(got.get(5), Some(&shares.then_some(share_at)), "{width}");
         assert_eq!(got.get(6), Some(&Some(2)), "{width}");
         assert_eq!(got.get(7), Some(&Some(right)), "{width}");
     }
@@ -317,7 +318,7 @@ fn esc_is_the_first_key_wherever_it_acts() {
             .position(|hint| hint.keys.starts_with("esc") || hint.keys.starts_with("ESC"));
         assert!(esc.is_none_or(|at| at == 0), "{held:?}");
     }
-    for (held, names) in [(Held::Pager, "q, ctrl+o"), (Held::Usage, "q")] {
+    for (held, names) in [(Held::Pager, "q, ^O"), (Held::Usage, "q")] {
         assert!(
             status::help_only(held)
                 .iter()
@@ -346,7 +347,7 @@ fn status_keys_and_branch_match_cells_kernel() {
             .enumerate()
             .map(|(i, h)| {
                 let w = wide(h.keys).saturating_add(1).saturating_add(wide(h.does));
-                let w = if i == 0 && h.keys.starts_with("esc") {
+                let w = if i == 0 && h.keys.starts_with("ESC") {
                     w.max(status::cells::ESC)
                 } else {
                     w

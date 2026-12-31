@@ -9,7 +9,7 @@
 <text y="99" xml:space="preserve"><tspan x="43.2" fill="#858B98"> 3 passed · receipt 8</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> Zero falls back to 5 ms. Other values still win.</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> Show the diff█</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">harbor</tspan><tspan x="93.6" fill="#505562"> · </tspan><tspan x="118.8" fill="#858B98">fix/timeout</tspan><tspan x="211.2" fill="#505562"> · </tspan><tspan x="236.4" fill="#EAB642">1 uncertain call</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» Ready</tspan><tspan x="102.0" fill="#858B98"> · enter send · ctrl+o output</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">harbor</tspan><tspan x="85.2" fill="#858B98">  fix/timeout  </tspan><tspan x="211.2" fill="#EAB642">1 uncertain call</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#858B98">Ready</tspan><tspan x="76.8" fill="#858B98">   enter send   ctrl+o output</tspan></text>
 </g>
 </svg>

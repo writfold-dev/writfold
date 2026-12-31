@@ -26,6 +26,26 @@ pub fn tone(rows: &mut [Line], text: &str, places: &[(usize, usize)], tone: Tone
     }
 }
 
+/// Tone prompt tokens by kind (#1917): acting `/command` and `/skill` ranges
+/// in [`Tone::Accent`], and picked `@path` ranges in [`Tone::Host`].
+pub fn tone_tokens(rows: &mut [Line], text: &str, places: &[(usize, usize)]) {
+    let mut acts = Vec::new();
+    let mut paths = Vec::new();
+    for &(a, b) in places {
+        if text.get(a..b).is_some_and(|tok| tok.starts_with('/')) {
+            acts.push((a, b));
+        } else {
+            paths.push((a, b));
+        }
+    }
+    if !paths.is_empty() {
+        tone(rows, text, &paths, Tone::Host);
+    }
+    if !acts.is_empty() {
+        tone(rows, text, &acts, Tone::Accent);
+    }
+}
+
 /// Paint `ranges`, bytes of the row past its chrome, in `tone`.
 fn paint(row: &mut Line, ranges: &[(usize, usize)], tone: Tone) {
     for &(a, b) in ranges {

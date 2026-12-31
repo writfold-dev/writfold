@@ -13,11 +13,11 @@ B|❯ open the pull request
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |│    1  Yes    kept in ~/.config/writfold/added-tool-roots
- :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ▸ 2  No     not now
- :fffaadddbb
- |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no
+ |│    [1] Yes    kept in ~/.config/writfold/added-tool-roots
+ :fffaaddddgggddddddddddddddddddddddddddddddddddddddddddddddd
+F|│  ▸ [2] No     not now
+ :fffaaddddbb
+ |└─ ESC no         ENTER sends No   ↑↓ move   y to Yes   n no
  :fff   ddd              ddddddddd     ddddd    ddddddd    ddd
 == pager (1 rows)
 B|❯ open the pull request
@@ -39,11 +39,11 @@ B|❯ open the pull request
  :fffSSSSSSSSSSSSSS
  |├───────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |│    1  Yes    kept in ~/.config/writfold/added-tool-roots
- :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ▸ 2  No     not now
- :fffaadddbb
- |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no
+ |│    [1] Yes    kept in ~/.config/writfold/added-tool-roots
+ :fffaaddddgggddddddddddddddddddddddddddddddddddddddddddddddd
+F|│  ▸ [2] No     not now
+ :fffaaddddbb
+ |└─ ESC no         ENTER sends No   ↑↓ move   y to Yes   n no
  :fff   ddd              ddddddddd     ddddd    ddddddd    ddd
 == pager (1 rows)
 B|❯ open the pull request
@@ -63,11 +63,11 @@ B|> open the pull request
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |+---------------------------------------------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- ||    1  Yes    kept in ~/.config/writfold/added-tool-roots
- :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
-F||  > 2  No     not now
- :fffaadddbb
- |+- esc no         enter sends No   up/down move   y to Yes   n no
+ ||    [1] Yes    kept in ~/.config/writfold/added-tool-roots
+ :fffaaddddgggddddddddddddddddddddddddddddddddddddddddddddddd
+F||  > [2] No     not now
+ :fffaaddddbb
+ |+- ESC no         ENTER sends No   up/down move   y to Yes   n no
  :fff   ddd              ddddddddd          ddddd    ddddddd    ddd
 == pager (1 rows)
 B|> open the pull request

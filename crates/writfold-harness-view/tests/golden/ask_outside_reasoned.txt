@@ -33,7 +33,7 @@ F|│  ▸ [2] NO     do not run it
  :fffaaddddbbbbbbb
  |│    [3] OTHER  do not run it, and say what to do instead
  :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no   o other
+ |└─ ESC no         ENTER sends No   ↑↓ move   y to Yes   n no   o other
  :fff   ddd              ddddddddd     ddddd    ddddddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
@@ -81,7 +81,7 @@ F|│  ▸ [2] NO     do not run it
  :fffaaddddbbbbbbb
  |│    [3] OTHER  do not run it, and say what to do instead
  :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no
+ |└─ ESC no         ENTER sends No   ↑↓ move   y to Yes   n no
  :fff   ddd              ddddddddd     ddddd    ddddddd    ddd
 == pager (2 rows)
 B|❯ push it
@@ -123,7 +123,7 @@ F||  > [2] NO     do not run it
  :fffaaddddbbbbbbb
  ||    [3] OTHER  do not run it, and say what to do instead
  :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |+- esc no         enter sends No   up/down move   y to Yes   n no   o other
+ |+- ESC no         ENTER sends No   up/down move   y to Yes   n no   o other
  :fff   ddd              ddddddddd          ddddd    ddddddd    ddd    dddddd
 == pager (2 rows)
 B|> push it

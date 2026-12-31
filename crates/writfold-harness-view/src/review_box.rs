@@ -164,7 +164,11 @@ impl Review {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         push(&mut out, room, head(&self.id));
-        push(&mut out, room, Line::new(Tone::Faint, "┌─ you asked"));
+        push(
+            &mut out,
+            room,
+            Line::parts(&[(Tone::Faint, "┌─ "), (Tone::TabOpen, " REPORT ")]),
+        );
         for row in wrap(&self.question, width, room.measure) {
             push(&mut out, room, gutter(&[(Tone::Strong, &row)]));
         }
@@ -173,7 +177,7 @@ impl Review {
             .iter()
             .enumerate()
         {
-            let name = if index == 0 { "title" } else { "" };
+            let name = if index == 0 { "TITLE" } else { "" };
             let name = format!("{name:<NAME$}");
             push(
                 &mut out,
@@ -185,9 +189,10 @@ impl Review {
         self.paint_body(&mut out, room, (width, height));
         push(&mut out, room, Line::new(Tone::Faint, "│"));
         for (name, says) in &self.notes {
+            let upper = name.to_ascii_uppercase();
             let rows = wrap(&decide::escape(says), named, room.measure);
             for (index, row) in rows.iter().enumerate() {
-                let name = if index == 0 { name.as_str() } else { "" };
+                let name = if index == 0 { upper.as_str() } else { "" };
                 let name = format!("{name:<NAME$}");
                 push(
                     &mut out,
@@ -196,29 +201,60 @@ impl Review {
                 );
             }
         }
+        self.paint_choices_and_footer(&mut out, room, holds);
+        out
+    }
+
+    fn paint_choices_and_footer(&self, out: &mut Painted, room: Room, holds: bool) {
+        push(
+            out,
+            room,
+            Line::new(
+                Tone::Faint,
+                format!("├{}", "─".repeat(room.width.saturating_sub(1))),
+            ),
+        );
         for (at, (_, label)) in self.options().into_iter().enumerate() {
             let focused = at == self.at();
             let mark = if focused { "▸ " } else { "  " };
-            let text = format!("{}. {label}", at.saturating_add(1));
-            let line = gutter(&[(Tone::Accent, mark), (Tone::Strong, &text)]);
+            let number = format!("[{}] ", at.saturating_add(1));
+            let line = gutter(&[
+                (Tone::Accent, mark),
+                (Tone::Dim, &number),
+                (Tone::Strong, label),
+            ]);
             let line = if focused {
                 line.filled(Fill::Focus)
             } else {
                 line
             };
             out.hits.push((out.lines.len(), at));
-            push(&mut out, room, line);
+            push(out, room, line);
         }
         if !holds {
-            push(&mut out, room, keyboard::row(room));
-            return out;
+            push(out, room, keyboard::row(room));
+            return;
         }
-        push(&mut out, room, Line::new(Tone::Faint, "└─"));
-        if self.reading.typing {
-            let hint = "   typing does not answer: ↑ or ↓ first · esc keeps the draft";
-            push(&mut out, room, Line::new(Tone::Dim, hint));
-        }
-        out
+        let foot = if self.reading.typing {
+            Line::parts(&[
+                (Tone::Faint, "└─ "),
+                (
+                    Tone::Dim,
+                    "typing does not answer: ↑ or ↓ first · ESC keeps the draft",
+                ),
+            ])
+        } else {
+            Line::parts(&[
+                (Tone::Faint, "└─ "),
+                (Tone::Plain, "ESC"),
+                (Tone::Dim, " keeps the draft   "),
+                (Tone::Plain, "ENTER"),
+                (Tone::Dim, " answers   "),
+                (Tone::Plain, "↑↓"),
+                (Tone::Dim, " move"),
+            ])
+        };
+        push(out, room, foot);
     }
 
     /// The body's rows, through a window when they are more than the screen

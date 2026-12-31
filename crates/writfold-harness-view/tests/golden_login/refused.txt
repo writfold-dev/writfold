@@ -22,7 +22,7 @@
 
 
 
-login · Beta Code · enter checks it · ctrl+u clears · esc gives up
+  ESC gives up   ENTER checks it   ^U clears                                       login · Beta Code
 ######## 80
   Login › Beta Code › key
 ────────────────────────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ login · Beta Code · enter checks it · ctrl+u clears · esc gives up
 
 
 
-login · Beta Code · enter checks it · ctrl+u clears · esc gives up
+  ESC gives up   ENTER checks it   ^U clears                   login · Beta Code
 ######## 60
   Login › Beta Code › key
 ────────────────────────────────────────────────────────────
@@ -72,4 +72,4 @@ login · Beta Code · enter checks it · ctrl+u clears · esc gives up
 
 
 
-login · Beta Code · enter checks it · ctrl+u clears · esc g…
+  ESC gives up   ENTER checks it           login · Beta Code

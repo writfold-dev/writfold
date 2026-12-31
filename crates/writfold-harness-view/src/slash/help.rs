@@ -37,7 +37,7 @@ pub fn help_with(version: &str, shift_enter: bool) -> Vec<Line> {
         let more = states.iter().flat_map(|held| status::help_only(*held));
         for hint in shown.chain(more) {
             let keys = if shift_enter && hint.pressed.contains(&status::Pressed::Newline) {
-                "shift+enter"
+                "S-ENTER"
             } else {
                 hint.keys
             };

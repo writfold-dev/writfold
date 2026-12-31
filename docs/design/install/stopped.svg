@@ -3,7 +3,7 @@
 <rect width="876" height="124" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#4EC07A">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold</tspan><tspan x="177.6" fill="#858B98">verified · sha256 3cfe…a89c</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#D4A366">▰▰▰</tspan><tspan x="202.8" fill="#505562">▱▱▱▱▱</tspan><tspan x="253.2" fill="#858B98">6.2 of 16.3 MiB</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#D4A366">▪▪▪</tspan><tspan x="202.8" fill="#505562">▫▫▫▫▫</tspan><tspan x="253.2" fill="#858B98">6.2 of 16.3 MiB</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">^C</tspan></text>
 <path d="M38.2 86v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
 <text y="99" xml:space="preserve"><tspan x="51.6" fill="#D4A366">stopped by you · nothing was installed · the downloads are deleted · ~/.local/bin is as it was</tspan></text>

@@ -9,7 +9,7 @@
 <text y="121" xml:space="preserve"><tspan x="43.2" fill="#858B98"> Lines 90–95 · 178 lines unseen · receipt 1</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> Line 92 sets the default to 3 ms.</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> █</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">harbor</tspan><tspan x="93.6" fill="#505562"> · </tspan><tspan x="118.8" fill="#858B98">fix/timeout</tspan><tspan x="211.2" fill="#505562"> · </tspan><tspan x="236.4" fill="#EAB642">owes: unit</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» Working</tspan><tspan x="118.8" fill="#858B98"> · ctrl+o output · esc interrupt</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">harbor</tspan><tspan x="85.2" fill="#858B98">  fix/timeout  </tspan><tspan x="211.2" fill="#EAB642">owes: unit</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#858B98">Working</tspan><tspan x="93.6" fill="#858B98">   ctrl+o output   esc interrupt</tspan></text>
 </g>
 </svg>

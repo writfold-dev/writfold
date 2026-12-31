@@ -157,10 +157,149 @@ fn rule(room: Room) -> Line {
     Line::new(Tone::Faint, "─".repeat(count))
 }
 
+/// Format `/login`'s footer row with the same Swiss Grid layout as
+/// `status::screen_row` (#1918): 2-cell left margin, `ESC` first, `Plain` key
+/// with `Dim` verb, 3-space gaps, and `login` / `login · <card>` right-aligned
+/// in the news slot.
 fn key_line(keys: &[String], room: Room) -> Line {
-    let fits = |text: &&String| cells(text, room.measure) <= room.width;
-    let text = keys.iter().find(fits).or_else(|| keys.last());
-    Line::new(Tone::Dim, text.cloned().unwrap_or_default())
+    let parsed: Vec<(Vec<(&str, &str)>, String)> =
+        keys.iter().map(|entry| parse_key_entry(entry)).collect();
+    let best = parsed
+        .iter()
+        .find(|(pairs, place)| formatted_width(pairs, place, room) <= room.width)
+        .or_else(|| parsed.last());
+    let Some((pairs, place)) = best else {
+        return Line::new(Tone::Plain, "");
+    };
+    render_key_line(pairs, place, room)
+}
+
+fn parse_key_entry(entry: &str) -> (Vec<(&str, &str)>, String) {
+    let parts: Vec<&str> = entry
+        .split(" · ")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut place_parts = Vec::new();
+    let mut key_parts = Vec::new();
+    for (idx, &part) in parts.iter().enumerate() {
+        let is_place = (idx == 0 && part.eq_ignore_ascii_case("login"))
+            || (idx == 1 && !place_parts.is_empty() && !is_hint_part(part));
+        if is_place {
+            place_parts.push(part);
+        } else if let Some((k, v)) = split_hint(part) {
+            key_parts.push((k, v));
+        } else {
+            key_parts.push(("", part));
+        }
+    }
+    // Move `ESC` first to match `status::screen_row` (`language.md`).
+    if let Some(pos) = key_parts
+        .iter()
+        .position(|(k, _)| k.eq_ignore_ascii_case("esc"))
+    {
+        let esc = key_parts.remove(pos);
+        key_parts.insert(0, esc);
+    }
+    (key_parts, place_parts.join(" · "))
+}
+
+fn is_hint_part(part: &str) -> bool {
+    split_hint(part).is_some()
+}
+
+fn split_hint(part: &str) -> Option<(&str, &str)> {
+    let (key, rest) = part.split_once(' ')?;
+    let known = matches!(
+        key,
+        "ESC"
+            | "esc"
+            | "ENTER"
+            | "enter"
+            | "↑↓"
+            | "←→"
+            | "TAB"
+            | "tab"
+            | "^U"
+            | "ctrl+u"
+            | "x"
+            | "y"
+            | "n"
+    );
+    known.then_some((key, rest.trim_start()))
+}
+
+fn canonical_key(key: &str) -> &str {
+    match key {
+        "esc" => "ESC",
+        "enter" => "ENTER",
+        "tab" => "TAB",
+        "ctrl+u" => "^U",
+        other => other,
+    }
+}
+
+fn formatted_width(pairs: &[(&str, &str)], place: &str, room: Room) -> usize {
+    let mut w = MARGIN;
+    for (idx, &(k, v)) in pairs.iter().enumerate() {
+        if idx > 0 {
+            w = w.saturating_add(3);
+        }
+        let ck = canonical_key(k);
+        if !ck.is_empty() {
+            w = w.saturating_add(cells(ck, room.measure)).saturating_add(1);
+        }
+        w = w.saturating_add(cells(v, room.measure));
+    }
+    if !place.is_empty() {
+        w = w
+            .saturating_add(3)
+            .saturating_add(cells(place, room.measure));
+    }
+    w
+}
+
+fn render_key_line(pairs: &[(&str, &str)], place: &str, room: Room) -> Line {
+    let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
+    let place_w = cells(place, room.measure);
+    let show_place = !place.is_empty() && place_w.saturating_add(MARGIN + 3) < room.width;
+    let keys_end = if show_place {
+        room.width.saturating_sub(place_w.saturating_add(3))
+    } else {
+        room.width
+    };
+    let mut used = MARGIN;
+    for (idx, &(k, v)) in pairs.iter().enumerate() {
+        let ck = canonical_key(k);
+        let gap = if idx > 0 { 3 } else { 0 };
+        let item_w = if ck.is_empty() {
+            cells(v, room.measure)
+        } else {
+            cells(ck, room.measure)
+                .saturating_add(1)
+                .saturating_add(cells(v, room.measure))
+        };
+        if idx > 0 && used.saturating_add(gap).saturating_add(item_w) > keys_end {
+            break;
+        }
+        if gap > 0 {
+            line.push(Tone::Plain, "   ");
+        }
+        if !ck.is_empty() {
+            line.push(Tone::Plain, ck);
+            line.push(Tone::Dim, " ");
+        }
+        line.push(Tone::Dim, v);
+        used = used.saturating_add(gap).saturating_add(item_w);
+    }
+    if show_place {
+        let pad = room.width.saturating_sub(used.saturating_add(place_w));
+        if pad >= 2 {
+            line.push(Tone::Plain, &" ".repeat(pad));
+            line.push(Tone::Dim, place);
+        }
+    }
+    line
 }
 
 /// A row of the body that nothing chooses.

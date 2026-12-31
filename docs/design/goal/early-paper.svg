@@ -6,7 +6,7 @@
 <path d="M18 161.0h17M732 161.0H1001" stroke="#D8DCE3"/>
 <path d="M18 381.0h17M833 381.0H1001" stroke="#D8DCE3"/>
 <text x="43.2" y="33" fill="#5C6370" font-style="italic">a goal in words</text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#C83918">●</tspan><tspan x="26.4" fill="#16181D"> Three of the four are merged. PR 44 waits for a review.</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#BD3212">●</tspan><tspan x="26.4" fill="#16181D"> Three of the four are merged. PR 44 waits for a review.</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#3557C7">◆</tspan><tspan x="26.4" fill="#16181D"> Goal still open: the agent goes on</tspan><tspan x="320.4" fill="#5C6370"> · early end 2 of 8</tspan></text>
 <path d="M38.2 108v11h5.0" fill="none" stroke="#979EAB" stroke-width="1.3"/>
 <text y="121" xml:space="preserve"><tspan x="51.6" fill="#5C6370">it ended its turn and did not ask you whether the goal is reached</tspan></text>
@@ -25,6 +25,6 @@
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#16181D">  writfold guard rule finish-with-gates: owes: gate unit [open]; the turn continues at most 8 times, then ends with</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#16181D">  this owed</tspan></text>
 <text y="473" xml:space="preserve"><tspan x="34.8" fill="#5C6370">the goal is open too: merge all four pull requests</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="34.8" fill="#946400">next: writfold kb gate run unit</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#865A00">next: writfold kb gate run unit</tspan></text>
 </g>
 </svg>

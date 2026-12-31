@@ -176,7 +176,7 @@ def twenty(screen_open, first):
     ANSWERS.extend(call('plan status', first + n) for n in range(20))
     ANSWERS.append(TEXT)
     line('look twenty times')
-    until('esc interrupt')
+    until('ESC stop')
     if screen_open:
         line('/show-plan')
         until('Plan  change')
@@ -191,7 +191,7 @@ def twenty(screen_open, first):
     if screen_open:
         keys('Escape')
         gone('Plan  change')
-    gone('esc interrupt')
+    gone('ESC stop')
     return took
 
 
@@ -199,12 +199,12 @@ command = (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
            f'XDG_STATE_HOME={ROOT}/state "{AGENT}" --kb "{KB}" --model-id gpt-6.3-astra')
 tmux('new-session', '-d', '-s', 'one', '-x', '119', '-y', '36', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 180')
-until('esc esc rewind')
+until('ESC×2 rewind')
 
 # The agent advances a step while the screen is open.
 ANSWERS.extend([OPENED, call('gate run unit', 1), call('plan advance', 2), SEEN, TEXT])
 line('do the first step')
-until('esc interrupt')
+until('ESC stop')
 line('/show-plan')
 until('step 1 of 3')
 OPENED.set()
@@ -216,7 +216,7 @@ show('advanced while the turn runs')
 SEEN.set()
 keys('Escape')
 gone('Plan  change')
-gone('esc interrupt')
+gone('ESC stop')
 
 # Twenty kb calls are not slowed by the open screen.
 closed = twenty(False, 100)

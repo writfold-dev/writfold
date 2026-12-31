@@ -169,7 +169,7 @@ def play(project, kb, run, session, script):
          'echo "exit=$?"; sleep 120')
     for _ in range(120):
         time.sleep(0.25)
-        if 'shift+tab' in shown():
+        if 'S-TAB' in shown():
             break
     tmux('send-keys', '-l', 'PARENT-ASK')
     time.sleep(0.3)

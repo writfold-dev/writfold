@@ -13,7 +13,7 @@ use crate::{
 };
 use std::io::{self, Write};
 use writfold_harness::id::AgentId;
-use writfold_harness_view::cells::Measure;
+use writfold_harness_view::cells::{Measure, Room};
 use writfold_harness_view::{
     clock::Cause,
     declared::Declared,
@@ -47,16 +47,23 @@ impl Open {
 }
 
 /// Before the first read, or when there is nothing to draw.
-fn waiting(failed: Option<&str>, height: usize) -> Vec<Line> {
+fn waiting(failed: Option<&str>, height: usize, room: Room) -> Vec<Line> {
     let said = failed.unwrap_or("reading the plan…");
     let said = writfold_harness_view::inert::shown(said, " ", &[]).text;
     let mut lines = vec![
-        Line::parts(&[(Tone::Plain, "  "), (Tone::Strong, "Plan")]),
+        Line::parts(&[(Tone::Plain, "  "), (Tone::Accent, "PLAN")]),
         Line::new(Tone::Plain, ""),
         Line::new(Tone::Dim, format!("  {said}")),
     ];
     lines.resize(height.saturating_sub(1), Line::new(Tone::Plain, ""));
-    lines.push(Line::new(Tone::Dim, "  esc back"));
+    let esc = writfold_harness_view::status::hints(writfold_harness_view::status::Held::Plan);
+    let foot = writfold_harness_view::status::screen_row(
+        (esc.get(..1).unwrap_or(&[]), &[]),
+        &[],
+        None,
+        room,
+    );
+    lines.push(foot);
     lines
 }
 
@@ -276,7 +283,7 @@ impl Present {
                 open.frame = plan::screen(view, &open.reading, &about, room, size.height);
                 open.frame.lines.clone()
             }
-            None => waiting(watch.failed.as_deref(), size.height),
+            None => waiting(watch.failed.as_deref(), size.height, room),
         };
         open.pane.painted(lines.clone(), (0, size.height), 0);
         let rows: Vec<String> = (lines.iter().enumerate())

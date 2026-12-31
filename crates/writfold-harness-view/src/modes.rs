@@ -136,7 +136,7 @@ fn set(line: &mut Line, at: usize, (tone, text): (Tone, &str), room: Room) {
 fn listed(mode: Mode, focus: Mode, (here, kept): (Here, bool), room: Room) -> Line {
     let open = mode_within(mode, here.ceiling);
     let mut line = match mode == focus {
-        true => Line::new(Tone::Accent, "❯ "),
+        true => Line::new(Tone::Accent, "▸ "),
         false => Line::new(Tone::Plain, "  "),
     };
     line.push(if open { Tone::Strong } else { Tone::Dim }, name(mode));
@@ -172,7 +172,7 @@ fn across(focus: Mode, here: Here, room: Room) -> Line {
     for mode in order() {
         line.push(Tone::Plain, "  ");
         let mark = match () {
-            () if mode == focus => (Tone::Accent, "❯ "),
+            () if mode == focus => (Tone::Accent, "▸ "),
             () if mode == here.mode => (Tone::Good, "● "),
             () => (Tone::Plain, ""),
         };

@@ -35,9 +35,9 @@ F|│  ▸ [1] YES    run this call, once
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `cargo test`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
- |└─ esc no         enter sends Yes   ↑↓ move   y yes   n no   o other
+ |│    [4] [ ] This command  starts with `cargo test`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER sends Yes   ↑↓ move   y yes   n no   o other
  :fff   ddd              dddddddddd     ddddd    dddd    ddd    dddddd
 == pager (6 rows)
 B|❯ push it
@@ -95,11 +95,11 @@ F|│  ▸ [1] YES    after the last row · PgDn shows 2 more of 8
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `cargo test`, with the
- :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddd
- |│                         same reach
- :fffddddddddddddddddddddddddddddddddd
- |└─ esc no         enter shows more   ↑↓ move   pgdn more
+ |│    [4] [ ] This command  starts with `cargo test`, with
+ :fffaaddddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddd
+ |│                          the same reach
+ :fffdddddddddddddddddddddddddddddddddddddd
+ |└─ ESC no         ENTER shows more   ↑↓ move   PGDN more
  :fff   ddd              ddddddddddd     ddddd       ddddd
 == pager (10 rows)
 B|❯ push it
@@ -159,9 +159,9 @@ F||  > [1] YES    run this call, once
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- ||    4  [ ] This command  starts with `cargo test`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
- |+- esc no         enter sends Yes   up/down move   y yes   n no   o other
+ ||    [4] [ ] This command  starts with `cargo test`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
+ |+- ESC no         ENTER sends Yes   up/down move   y yes   n no   o other
  :fff   ddd              dddddddddd          ddddd    dddd    ddd    dddddd
 == pager (6 rows)
 B|> push it

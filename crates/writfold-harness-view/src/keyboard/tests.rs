@@ -373,7 +373,7 @@ fn the_row_names_ctrl_g_at_every_width() {
             measure: |_| 1,
         };
         let text = row(room).text;
-        assert_eq!(text, "└─ ctrl+g to answer · keys go to the prompt");
+        assert_eq!(text, "└─ ^G to answer · keys go to the prompt");
     }
 }
 

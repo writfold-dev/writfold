@@ -10,8 +10,8 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#858B98">       No result was recorded.</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> I got tester’s note. I’ll add a test for zero.</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> Show the diff</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">harbor</tspan><tspan x="93.6" fill="#505562"> · </tspan><tspan x="118.8" fill="#858B98">fix/timeout</tspan><tspan x="211.2" fill="#505562"> · </tspan><tspan x="236.4" fill="#EAB642">owes: unit</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» Agents</tspan><tspan x="110.4" fill="#858B98"> · ↑↓ · ↵ view · esc back</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">harbor</tspan><tspan x="85.2" fill="#858B98">  fix/timeout  </tspan><tspan x="211.2" fill="#EAB642">owes: unit</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#858B98">Agents</tspan><tspan x="85.2" fill="#858B98">   ↑↓   ↵ view   esc back</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="34.8" fill="#4EC07A">●</tspan><tspan x="51.6" fill="#F5F6F9" font-weight="700">main</tspan><tspan x="135.6" fill="#858B98">Writing  20.1k tokens  </tspan><tspan x="328.8" fill="#F05D3B">✉ new</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="34.8" fill="#4EC07A">✓</tspan><tspan x="51.6" fill="#858B98">reviewer</tspan><tspan x="135.6" fill="#858B98">Done     15.2k tokens</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="34.8" fill="#F4586A">✗</tspan><tspan x="51.6" fill="#858B98">tester</tspan><tspan x="135.6" fill="#858B98">Stopped   8.1k tokens</tspan></text>

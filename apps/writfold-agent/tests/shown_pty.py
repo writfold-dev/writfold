@@ -140,7 +140,7 @@ def start(words):
          f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
          f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-shown --model openai; '
          'echo "exit=$?"; sleep 120')
-    wait_for('ctrl+o' if words == 'again' else 'for commands')
+    wait_for('^O' if words == 'again' else 'for commands')
     time.sleep(1.2)
     tmux('send-keys', '-l', words)
     tmux('send-keys', 'Enter')

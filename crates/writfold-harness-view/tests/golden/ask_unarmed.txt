@@ -27,10 +27,10 @@ F|│  ▸ [2] NO     do not run it
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `git push`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- |└─ ctrl+g to answer · keys go to the prompt
- :fffwwwwwwwwwwwwwwwwdddddddddddddddddddddddd
+ |│    [4] [ ] This command  starts with `git push`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
+ |└─ ^G to answer · keys go to the prompt
+ :fffwwwwwwwwwwwwdddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -67,12 +67,12 @@ F|│  ▸ [2] NO     do not run it
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
- |│    4  [ ] This command  starts with `git push`, with the
- :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddd
- |│                         same reach
- :fffddddddddddddddddddddddddddddddddd
- |└─ ctrl+g to answer · keys go to the prompt
- :fffwwwwwwwwwwwwwwwwdddddddddddddddddddddddd
+ |│    [4] [ ] This command  starts with `git push`, with the
+ :fffaaddddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddd
+ |│                          same reach
+ :fffdddddddddddddddddddddddddddddddddd
+ |└─ ^G to answer · keys go to the prompt
+ :fffwwwwwwwwwwwwdddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -107,10 +107,10 @@ F||  > [2] NO     do not run it
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
- ||    4  [ ] This command  starts with `git push`, with the same reach
- :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- |+- ctrl+g to answer - keys go to the prompt
- :fffwwwwwwwwwwwwwwwwdddddddddddddddddddddddd
+ ||    [4] [ ] This command  starts with `git push`, with the same reach
+ :fffaaddddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
+ |+- ^G to answer - keys go to the prompt
+ :fffwwwwwwwwwwwwdddddddddddddddddddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

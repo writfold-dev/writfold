@@ -24,7 +24,7 @@ Claude Code wherever that does not cost the first; it is fast.
 ## The frame
 
 Top to bottom, as in Claude Code: the closed blocks, the open block, the prompt between two rules,
-the boxed status line, and under it the agent rows. See [screens.md](screens.md#01-launch)
+the frameless three-column status line, and under it the agent rows. See [screens.md](screens.md#01-launch)
 and the diagram in the RFC's "The frame".
 
 - **The session has the whole screen**, the prompt and the status box on its last rows. The
@@ -67,7 +67,7 @@ and the diagram in the RFC's "The frame".
   session back as it was: the transcript where it was scrolled, the draft and its cursor. A box
   that needs the operator closes `/usage` and is shown: a decision is never hidden behind a view.
 - **A screen has a tab row and a key line.** `/usage` (#961): the first row is its name
-  and its tabs, the selected one bold behind `❯`; the last row lists the keys that act, as the
+  and its tabs, the selected one bold behind `▸`; the last row lists the keys that act, as the
   pager's does. What is between them scrolls. A tab that has nothing to show is not listed.
 
 ## Rows under the status box
@@ -196,13 +196,14 @@ takes the prompt's place; the draft is kept and comes back. See [decisions.md](d
 Ten tones for meaning, three for the model's text and three steps of heat for a day cell, no
 decoration; the table is in [palette.md](palette.md).
 
-- **Accent (coral)** is the harness's own voice: the prompt `❯`, the model's text bullet, `»`.
+- **Accent (coral)** is the harness's own voice: the prompt `❯`, the model's text chevron `▸`,
+  focus `▸`, acting `/commands` and `/skills`, `PLAN`.
 - **On the status line a tone names a level**: the mode is periwinkle for
-  `confirm`, green for `auto`, the grey fill for `flow` and the yellow fill for `OPEN`; the effort is
+  `CONFIRM`, green for `AUTO`, the grey fill for `FLOW` and the yellow fill for `OPEN`; the effort is
   dim, plain, amber and coral as it rises; a share is yellow and then red as it runs low. The word or
   the `!` says the same without colour. The model's name is bold and no longer coral.
 - **Green, red, yellow** are outcomes: returned, failed or refused, owed or `next:`.
-- **Periwinkle** is only for what the harness did itself (`◆`).
+- **Periwinkle (`Host`)** is for what the harness did itself (`◆`), picked `@paths`, and `CONFIRM`.
 - **Amber** is a child agent or a call still running; **dim** is secondary text; **faint** is
   chrome (gutters, rules, corners).
 - **Plain text keeps the terminal's own foreground** and bold is bold in that foreground, so a
@@ -210,7 +211,7 @@ decoration; the table is in [palette.md](palette.md).
 - Fills mark rows, not words (the box's tabs are the one exception): the band behind a sent prompt or a focused row, green and red behind
   a diff.
 - **Nothing is said by colour alone.** A refusal has its `✗`, a diff row its sign, the focus its
-  `❯`, a receipt its coverage word, an owed thing the word `owes`. Inline code loses its backticks
+  `▸`, a receipt its coverage word, an owed thing the word `owes`. Inline code loses its backticks
   only where its tone can be drawn; without colour the ticks are the sign.
 
 Adding a tone needs an RFC change: the palette is closed on purpose.
@@ -236,8 +237,8 @@ From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); dr
   the row is red with its reset. Planned, as is the next rule; drawn in
   [providers.md](providers.md#usage).
 - **What is left stands on the status line**, when it was stated: for the longest window of the
-  session's provider (`weekly 38% left`). A shorter window with less than 20% left takes its place.
-  Below 60 columns only a low one shows, in the place for news (drawn in
+  session's provider (`WK 38%`, `CTX 74%`). A shorter window (`5H`) with less than 20% left takes
+  its place. Below 60 columns only a low one shows, in the place for news (drawn in
   [statusline.md](statusline.md)).
 - **A day is one cell, and its level is always in its shape.** With tones: a square, small for
   the lower two quarters and large for the upper two, in four amber steps (`▪ ▪ ■ ■`). Without
@@ -312,7 +313,7 @@ in [commands.md](commands.md#markdown), and the
   what they approve.
 - **`NO_COLOR` or a dumb terminal** writes no escape sequence. **A non-UTF-8 locale or
   `WRITFOLD_ASCII=1`** maps every glyph to ASCII, one cell for one cell (`●` `*`, `✗` `x`,
-  `❯` `>`, `⎿` `|`, box corners `+`, `▰▱` `#.`, and planned with #948 `┼` `+` and `▎` `>`). The full map is in the RFC's "No colour and
+  `❯` `>`, `▸` `>`, `⎿` `|`, box corners `+`, `▪▫` `#.`, `┼` `+` and `▎` `>`). The full map is in the RFC's "No colour and
   ASCII". Both are drawn in [screens.md](screens.md#31-no-colour-ascii).
 
 ## Keys
@@ -321,15 +322,16 @@ One owner has the keys at a time: the prompt, the agent list (which includes an 
 box, the pager, or a screen (`/usage`). The table is in the RFC's "Keys". The habits to keep:
 
 - `Esc` interrupts at the prompt and goes back everywhere else; `q` also goes back.
-- **A row of keys names `esc` first** ([#1380](https://github.com/writfold-dev/writfold/issues/1380)),
-  then `enter`, then the keys that
+- **A row of keys names `ESC` first** ([#1380](https://github.com/writfold-dev/writfold/issues/1380),
+  [#1918](https://github.com/writfold-dev/writfold/issues/1918)),
+  then `ENTER`, then the keys that
   move, then the rest. A screen says where it is (`output · rows 7–9 of 12`) in the place for news, and
   loses the screen's name before the row count where that place is short. The key is in the terminal's own colour and what it does is dim, with three
   cells between two pairs and no dots. The same act has the same word wherever it is named:
-  `esc interrupt` while a turn runs, `esc close` for a list or a slider under the prompt, `esc back`
-  for the agent list, an opened agent and a screen, `esc cancel` for mail, `esc keep` for a stop that
+  `ESC stop` while a turn runs, `ESC close` for a list or a slider under the prompt, `ESC back`
+  for the agent list, an opened agent and a screen, `ESC cancel` for mail, `ESC keep` for a stop that
   waits; `↑↓ move` in a list and `↑↓ scroll` in a text. A box names its own keys on its last row; the
-  status line then names only `ctrl+o the whole request`. The rows of every state are drawn in
+  status line then names only `^O whole request`. The rows of every state are drawn in
   [statusline.md](statusline.md#keys).
 - `↑ ↓ j k` move; `Enter` opens or confirms; `Ctrl+O` is the pager; `Ctrl+C` clears the draft and
   on an empty one, twice, leaves. `Alt+↑↓` (and `[` / `]` in the `Ctrl+O` output pager) jump to the

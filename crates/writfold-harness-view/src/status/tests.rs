@@ -81,7 +81,7 @@ fn a_screens_row_fits_keeps_esc_and_holds_still() {
         let text = at(width, 1);
         assert!(text.chars().count() <= width, "{width}: {text}");
         assert!(
-            width < 39 || text.starts_with("  esc back"),
+            width < 39 || text.starts_with("  ESC back"),
             "{width}: {text}"
         );
         let keys = |row: &str| {

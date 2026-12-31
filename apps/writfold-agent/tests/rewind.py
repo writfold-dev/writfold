@@ -118,7 +118,7 @@ say('first question', 1)
 say('second question', 2)
 if len(REQUESTS) != 2:
     fail(f'expected 2 requests, saw {len(REQUESTS)}')
-if 'esc esc rewind' not in '\n'.join(screen()):
+if 'ESC×2 rewind' not in '\n'.join(screen()):
     fail('the footer does not say how to rewind')
 print('ok   the footer names esc esc')
 tmux('send-keys', 'Escape')

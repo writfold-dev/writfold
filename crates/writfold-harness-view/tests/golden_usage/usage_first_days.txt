@@ -1,5 +1,5 @@
 ######## 100x24
-  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage     ▸ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -22,9 +22,9 @@
                                          · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
                                          the record began today
 
-  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page                         rows 1–21 of 26
+  ESC back       ←→ tab   ↑↓ scroll   PGUP PGDN a page                         rows 1–21 of 26
 ######## 60x36
-  Usage     ❯ Overview     Session     Models
+  Usage     ▸ Overview     Session     Models
 ────────────────────────────────────────────────────────────
 
   What is left
@@ -59,9 +59,9 @@
   By model
   gpt-6.3-astra             195.8M   92%
   gpt-6.3-astra-mini         14.9M    7%
-  esc back       ←→ tab   ↑↓ scroll       rows 1–33 of 34
+  ESC back       ←→ tab   ↑↓ scroll       rows 1–33 of 34
 ######## 100x20
-  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage     ▸ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -80,9 +80,9 @@
 
 
 
-  esc back       ←→ tab                                                        usage · overview
+  ESC back       ←→ tab                                                        usage · overview
 ######## 100x14
-  Usage       Overview     Session   ❯ Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview     Session   ▸ Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   By model                                                            tokens the provider reported
@@ -95,4 +95,4 @@
 
 
 
-  esc back       ←→ tab                                                        usage · models
+  ESC back       ←→ tab                                                        usage · models

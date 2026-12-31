@@ -17,15 +17,15 @@ B|❯ pick it
  :fffdddddddddddddddd
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |│    1  [x] 1 ms                      as fast as the clock allows
- :fffaadddaaaaSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
- |│    2  [ ] 5 ms, and 50 ms in tests  the old default
- :fffaadddddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
-F|│  ▸ 3  [x] 50 ms                     slow, and safe on a busy host
- :fffaadddaaaaSSSSS
- |│    4  [ ] Other                     type an answer
- :fffaadddddddSSSSSddddddddddddddddddddddddddddddddddd
- |└─ esc dismiss    enter sends 2 ticked   ↑↓ move   space untick   o other
+ |│    [1] [x] 1 ms                      as fast as the clock allows
+ :fffaaddddaaaaSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    [2] [ ] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+F|│  ▸ [3] [x] 50 ms                     slow, and safe on a busy host
+ :fffaaddddaaaaSSSSS
+ |│    [4] [ ] Other                     type an answer
+ :fffaaddddddddSSSSSddddddddddddddddddddddddddddddddddd
+ |└─ ESC dismiss    ENTER sends 2 ticked   ↑↓ move   SPACE untick   o other
  :fff   dddddddd         ddddddddddddddd     ddddd        ddddddd    dddddd
 == replies (1 rows)
  |request 1: Refuse, 0 words, said None, chose Some(Picks([1, 3]))
@@ -55,19 +55,19 @@ B|❯ pick it
  :fffdddddddddddddddd
  |├───────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |│    1  [x] 1 ms                      as fast as the clock
- :fffaadddaaaaSSSSdddddddddddddddddddddddddddddddddddddddddd
- |│                                     allows
- :fffddddddddddddddddddddddddddddddddddddddddd
- |│    2  [ ] 5 ms, and 50 ms in tests  the old default
- :fffaadddddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
-F|│  ▸ 3  [x] 50 ms                     slow, and safe on a
- :fffaadddaaaaSSSSS
- |│                                     busy host
+ |│    [1] [x] 1 ms                      as fast as the clock
+ :fffaaddddaaaaSSSSdddddddddddddddddddddddddddddddddddddddddd
+ |│                                      allows
+ :fffdddddddddddddddddddddddddddddddddddddddddd
+ |│    [2] [ ] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+F|│  ▸ [3] [x] 50 ms                     slow, and safe on a
+ :fffaaddddaaaaSSSSS
+ |│                                      busy host
  :fff
- |│    4  [ ] Other                     type an answer
- :fffaadddddddSSSSSddddddddddddddddddddddddddddddddddd
- |└─ esc dismiss    enter sends 2 ticked   ↑↓ move
+ |│    [4] [ ] Other                     type an answer
+ :fffaaddddddddSSSSSddddddddddddddddddddddddddddddddddd
+ |└─ ESC dismiss    ENTER sends 2 ticked   ↑↓ move
  :fff   dddddddd         ddddddddddddddd     ddddd
 == replies (1 rows)
  |request 1: Refuse, 0 words, said None, chose Some(Picks([1, 3]))
@@ -97,15 +97,15 @@ B|> pick it
  :fffdddddddddddddddd
  |+---------------------------------------------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- ||    1  [x] 1 ms                      as fast as the clock allows
- :fffaadddaaaaSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
- ||    2  [ ] 5 ms, and 50 ms in tests  the old default
- :fffaadddddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
-F||  > 3  [x] 50 ms                     slow, and safe on a busy host
- :fffaadddaaaaSSSSS
- ||    4  [ ] Other                     type an answer
- :fffaadddddddSSSSSddddddddddddddddddddddddddddddddddd
- |+- esc dismiss    enter sends 2 ticked   up/down move   space untick   o other
+ ||    [1] [x] 1 ms                      as fast as the clock allows
+ :fffaaddddaaaaSSSSddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||    [2] [ ] 5 ms, and 50 ms in tests  the old default
+ :fffaaddddddddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+F||  > [3] [x] 50 ms                     slow, and safe on a busy host
+ :fffaaddddaaaaSSSSS
+ ||    [4] [ ] Other                     type an answer
+ :fffaaddddddddSSSSSddddddddddddddddddddddddddddddddddd
+ |+- ESC dismiss    ENTER sends 2 ticked   up/down move   SPACE untick   o other
  :fff   dddddddd         ddddddddddddddd          ddddd        ddddddd    dddddd
 == replies (1 rows)
  |request 1: Refuse, 0 words, said None, chose Some(Picks([1, 3]))

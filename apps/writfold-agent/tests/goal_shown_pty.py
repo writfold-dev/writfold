@@ -165,13 +165,13 @@ def count(text):
 def idle(after):
     """The turn whose rows follow the last `after` ended with the goal open."""
     until(lambda: after in screen() and 'a prompt goes on' in screen().rsplit(after, 1)[1]
-          and 'esc interrupt' not in shown(), f'the turn after {after!r} ended with the goal open')
+          and 'ESC stop' not in shown(), f'the turn after {after!r} ended with the goal open')
 
 
 def start(session, width=110):
     tmux('new-session', '-d', '-s', 'u', '-x', str(width), '-y', '50', '-c', KB, 'sh', '-c',
          f'"{AGENT}" --kb "{KB}" --session {session} --model openai; echo "exit=$?"; sleep 120')
-    until(lambda: 'esc esc' in shown() or '❯' in shown(), 'at the prompt')
+    until(lambda: 'ESC×2' in shown() or '❯' in shown(), 'at the prompt')
 
 
 def box(what):
@@ -254,7 +254,7 @@ def approved_in_a_turn(held):
     ANSWERS.append(held)
     start('s-set')
     line('look around')
-    until(lambda: 'esc interrupt' in shown(), 'a turn is at work')
+    until(lambda: 'ESC stop' in shown(), 'a turn is at work')
     line('/goal ship it')
     box('Hold this session to a goal?')
     keys('Enter')
@@ -276,7 +276,7 @@ def dropped_in_a_turn(held):
     keys('Enter')
     idle('Goal set: fix the build')
     line('look again')
-    until(lambda: 'esc interrupt' in shown(), 'a turn is at work')
+    until(lambda: 'ESC stop' in shown(), 'a turn is at work')
     line('/goal drop')
     until(lambda: 'Goal dropped: fix the build' in screen(), 'the drop is shown')
     killed()

@@ -39,116 +39,116 @@ Two keys change from today: `Tab` moves between requests and no longer goes to t
 
 ## waits | The box waits | built | Every box, by one rule: a second over an empty prompt, or `ctrl+g`.
 You were typing as the request came. The prompt and its lists stay under the box and your keys go there, whatever they are and however long you pause. The box's last row says how to answer: `ctrl+g` gives the box the prompt's place, and again gives it back with the draft as it was.
-x {f:╭─ }{here:  ! main · change  }{>}{dim:1 request}
+x {f:┌─ }{here:  ! CHANGE  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to change the work tree}
 x {f:│}
 x {f:│}  {dim:$} {b:cargo fmt}
 x {f:│}
 x {f:│}  {dim:because  changing the work tree: confirm mode is on}
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, once}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
-x {f:│}
-x {f:╰─ }{warn:ctrl+g to answer}{dim: · keys go to the prompt}
+x {f:└─ }{warn:^G to answer}{dim: · keys go to the prompt}
 =
 x {ac:❯ }I would say yes, but first look at the tests
 =
 
 ## one | One request | built | The tab, the choices and the keys: #966. What the box knows today: #551, #547.
 One tab, filled, says who asks and for what. Then the whole command, what it reaches, why, and what happens without it. The box opens on No. The last row says what Enter does now.
-p ● The branch is pushed. Asking to open the pull request with gh, which needs your login.
+p ▸ The branch is pushed. Asking to open the pull request with gh, which needs your login.
 w ● Run(gh pr create --fill --base main) · outside
 
-x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
+x {err:┌─ }{danger:  ! OUTSIDE  }{>}{dim:1 request}
+x {err:│}
+x {err:│}  {b:main wants to run a command outside the sandbox}
+x {err:│}
+x {band}{err:│}  {dim:$} {b:gh pr create --fill --base main}
 x {f:│}
-x {f:│}  {b:main wants to run a command outside the sandbox}
+x {f:│}  {dim:REACHES  }{warn:everything your account can}: files, network and sign-ins
+x {f:│}  {dim:WHY      }"gh needs its login and the network"  {dim:the agent's words}
+x {f:│}  {dim:WITHOUT  }it runs with the work tree only, and gh finds no login
+x {f:│}  {dim:SCOPE    }{dim:only once: a call outside the sandbox is asked every time}
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, once}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
-x {f:│}  {dim:$} {b:gh pr create --fill --base main}
-x {f:│}
-x {f:│}  {dim:reaches  }{warn:everything your account can}: files, network and sign-ins
-x {f:│}  {dim:why      }"gh needs its login and the network"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs with the work tree only, and gh finds no login
-x {f:│}  {dim:scope    }{dim:only once: a call outside the sandbox is asked every time}
-x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
-x {f:│}
-x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+x {f:└─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
 
-x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-7f3a}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+x   {dim:~/src/}{b:harbor}                    {ok:AUTO}     {dim:asks beyond the work tree}{>}{dim:WK  }  38%  {am:▪▪▪▪}{f:▫▫▫▫▫▫}
+x   fix/timeout-default{dim:  2Δ}         {b:gpt-6.3-astra}  medium{>}{dim:CTX }  74%  {am:▪▪▪▪▪▪▪}{f:▫▫▫}
+x   ^O{dim: whole request}{>}{dim:Using ChatGPT plan}
 
 ## three | Three requests, one answered | built | The tab row and the kept answers: #966. Children that ask: #552.
 One tab for each waiting request, in the order they were raised. Green with ✓ is a yes, red with ✗ is a no, grey still waits, and coral is the open one. An answer is kept in its tab. Nothing is sent before Review.
-x {f:╭─ }{yes:  ✓ main · commit  } {here:  ! tester · network  } {wait:  ? docs · question  } {wait:  Review  }{>}{dim:1 of 3 answered}
+x {f:┌─ }{yes:  ✓ COMMIT  } {here:  ! NETWORK  } {wait:  ? QUESTION  } {wait:  REVIEW  }{>}{dim:1 of 3 answered}
 x {f:│}
 x {f:│}  {am:main/tester}{b: wants to run a command with the network}
 x {f:│}
 x {f:│}  {dim:$} {b:curl -sS https://fixtures.example.org/slow.json | tee tests/slow.json}
 x {f:│}
-x {f:│}  {dim:reaches  }the network, any host · writes in the work tree only
-x {f:│}  {dim:why      }"the slow fixture is not in the repository"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs with no network, and curl fails
-x {f:│}  {dim:scope    }{dim:only once: it has a pipe, so no wider approval can cover it}
+x {f:│}  {dim:REACHES  }the network, any host · writes in the work tree only
+x {f:│}  {dim:WHY      }"the slow fixture is not in the repository"  {dim:the agent's words}
+x {f:│}  {dim:WITHOUT  }it runs with no network, and curl fails
+x {f:│}  {dim:SCOPE    }{dim:only once: it has a pipe, so no wider approval can cover it}
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, once}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
-x {f:│}
-x {f:╰─ }{dim:←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no}
+x {f:└─ }{dim:←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no}
 
-x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-7f3a}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» waiting for you}{dim: · 3 requests}
+x   {dim:~/src/}{b:harbor}                    {ok:AUTO}     {dim:asks beyond the work tree}{>}{dim:WK  }  38%  {am:▪▪▪▪}{f:▫▫▫▫▫▫}
+x   fix/timeout-default{dim:  2Δ}         {b:gpt-6.3-astra}  medium{>}{dim:CTX }  74%  {am:▪▪▪▪▪▪▪}{f:▫▫▫}
+x   ^O{dim: whole request}{>}{dim:Using ChatGPT plan}
 x   {ok:●} {b:main}          {am:waiting for the operator}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
 x     {f:○} {am:tester}      {am:waiting for the operator}{>}{dim:1m 05s}{f: · }{dim:12.4k tokens}
 x     {f:○} {am:docs}        {am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
 
 ## wider | Yes, and wider than once | partial | The look, the keys and "This command": #966, #547, #1351. Not built: the network and a folder for the session, which need the RFC of #937.
 Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick. For a command outside the sandbox, "This command" covers that exact command line (not a prefix), so `[` and `]` do not appear.
-x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:┌─ }{here:  ! NETWORK  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run a command with the network and a folder}
 x {f:│}
 x {f:│}  {dim:$} {b:cargo fetch --locked}
 x {f:│}
-x {f:│}  {dim:reaches  }the network, any host · writes to ~/.cargo/registry
-x {f:│}  {dim:why      }"toml 0.9.8 is in the lock file and not in the cache"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs with no network, and the fetch fails
-x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, }{warn:and grant the 1 ticked below until the session ends}
+x {f:│}  {dim:REACHES  }the network, any host · writes to ~/.cargo/registry
+x {f:│}  {dim:WHY      }"toml 0.9.8 is in the lock file and not in the cache"  {dim:the agent's words}
+x {f:│}  {dim:WITHOUT  }it runs with no network, and the fetch fails
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, }{warn:and grant the 1 ticked below until the session ends}
 x {f:│}    {dim:2}  {err:No      }{dim:do not run it}
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
 x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent only with Yes}
-x {focus}{f:│}  {ac:❯} {dim:4}  {ac:[x]} {b:This command  }starts with `cargo fetch`, with the same reach
+x {focus}{f:│}  {ac:▸} {dim:4}  {ac:[x]} {b:This command  }starts with `cargo fetch`, with the same reach
 x {f:│}    {dim:5}  {dim:[ ]} {b:The network   }{dim:any sandboxed command, any host}
 x {f:│}    {dim:6}  {dim:[ ]} {b:This folder   }{dim:any sandboxed command may write to ~/.cargo/registry}
 x {f:│}    {dim:7}  {dim:[ ]} {b:Keep for sessions started in this folder  }{dim:kept in harness.toml}
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · space untick · [ or ] change the words · y yes, with 1 tick · n no · esc no}
+x {f:└─ }{dim:↑↓ move · space untick · [ or ] change the words · y yes, with 1 tick · n no · esc no}
 
 ## several | A question with checkboxes | built | The look: #966. The question tool: #549.
 When several answers can be right, each has a checkbox. Space or its number ticks it. Enter sends what is ticked, and the last row counts it.
-x {f:╭─ }{here:  ? docs · question  }{>}{dim:1 request}
+x {f:┌─ }{here:  ? docs · question  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {am:main/docs}{b: asks: what else should this change cover?}
 x {f:│}  {dim:Pick any number.}
 x {f:│}
 x {f:│}    {dim:1}  {ac:[x]} {b:The changelog     }{dim:an entry under Fixed}
-x {focus}{f:│}  {ac:❯} {dim:2}  {ac:[x]} {b:The guide         }docs/config.md still says 50 ms
+x {focus}{f:│}  {ac:▸} {dim:2}  {ac:[x]} {b:The guide         }docs/config.md still says 50 ms
 x {f:│}    {dim:3}  {dim:[ ]} {b:A release note    }{dim:for the next release}
 x {f:│}    {dim:4}  {dim:[ ]} {b:Other             }{dim:type an answer}
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · space or 1–4 tick · enter sends 2 ticked · o other · esc dismiss}
+x {f:└─ }{dim:↑↓ move · space or 1–4 tick · enter sends 2 ticked · o other · esc dismiss}
 
 ## other | A question with one answer, and Other | built | The look: #966. The question tool: #549.
 One answer, so there are no checkboxes. Other is the last choice and the text is typed in its own row. While you type, letters and digits are text.
-x {f:╭─ }{here:  ? main · question  }{>}{dim:1 request}
+x {f:┌─ }{here:  ? main · question  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main asks: which default should the loader fall back to?}
 x {f:│}  {dim:Pick one.}
@@ -156,33 +156,33 @@ x {f:│}
 x {f:│}    {dim:1}  {b:5 ms everywhere           }{dim:tests/slow.rs gets its own TIMEOUT_MS}
 x {f:│}    {dim:2}  {b:5 ms, and 50 ms in tests  }{dim:keeps the fixture; adds a second constant}
 x {f:│}    {dim:3}  {b:Leave 50 ms               }{dim:and record why}
-x {focus}{f:│}  {ac:❯} {dim:4}  {b:Other                     }5 ms, and give the slow fixture its own 50 ms{ac:█}
+x {focus}{f:│}  {ac:▸} {dim:4}  {b:Other                     }5 ms, and give the slow fixture its own 50 ms{ac:█}
 x {f:│}
-x {f:╰─ }{dim:typing · enter sends this answer · ↑ back to the choices · esc dismiss}
+x {f:└─ }{dim:typing · enter sends this answer · ↑ back to the choices · esc dismiss}
 
 ## because | No, with a reason | built | The look: #966. A refusal with words is built: #551.
 On a permission, Other is a no that tells the agent what to do instead. The row says so while you type, so words such as "yes, but" never run the call. An empty Other is a plain No.
-x {f:╭─ }{yes:  ✓ main · commit  } {here:  ! tester · network  } {wait:  ? docs · question  } {wait:  Review  }{>}{dim:1 of 3 answered}
+x {f:┌─ }{yes:  ✓ COMMIT  } {here:  ! NETWORK  } {wait:  ? QUESTION  } {wait:  REVIEW  }{>}{dim:1 of 3 answered}
 x {f:│}
 x {f:│}  {am:main/tester}{b: wants to run a command with the network}
 x {f:│}
 x {f:│}  {dim:$} {b:curl -sS https://fixtures.example.org/slow.json | tee tests/slow.json}
 x {f:│}
-x {f:│}  {dim:reaches  }the network, any host · writes in the work tree only
-x {f:│}  {dim:why      }"the slow fixture is not in the repository"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs with no network, and curl fails
-x {f:│}  {dim:scope    }{dim:only once: it has a pipe, so no wider approval can cover it}
-x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
+x {f:│}  {dim:REACHES  }the network, any host · writes in the work tree only
+x {f:│}  {dim:WHY      }"the slow fixture is not in the repository"  {dim:the agent's words}
+x {f:│}  {dim:WITHOUT  }it runs with no network, and curl fails
+x {f:│}  {dim:SCOPE    }{dim:only once: it has a pipe, so no wider approval can cover it}
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, once}
 x {f:│}    {dim:2}  {err:No      }{dim:do not run it}
-x {focus}{f:│}  {ac:❯} {dim:3}  {b:Other   }use the copy in tests/fixtures/old and trim it{ac:█}
+x {focus}{f:│}  {ac:▸} {dim:3}  {b:Other   }use the copy in tests/fixtures/old and trim it{ac:█}
 x {f:│}               {dim:the call does not run; the agent gets these words}
 x {f:│}
-x {f:╰─ }{dim:typing · enter keeps No, with these words · ↑ back to the choices · esc no}
+x {f:└─ }{dim:typing · enter keeps No, with these words · ↑ back to the choices · esc no}
 
 ## review | Review, then submit | built | The review tab and the one submit: #966.
 Every decision, with the exact thing it is about: a command is whole here too, and a commit has its subject and its number of files. A wider grant is in yellow on a row of its own. Submit sends the answers as separate decisions, each bound to its own call. A request with no answer would say "still waiting" and stay in the queue.
-x {f:╭─ }{yes:  ✓ main · commit  } {no:  ✗ tester · network  } {yes:  ✓ docs · question  } {here:  Review  }{>}{dim:3 of 3 answered}
+x {f:┌─ }{yes:  ✓ COMMIT  } {no:  ✗ tester · network  } {yes:  ✓ docs · question  } {here:  REVIEW  }{>}{dim:3 of 3 answered}
 x {f:│}
 x {f:│}  {b:Three answers are ready. Nothing has been sent.}
 x {f:│}
@@ -196,14 +196,14 @@ x {f:│}
 x {f:│}  {ok:✓ Answer} {am:docs}      What else should this change cover?
 x {f:│}                     {dim:The changelog · The guide}
 x {f:│}
-x {focus}{f:│}  {ac:❯} {dim:1}  {b:Submit        }send these 3 answers
+x {focus}{f:│}  {ac:▸} {dim:1}  {b:Submit        }send these 3 answers
 x {f:│}    {dim:2}  {b:Keep editing  }{dim:back to the first request}
 x {f:│}
-x {f:╰─ }{dim:←→ request · ↑↓ move · enter sends 3 answers · esc back, nothing sent}
+x {f:└─ }{dim:←→ request · ↑↓ move · enter sends 3 answers · esc back, nothing sent}
 
 ## commit | A commit | planned | The look: #966. The commit tool and its facts: #853.
 The message is whole and the files have their counts. The one wider choice is a checkbox and names the branch.
-x {f:╭─ }{here:  ! main · commit  }{>}{dim:1 request}
+x {f:┌─ }{here:  ! main · commit  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to make a commit on fix/timeout-default}
 x {f:│}
@@ -214,22 +214,22 @@ x {f:│}    and the slow fixture now sets its own value.
 x {f:│}
 x {f:│}  {dim:files    }src/config.rs    {ok:+1} {err:−1}
 x {f:│}  {dim:         }tests/slow.rs    {ok:+2} {err:−1}
-x {f:│}  {dim:reaches  }this repository only; nothing leaves this machine
+x {f:│}  {dim:REACHES  }this repository only; nothing leaves this machine
 x {f:│}  {dim:hooks    }{dim:not run: pre-commit}
-x {f:│}  {dim:without  }the changes stay in the work tree, uncommitted
-x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:make this commit, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not commit
-x {f:│}    {dim:3}  {b:Other   }{dim:do not commit, and say what to do instead}
+x {f:│}  {dim:WITHOUT  }the changes stay in the work tree, uncommitted
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:make this commit, once}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not commit
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not commit, and say what to do instead}
 x {f:│}
 x {f:│}  {warn:Wider than this commit}{dim: · until the session ends · sent only with Yes}
 x {f:│}    {dim:4}  {dim:[ ]} {b:This branch   }{dim:every commit on fix/timeout-default}
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o diff · esc no}
+x {f:└─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o diff · esc no}
 
 ## long | A long command | built | The look: #966. A command is never cut: #551.
 The command wraps inside the box and is never cut. The faint ┆ marks a row that goes on from the one above; it is not part of the command. If the command is taller than the terminal it is paged, and Yes stays off until its last row has been shown.
-x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:┌─ }{here:  ! NETWORK  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run a command with the network}
 x {f:│}
@@ -239,22 +239,22 @@ x {f:│}  {f:┆} {b:registry.example.org/harbor/bench:1.4.2 --suite timeouts -
 x {f:│}  {f:┆} {b:--samples 200 --compare /fixtures/baseline-2026-12.json --fail-over 5% --report /out/r.json}
 x {f:│}    {dim:4 rows · all shown}
 x {f:│}
-x {f:│}  {dim:reaches  }the network, any host · writes to ./target/bench
-x {f:│}  {dim:why      }"compare the 5 ms default with the December baseline"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs with no network, and the image cannot be pulled
-x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}  {dim:REACHES  }the network, any host · writes to ./target/bench
+x {f:│}  {dim:WHY      }"compare the 5 ms default with the December baseline"  {dim:the agent's words}
+x {f:│}  {dim:WITHOUT  }it runs with no network, and the image cannot be pulled
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, once}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
 x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent only with Yes}
 x {f:│}    {dim:4}  {dim:[ ]} {b:This command  }{dim:starts with `docker run`, with the same reach}
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o in the pager · esc no}
+x {f:└─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o in the pager · esc no}
 
 ## unread | A long command, not all of it read | built | A key means the same on every box, and one that cannot act says why: #1309.
 The window is as tall as the screen allows. The Yes row says why it is off. ↑ and ↓ move between the choices; PgDn, PgUp, Space and the wheel page the command, and y, 1 and Enter on Yes show the next rows too. The row that brings the last one answers nothing.
-x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
+x {err:┌─ }{danger:  ! OUTSIDE  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run outside the sandbox}
 x {f:│}
@@ -268,17 +268,17 @@ x {f:│}    {b:page.write_text(text)}
 x {f:│}    {b:print('one page changed')}
 x {f:│}    {dim:rows 1-8 of 42}
 x {f:│}
-x {f:│}  {dim:reaches  }everything this account can
+x {f:│}  {dim:REACHES  }everything this account can
 x {f:│}
 x {f:│}    {dim:1}  {warn:Yes     }{warn:after the last row · PgDn shows 8 more of 42}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · pgdn more · enter sends No · n no · o other · ctrl+o in the pager · esc no}
+x {f:└─ }{dim:↑↓ move · pgdn more · enter sends No · n no · o other · ctrl+o in the pager · esc no}
 
 ## unreadnarrow | A long command at sixty columns | built | #1309. | 60
 The same box where the terminal is narrow.
-x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
+x {err:┌─ }{danger:  ! OUTSIDE  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run outside the sandbox}
 x {f:│}
@@ -292,58 +292,58 @@ x {f:│}    {b:page.write_text(text)}
 x {f:│}    {b:print('one page changed')}
 x {f:│}    {dim:rows 1-8 of 42}
 x {f:│}
-x {f:│}  {dim:reaches  }everything this account can
+x {f:│}  {dim:REACHES  }everything this account can
 x {f:│}
 x {f:│}    {dim:1}  {warn:Yes     }{warn:after the last row · PgDn shows 8 more of 42}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · pgdn more · enter sends No · n no · o other}
+x {f:└─ }{dim:↑↓ move · pgdn more · enter sends No · n no · o other}
 
 ## arrival | A request arrives while the box is open | built | Focus by request, not by place: #966.
 The first screen again, one second later. A grey tab with the word "new" stands at the right and the count says 2. The open tab and the focused row are the same, and Enter still sends No, for this call only. The last row only gains the arrows at its end. The new request opens next, on its own No.
-x {f:╭─ }{here:  ! main · outside  } {wait:  ! tester · network · new  }{>}{dim:2 requests}
+x {err:┌─ }{danger:  ! OUTSIDE  } {wait:  ! tester · network · new  }{>}{dim:2 requests}
 x {f:│}
 x {f:│}  {b:main wants to run a command outside the sandbox}
 x {f:│}
 x {f:│}  {dim:$} {b:gh pr create --fill --base main}
 x {f:│}
-x {f:│}  {dim:reaches  }{warn:everything your account can}: files, network and sign-ins
-x {f:│}  {dim:why      }"gh needs its login and the network"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs with the work tree only, and gh finds no login
-x {f:│}  {dim:scope    }{dim:only once: a call outside the sandbox is asked every time}
+x {f:│}  {dim:REACHES  }{warn:everything your account can}: files, network and sign-ins
+x {f:│}  {dim:WHY      }"gh needs its login and the network"  {dim:the agent's words}
+x {f:│}  {dim:WITHOUT  }it runs with the work tree only, and gh finds no login
+x {f:│}  {dim:SCOPE    }{dim:only once: a call outside the sandbox is asked every time}
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, once}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
-x {f:│}
-x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no · ←→ request}
+x {f:└─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no · ←→ request}
 
 ## narrow | Sixty columns | built | The narrow rule: #966. | 60
 A tab that is not open keeps its sign and its name and drops the kind. If the tabs still do not fit, the ones far from the open tab become a count such as "+2". The text wraps in its own column, and the last row drops whole hints from the right.
-x {f:╭─ }{yes:  ✓ main  } {here:  ! tester · network  } {wait:  ? docs  } {wait:  Review  }
+x {f:┌─ }{yes:  ✓ main  } {here:  ! NETWORK  } {wait:  ? docs  } {wait:  REVIEW  }
 x {f:│}
 x {f:│}  {am:main/tester}{b: wants to run a command with the network}
 x {f:│}
 x {f:│}  {dim:$} {b:curl -sS https://fixtures.example.org/slow.json | tee}
 x {f:│}  {f:┆} {b:tests/slow.json}
 x {f:│}
-x {f:│}  {dim:reaches  }the network, any host · writes in the work
+x {f:│}  {dim:REACHES  }the network, any host · writes in the work
 x {f:│}  {dim:         }tree only
-x {f:│}  {dim:why      }"the slow fixture is not in the repository"
+x {f:│}  {dim:WHY      }"the slow fixture is not in the repository"
 x {f:│}  {dim:         }{dim:the agent's words}
-x {f:│}  {dim:without  }it runs with no network, and curl fails
-x {f:│}  {dim:scope    }{dim:only once: it has a pipe}
+x {f:│}  {dim:WITHOUT  }it runs with no network, and curl fails
+x {f:│}  {dim:SCOPE    }{dim:only once: it has a pipe}
+b ├─
+x {f:│}    {dim:[1]} {ok:YES     }{dim:run this call, once}
+x {focus}{f:│}  {ac:▸} {dim:[2]} {err:NO      }do not run it
+x {f:│}    {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
-x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
-x {f:│}
-x {f:╰─ }{dim:←→ request · ↑↓ move · enter keeps No · y yes · n no}
+x {f:└─ }{dim:←→ request · ↑↓ move · enter keeps No · y yes · n no}
 
 ## nocolour | Without colour | built | The signs that stand for the fills: #966.
 The same screen with NO_COLOR. The open tab has square brackets in the cells its fill had, so nothing moves. The signs say the rest: ✓ yes, ✗ no, ! a permission, ? a question. The focused row has its ❯.
-x ╭─   ✓ main · commit   [ ! tester · network ]   ? docs · question     Review  {>}1 of 3 answered
+x ┌─   ✓ main · commit   [ ! tester · network ]   ? docs · question     Review  {>}1 of 3 answered
 x │
 x │  main/tester wants to run a command with the network
 x │
@@ -355,10 +355,10 @@ x │  without  it runs with no network, and curl fails
 x │  scope    only once: it has a pipe, so no wider approval can cover it
 x │
 x │    1  Yes     run this call, once
-x │  ❯ 2  No      do not run it
+x │  ▸ [2] NO     do not run it
 x │    3  Other   do not run it, and say what to do instead
 x │
-x ╰─ ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no
+x └─ ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no
 
 ## ascii | ASCII | built | The glyph map: #966.
 The same screen where the terminal has no UTF-8. Each sign has one ASCII cell: v is yes, x is no.
@@ -381,37 +381,37 @@ x +- left/right request - up/down move - enter keeps No - y yes - n no - o other
 
 ## root | A program that commands cannot see | built | Asked once for the exact folder: #956.
 Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings, and shows the folder in this project until you remove it.
-p ● Run(gh pr create --fill) · gh is installed where commands cannot see it
+p ▸ Run(gh pr create --fill) · gh is installed where commands cannot see it
 
-x {f:╭─ }{here:  ? main · folder  }{>}{dim:1 request}
+x {f:┌─ }{here:  ? main · folder  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:gh is installed at ~/.local/bin, which commands cannot see. Show that folder read-only in}
 x {f:│}  {b:this project, until you remove it?}
 x {f:│}
 x {f:│}    {dim:1}  {ok:Yes    }{dim:kept in ~/.config/writfold/added-tool-roots}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No     }not now
+x {focus}{f:│}  {ac:▸} {dim:2}  {err:No     }not now
 x {f:│}
-x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · esc no}
+x {f:└─ }{dim:↑↓ move · enter sends No · y to Yes · n no · esc no}
 
-x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-7f3a}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-x {f:╰─} {ac:» waiting for you}
+x   {dim:~/src/}{b:harbor}                    {ok:AUTO}     {dim:asks beyond the work tree}{>}{dim:WK  }  38%  {am:▪▪▪▪}{f:▫▫▫▫▫▫}
+x   fix/timeout-default{dim:  2Δ}         {b:gpt-6.3-astra}  medium{>}{dim:CTX }  74%  {am:▪▪▪▪▪▪▪}{f:▫▫▫}
+x {f:└─} {ac:» waiting for you}
 
 ## folder | Not chosen: folder tabs on a panel | planned | Kept as the note of why not; nothing builds it.
 The open tab and the box under it share one fill, like a paper folder. It looks good on a dark terminal. It needs a fill on every row of the box, so on a light terminal it is a dark slab, dim text on it has less contrast, and the open tab is hard to see in sixteen colours.
-x {yes:  ✓ main · commit  } {leaf:  ! tester · network  } {wait:  ? docs · question  } {wait:  Review  }{>}{dim:1 of 3 answered}
+x {yes:  ✓ COMMIT  } {leaf:  ! tester · network  } {wait:  ? QUESTION  } {wait:  REVIEW  }{>}{dim:1 of 3 answered}
 x {leaf} 
 x {leaf}   {am:main/tester}{b: wants to run a command with the network}
 x {leaf} 
 x {leaf}   {dim:$} {b:curl -sS https://fixtures.example.org/slow.json | tee tests/slow.json}
 x {leaf} 
-x {leaf}   {dim:reaches  }the network, any host · writes in the work tree only
-x {leaf}   {dim:why      }"the slow fixture is not in the repository"  {dim:the agent's words}
-x {leaf}   {dim:without  }it runs with no network, and curl fails
-x {leaf}   {dim:scope    }{dim:only once: it has a pipe, so no wider approval can cover it}
+x {leaf}   {dim:REACHES  }the network, any host · writes in the work tree only
+x {leaf}   {dim:WHY      }"the slow fixture is not in the repository"  {dim:the agent's words}
+x {leaf}   {dim:WITHOUT  }it runs with no network, and curl fails
+x {leaf}   {dim:SCOPE    }{dim:only once: it has a pipe, so no wider approval can cover it}
 x {leaf} 
-x {leaf}     {dim:1}  {ok:Yes     }{dim:run this call, once}
+x {leaf}     {dim:[1]} {ok:YES     }{dim:run this call, once}
 x {leaffocus}   {ac:❯} {dim:2}  {err:No      }do not run it
-x {leaf}     {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {leaf}     {dim:[3]} {b:OTHER   }{dim:do not run it, and say what to do instead}
 x {leaf} 
 x  {dim: ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no}

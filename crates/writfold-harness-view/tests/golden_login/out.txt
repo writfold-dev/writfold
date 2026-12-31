@@ -7,7 +7,7 @@
   The session's model is on Beta Code. The next request will fail until you choose another model or
   sign in again.
 
-  ❯ 1  No    stay signed in
+  ▸ 1  No    stay signed in
     2  Yes   sign out of Beta Code; the others stay
 
 
@@ -22,7 +22,7 @@
 
 
 
-login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
+  ESC no   ↑↓ move   ENTER sends No   y yes   n no                                 login · Beta Code
 ######## 80
   Login › Beta Code
 ────────────────────────────────────────────────────────────────────────────────
@@ -32,7 +32,7 @@ login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
   The session's model is on Beta Code. The next request will fail until you
   choose another model or sign in again.
 
-  ❯ 1  No    stay signed in
+  ▸ 1  No    stay signed in
     2  Yes   sign out of Beta Code; the others stay
 
 
@@ -47,7 +47,7 @@ login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
 
 
 
-login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
+  ESC no   ↑↓ move   ENTER sends No   y yes   n no             login · Beta Code
 ######## 60
   Login › Beta Code
 ────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
   The session's model is on Beta Code. The next request will
   fail until you choose another model or sign in again.
 
-  ❯ 1  No    stay signed in
+  ▸ 1  No    stay signed in
     2  Yes   sign out of Beta Code; the others stay
 
 
@@ -72,4 +72,4 @@ login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
 
 
 
-login · Beta Code · ↑↓ move · enter sends No · y yes · n no…
+  ESC no   ↑↓ move   ENTER sends No        login · Beta Code

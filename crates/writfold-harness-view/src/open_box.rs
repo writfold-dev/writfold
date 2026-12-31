@@ -110,20 +110,32 @@ impl OpenBox {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         let push = |out: &mut Painted, line: Line| out.lines.push(fit_line(line, room));
-        let mut head = Line::new(Tone::Warn, "● ");
-        head.push(Tone::Strong, &format!("Open: {}", open_head(self.kept)));
-        push(&mut out, head);
+        push(
+            &mut out,
+            Line::parts(&[
+                (Tone::Faint, "┌─ "),
+                (Tone::ModeOpen, " OPEN "),
+                (Tone::Strong, &format!("  {}", open_head(self.kept))),
+            ]),
+        );
         for row in wrap(open_means(self.kept), width, room.measure) {
             let mut line = Line::new(Tone::Faint, "│  ");
             line.push(Tone::Plain, &row);
             push(&mut out, line);
         }
-        push(&mut out, Line::new(Tone::Faint, "│"));
+        push(
+            &mut out,
+            Line::new(
+                Tone::Faint,
+                format!("├{}", "─".repeat(room.width.saturating_sub(1))),
+            ),
+        );
         for (at, (_, label)) in ANSWERS.iter().enumerate() {
             let focused = at == self.at();
             let mut line = Line::new(Tone::Faint, "│  ");
             line.push(Tone::Accent, if focused { "▸ " } else { "  " });
-            line.push(Tone::Strong, &format!("{}. {label}", at.saturating_add(1)));
+            line.push(Tone::Dim, &format!("[{}] ", at.saturating_add(1)));
+            line.push(Tone::Strong, label);
             out.hits.push((out.lines.len(), at));
             push(
                 &mut out,
@@ -138,14 +150,26 @@ impl OpenBox {
             push(&mut out, keyboard::row(room));
             return out;
         }
-        push(&mut out, Line::new(Tone::Faint, "└─"));
-        let hint = match self.typing {
-            true => "typing does not answer: ↑ or ↓ first · esc says no",
-            false => "↑↓ choose · enter answers · esc says no",
+        let foot = if self.typing {
+            Line::parts(&[
+                (Tone::Faint, "└─ "),
+                (
+                    Tone::Dim,
+                    "typing does not answer: ↑ or ↓ first · ESC says no",
+                ),
+            ])
+        } else {
+            Line::parts(&[
+                (Tone::Faint, "└─ "),
+                (Tone::Plain, "ESC"),
+                (Tone::Dim, " says no   "),
+                (Tone::Plain, "ENTER"),
+                (Tone::Dim, " answers   "),
+                (Tone::Plain, "↑↓"),
+                (Tone::Dim, " choose"),
+            ])
         };
-        for row in wrap(hint, width, room.measure) {
-            push(&mut out, Line::new(Tone::Dim, format!("   {row}")));
-        }
+        push(&mut out, foot);
         out
     }
 }

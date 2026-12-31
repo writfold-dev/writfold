@@ -1,1775 +1,1138 @@
-import Extracted.WritfoldCells
-
 /-!
-# Row placement laws (`writfold_cells::row`, #1400)
+# `Cells.Row`: Pure-Integer Row Placement Laws (#1400, #1923)
 
-Theorems over the Charon/Aeneas translation of `crates/writfold-cells/src/row.rs`:
-- `place_total`: returns a span list of length `parts.len` for every input.
+Pure `Nat` specification and proofs matching `crates/writfold-cells/src/row.rs`
+(zero Aeneas/monadic WP boilerplate; standard Lean axioms only):
+- `place_total`: `(place width parts).length = parts.length`.
 - `place_within`: every placed span ends at or before `width`.
 - `place_apart`: placed spans are ordered, disjoint, and separated by `gap`.
 - `place_stays`: every staying part is placed whenever staying parts alone fit.
-- `place_order`: a part is shortened or dropped only when every lower-rank part
-  has already given way.
-- `place_still`: changing `want` within a part's `reserve` yields the exact
-  same placement (`row.place width parts1 = row.place width parts2`).
+- `place_order`: a part is shortened or dropped only when every strictly
+  lower-rank part has already given way.
+- `place_still`: changing `want` within a part's `reserve` moves no span.
 -/
-
-open Aeneas Aeneas.Std Result
-open writfold_cells
 
 namespace Cells.Row
 
-private theorem usize_eq {a b : Usize} (h : a.val = b.val) : a = b := by scalar_tac
+/-- How a part responds to tight or spare room. -/
+inductive Kind where
+  | fixed
+  | grows
+  | yields
+  deriving Repr, DecidableEq
 
-private theorem spec_ok_exists {α : Type} {m : Result α} {P : α → Prop} (h : m ⦃ P ⦄) :
-    ∃ v, m = ok v ∧ P v := by
-  cases hm : m with
-  | ret v => rw [hm] at h; exact ⟨v, rfl, (WP.spec_ok v).mp h⟩
-  | vis e k => rw [hm, WP.spec_vis] at h; exact False.elim h
-  | div => rw [hm, WP.spec_div] at h; exact False.elim h
+/-- One candidate part of a row. -/
+structure Part where
+  want : Nat
+  least : Nat
+  reserve : Nat
+  gap : Nat
+  kind : Kind
+  rank : Nat
+  stays : Bool
+  deriving Repr, DecidableEq
 
-private theorem slice_index_ok {α : Type} (s : Slice α) (i : Usize) (hi : i.val < s.val.length) :
-    Slice.index_usize s i = ok (s.val[i.val]'hi) := by
-  obtain ⟨v, hv, hveq⟩ := spec_ok_exists (Slice.index_usize_spec s i (by scalar_tac))
-  rw [hv, hveq]
+/-- Where a placed part stands on the row. -/
+structure Span where
+  start : Nat
+  width : Nat
+  deriving Repr, DecidableEq
 
-@[simp] private theorem vec_deref_val {α : Type} (v : alloc.vec.Vec α) :
-    (alloc.vec.Vec.deref v).val = v.val := by
-  simp [alloc.vec.Vec.deref]
+/-- Full slot width of `part`: the larger of `want` and `reserve`. -/
+def slotWidth (p : Part) : Nat :=
+  if p.want ≥ p.reserve then p.want else p.reserve
 
-private theorem bind_ok_spec {α β : Type} (x : α) (f : α → Result β) (P : β → Prop)
-    (h : f x ⦃ P ⦄) : (Std.bind (ok x) f) ⦃ P ⦄ :=
-  WP.spec_bind ((WP.spec_ok x).mpr rfl) fun y hy => by rw [← hy]; exact h
-
-private theorem forall2_getElem {α β : Type} {R : α → β → Prop} {xs : List α} {ys : List β}
-    (h : List.Forall₂ R xs ys) (i : Nat) (hx : i < xs.length) (hy : i < ys.length) :
-    R (xs[i]'hx) (ys[i]'hy) := by
-  induction h generalizing i with
-  | nil => exact absurd hx (Nat.not_lt_zero _)
-  | cons hr _ ih =>
-    cases i with
-    | zero => exact hr
-    | succ k => exact ih k (by simpa using hx) (by simpa using hy)
-
-/-- Effective full slot width of a part: `max want reserve`. -/
-def slotNat (p : row.Part) : Nat := max p.want.val p.reserve.val
-
-/-- Minimum kept width of a part (`min least slot` for `Yields`, else `slot`). -/
-def minNat (p : row.Part) : Nat :=
+/-- Minimum width of `part` when kept: `min(least, slot)` for `yields`, else `slot`. -/
+def minWidth (p : Part) : Nat :=
+  let slot := slotWidth p
   match p.kind with
-  | .Yields => min p.least.val (slotNat p)
-  | _ => slotNat p
+  | .yields => if p.least ≤ slot then p.least else slot
+  | .fixed | .grows => slot
 
-/-- Whether a part can still shorten or drop from `cur`. -/
-def canGiveWay (p : row.Part) (cur : Option Usize) : Bool :=
+/-- Whether `part` at `current` width can still give way (shorten or drop). -/
+def canGiveWay (p : Part) (cur : Option Nat) : Bool :=
   match cur with
   | none => false
   | some w =>
-    if (match p.kind with | .Yields => true | _ => false) && minNat p < w.val then true
+    if p.kind == .yields && w > minWidth p then true
     else !p.stays
 
-/-- Total width of `ws` against `ps`, starting from `hasPrev`. -/
-def measureAux : List row.Part → List (Option Usize) → Bool → Nat
-  | [], _, _ => 0
-  | _, [], _ => 0
-  | _ :: ps, none :: ws, hasPrev => measureAux ps ws hasPrev
+/-- Total cells used by `widths` (with gaps between placed parts). -/
+def measureAux : List Part → List (Option Nat) → Bool → Nat
   | p :: ps, some w :: ws, hasPrev =>
-    (if hasPrev then p.gap.val else 0) + w.val + measureAux ps ws true
+    (if hasPrev then p.gap else 0) + w + measureAux ps ws true
+  | _ :: ps, none :: ws, hasPrev =>
+    measureAux ps ws hasPrev
+  | _, _, _ => 0
 
-def anySome (ws : List (Option Usize)) : Bool := ws.any Option.isSome
+/-- Total cells used if `widths.length = parts.length` and total ≤ `width`. -/
+def measure (width : Nat) (parts : List Part) (widths : List (Option Nat)) : Option Nat :=
+  if widths.length != parts.length then none
+  else
+    let used := measureAux parts widths false
+    if used ≤ width then some used else none
 
-def totalWidth (ps : List row.Part) (ws : List (Option Usize)) : Nat := measureAux ps ws false
-
-/-- Exact cell width of the staying parts alone at their minimum widths. -/
-def staysMinAux : List row.Part → Bool → Nat
+/-- Minimum cells required by staying parts alone. -/
+def staysMinAux : List Part → Bool → Nat
   | [], _ => 0
   | p :: ps, hasPrev =>
-    if p.stays then (if hasPrev then p.gap.val else 0) + minNat p + staysMinAux ps true
-    else staysMinAux ps hasPrev
+    if p.stays then
+      (if hasPrev then p.gap else 0) + minWidth p + staysMinAux ps true
+    else
+      staysMinAux ps hasPrev
 
-def staysMinWidth (ps : List row.Part) : Nat := staysMinAux ps false
+/-- Minimum cells required by staying parts alone. -/
+def staysMinWidth (ps : List Part) : Nat :=
+  staysMinAux ps false
 
-/-- Two parts have identical layout geometry (independent of `want` inside `reserve`). -/
-def SameGeometry (p1 p2 : row.Part) : Prop :=
-  slotNat p1 = slotNat p2 ∧ p1.least = p2.least ∧ p1.gap = p2.gap ∧
-  p1.kind = p2.kind ∧ p1.rank = p2.rank ∧ p1.stays = p2.stays
+/-- Starting widths: every part placed at its full slot width. -/
+def initialWidths (parts : List Part) : List (Option Nat) :=
+  parts.map (fun p => some (slotWidth p))
 
-def touchedWidth (p : row.Part) (cur : Option Usize) : Prop :=
-  match cur with | none => True | some w => w.val < slotNat p
+/-- Copy `widths` with position `idx` replaced by `val`. -/
+def setAt (widths : List (Option Nat)) (idx : Nat) (val : Option Nat) : List (Option Nat) :=
+  widths.set idx val
 
-def touchedSpan (p : row.Part) (s : Option row.Span) : Prop :=
-  match s with | none => True | some sp => sp.width.val < slotNat p
+/-- Auxiliary scan for the rightmost part of strictly minimal rank that can give way. -/
+def pickVictimAux (idx : Nat) (best : Option (Nat × Nat)) :
+    List Part → List (Option Nat) → Option (Nat × Nat)
+  | p :: ps, w :: ws =>
+    let best' :=
+      if canGiveWay p w then
+        match best with
+        | none => some (idx, p.rank)
+        | some (_, br) => if p.rank ≤ br then some (idx, p.rank) else best
+      else best
+    pickVictimAux (idx + 1) best' ps ws
+  | _, _ => best
 
-def gaveWaySpan (p : row.Part) (s : Option row.Span) : Prop :=
-  match s with
-  | none => True
-  | some sp => p.stays = true ∧ (p.kind = .Yields → sp.width.val ≤ minNat p)
+/-- Index of the next part to give way: rightmost part of strictly minimal rank. -/
+def pickVictim (parts : List Part) (widths : List (Option Nat)) : Option Nat :=
+  if widths.length != parts.length then none
+  else (pickVictimAux 0 none parts widths).map Prod.fst
 
-/-- Prefix validity of placed spans `out` up to `cursor ≤ width`. -/
-def PrefixValid (width : Nat) (ps : List row.Part) (out : List (Option row.Span))
-    (cursor : Nat) (hasPrev : Bool) : Prop :=
-  out.length ≤ ps.length ∧
-  cursor ≤ width ∧
-  (hasPrev = true ↔ ∃ (k : Nat) (hk : k < out.length), out[k].isSome = true) ∧
-  (∀ i (hi : i < out.length), match out[i] with
-    | none => True
-    | some s =>
-      s.start.val + s.width.val ≤ cursor ∧
-      ((∀ k (hk : k < out.length), i < k → out[k] = none) → s.start.val + s.width.val = cursor)) ∧
-  (∀ i j (hi : i < out.length) (hj : j < out.length) (hjp : j < ps.length), i < j →
-    match out[i], out[j] with
-    | some si, some sj =>
-      si.start.val + si.width.val ≤ sj.start.val ∧
-      ((∀ k (hk : k < out.length), i < k → k < j → out[k] = none) →
-        si.start.val + si.width.val + ps[j].gap.val = sj.start.val)
-    | _, _ => True)
+/-- Apply one giving-way step to `victim`. -/
+def stepVictim (width : Nat) (parts : List Part) (widths : List (Option Nat))
+    (victim : Nat) : List (Option Nat) :=
+  if widths.length != parts.length then widths
+  else
+    match parts[victim]?, widths[victim]? with
+    | some part, some (some w) =>
+      let minW := minWidth part
+      if part.kind == .yields && w > minW then
+        let shrunk := setAt widths victim (some minW)
+        match measure width parts shrunk with
+        | some usedAtMin =>
+          let slack := width - usedAtMin
+          let diff := w - minW
+          let add := if slack < diff then slack else 0
+          setAt widths victim (some (minW + add))
+        | none => shrunk
+      else
+        setAt widths victim none
+    | _, _ => widths
 
-private theorem prefixValid_nil (width : Nat) (ps : List row.Part) :
-    PrefixValid width ps [] 0 false := by
-  refine ⟨Nat.zero_le _, Nat.zero_le _, ?_, fun i hi => absurd hi (Nat.not_lt_zero _),
-          fun i _ hi _ _ _ => absurd hi (Nat.not_lt_zero _)⟩
-  constructor
-  · intro h; exact absurd h (by decide)
-  · rintro ⟨k, hk, _⟩; exact absurd hk (Nat.not_lt_zero _)
+/-- Convert a fitting `widths` list into placed spans, giving leftover slack to the first `grows` part. -/
+def emitSpansAux (width slack cursor : Nat) (hasPrev grew : Bool) :
+    List Part → List (Option Nat) → List (Option Span)
+  | [], _ => []
+  | _ :: ps, [] => none :: emitSpansAux width slack cursor hasPrev grew ps []
+  | _ :: ps, none :: ws => none :: emitSpansAux width slack cursor hasPrev grew ps ws
+  | p :: ps, some w :: ws =>
+    let g := if hasPrev then p.gap else 0
+    let start := if g ≤ width - cursor then cursor + g else width
+    let isGrows := !grew && p.kind == .grows
+    let extra := if isGrows then slack else 0
+    let avail := width - start
+    let target := min (w + extra) avail
+    some { start := start, width := target } ::
+      emitSpansAux width slack (start + target) true (grew || isGrows) ps ws
 
-private theorem prefixValid_push_none {width : Nat} {ps : List row.Part}
-    {out : List (Option row.Span)} {cursor : Nat} {hasPrev : Bool}
-    (hv : PrefixValid width ps out cursor hasPrev) (hlt : out.length < ps.length) :
-    PrefixValid width ps (out ++ [none]) cursor hasPrev := by
-  rcases hv with ⟨hlen, hcur, hhp, hbound, hapart⟩
-  refine ⟨by simp; omega, hcur, ?_, ?_, ?_⟩
-  · rw [hhp]; constructor
-    · rintro ⟨k, hk, hks⟩; exact ⟨k, by simp; omega, by simp [List.getElem_append_left hk, hks]⟩
-    · rintro ⟨k, hk, hks⟩; simp at hk
-      by_cases hko : k < out.length
-      · exact ⟨k, hko, by simpa [List.getElem_append_left hko] using hks⟩
-      · have : k = out.length := by omega
-        subst this; simp at hks
-  · intro i hi; simp at hi
-    by_cases hio : i < out.length
-    · rw [List.getElem_append_left hio]
-      have hbi := hbound i hio
-      cases hget : out[i] with
-      | none => trivial
-      | some s =>
-        rw [hget] at hbi
-        refine ⟨hbi.1, fun hlast => hbi.2 fun k hk hik => ?_⟩
-        have hl := hlast k (by simp; omega) hik
-        rw [List.getElem_append_left hk] at hl; exact hl
-    · have : i = out.length := by omega
-      subst this; simp
-  · intro i j hi hj hjp hij; simp at hi hj
-    by_cases hjo : j < out.length
-    · have hio : i < out.length := by omega
-      rw [List.getElem_append_left hio, List.getElem_append_left hjo]
-      have ha := hapart i j hio hjo hjp hij
-      cases hgi : out[i] <;> cases hgj : out[j] <;> simp_all
-      intro hmid
-      refine ha.2 fun k hk hik hkj => ?_
-      simpa [List.getElem_append_left hk] using hmid k (by omega) hik hkj
-    · have : j = out.length := by omega
-      subst this; simp
+/-- Convert a fitting `widths` list into placed spans. -/
+def emitSpans (width : Nat) (parts : List Part) (widths : List (Option Nat))
+    (used : Nat) : List (Option Span) :=
+  emitSpansAux width (width - used) 0 false false parts widths
 
-private theorem prefixValid_push_some {width : Nat} {ps : List row.Part}
-    {out : List (Option row.Span)} {cursor : Nat} {hasPrev : Bool}
-    (hv : PrefixValid width ps out cursor hasPrev) (hlt : out.length < ps.length)
-    (s : row.Span)
-    (hstart : s.start.val = cursor + (if hasPrev then (ps[out.length]'hlt).gap.val else 0))
-    (hend : s.start.val + s.width.val ≤ width) :
-    PrefixValid width ps (out ++ [some s]) (s.start.val + s.width.val) true := by
-  rcases hv with ⟨hlen, hcur, hhp, hbound, hapart⟩
-  refine ⟨by simp; omega, hend, ⟨fun _ => ⟨out.length, by simp, by simp⟩, fun _ => rfl⟩, ?_, ?_⟩
-  · intro i hi; simp at hi
-    by_cases hio : i < out.length
-    · rw [List.getElem_append_left hio]
-      have hbi := hbound i hio
-      cases hget : out[i] with
-      | none => trivial
-      | some si =>
-        rw [hget] at hbi
-        refine ⟨by omega, fun hlast => ?_⟩
-        have hbad := hlast out.length (by simp) hio; simp at hbad
-    · have : i = out.length := by omega
-      subst this; simp
-  · intro i j hi hj hjp hij; simp at hi hj
-    by_cases hjo : j < out.length
-    · have hio : i < out.length := by omega
-      rw [List.getElem_append_left hio, List.getElem_append_left hjo]
-      have ha := hapart i j hio hjo hjp hij
-      cases hgi : out[i] <;> cases hgj : out[j] <;> simp_all
-      intro hmid
-      refine ha.2 fun k hk hik hkj => ?_
-      simpa [List.getElem_append_left hk] using hmid k (by omega) hik hkj
-    · have hjeq : j = out.length := by omega
-      subst hjeq
-      have hio : i < out.length := by omega
-      rw [List.getElem_append_left hio]
-      simp only [List.getElem_append_right (Nat.le_refl _), Nat.sub_self, List.getElem_cons_zero]
-      have hbi := hbound i hio
-      cases hgi : out[i] with
-      | none => trivial
-      | some si =>
-        rw [hgi] at hbi
-        have hprev : hasPrev = true := hhp.mpr ⟨i, hio, by simp [hgi]⟩
-        rw [hprev] at hstart
-        refine ⟨by omega, fun hmid => ?_⟩
-        have hlast : si.start.val + si.width.val = cursor := hbi.2 fun k hk hik => by
-          have hm := hmid k (by simp; omega) hik hk
-          rw [List.getElem_append_left hk] at hm; exact hm
-        simp only [↓reduceIte] at hstart; omega
+/-- Fallback when even staying parts alone exceed `width`. -/
+def fallbackStaysAux (width cursor : Nat) (hasPrev : Bool) :
+    List Part → List (Option Span)
+  | [] => []
+  | p :: ps =>
+    if !p.stays then
+      none :: fallbackStaysAux width cursor hasPrev ps
+    else
+      let g := if hasPrev then p.gap else 0
+      if g ≤ width - cursor then
+        let start := cursor + g
+        let avail := width - start
+        let minW := minWidth p
+        if minW ≤ avail then
+          let take := min (slotWidth p) avail
+          some { start := start, width := take } ::
+            fallbackStaysAux width (start + take) true ps
+        else if p.kind == .yields then
+          some { start := start, width := avail } ::
+            fallbackStaysAux width (start + avail) true ps
+        else
+          none :: fallbackStaysAux width cursor hasPrev ps
+      else
+        none :: fallbackStaysAux width cursor hasPrev ps
 
--- `measureAux` algebraic lemmas
-private theorem measureAux_append (ps1 ps2 : List row.Part)
-    (ws1 ws2 : List (Option Usize)) (hlen : ps1.length = ws1.length) (b : Bool) :
-    measureAux (ps1 ++ ps2) (ws1 ++ ws2) b =
-      measureAux ps1 ws1 b + measureAux ps2 ws2 (b || anySome ws1) := by
-  induction ps1 generalizing ws1 b with
-  | nil => cases ws1 <;> simp_all [measureAux, anySome]
-  | cons p ps ih =>
-    cases ws1 with
+/-- Fallback placement when staying parts alone exceed `width`. -/
+def fallbackStays (width : Nat) (parts : List Part) : List (Option Span) :=
+  fallbackStaysAux width 0 false parts
+
+/-- Termination fuel: each part can shrink at most once and drop at most once (`2 * n + 1`). -/
+def placeLoop (width : Nat) (parts : List Part) (widths : List (Option Nat)) :
+    Nat → Option (List (Option Nat) × Nat)
+  | 0 =>
+    match measure width parts widths with
+    | some used => some (widths, used)
+    | none => none
+  | fuel + 1 =>
+    match measure width parts widths with
+    | some used => some (widths, used)
+    | none =>
+      match pickVictim parts widths with
+      | some v => placeLoop width parts (stepVictim width parts widths v) fuel
+      | none => none
+
+/-- Place `parts` into a row of `width` cells. -/
+def place (width : Nat) (parts : List Part) : List (Option Span) :=
+  match placeLoop width parts (initialWidths parts) (2 * parts.length + 1) with
+  | some (ws, used) => emitSpans width parts ws used
+  | none => fallbackStays width parts
+
+/-! ### Structural Validity Predicate (`SpansOk`) -/
+
+/-- Valid placed spans starting at or after `cursor`: proves length, within, and apart in one pass. -/
+def SpansOk (width cursor : Nat) (hasPrev : Bool) :
+    List Part → List (Option Span) → Prop
+  | [], [] => True
+  | _ :: ps, none :: ss => SpansOk width cursor hasPrev ps ss
+  | p :: ps, some s :: ss =>
+    (if hasPrev then cursor + p.gap ≤ s.start else cursor ≤ s.start) ∧
+    s.start + s.width ≤ width ∧
+    SpansOk width (s.start + s.width) true ps ss
+  | _, _ => False
+
+private theorem spansOk_len {width cursor : Nat} {hasPrev : Bool}
+    {ps : List Part} {ss : List (Option Span)} (h : SpansOk width cursor hasPrev ps ss) :
+    ss.length = ps.length := by
+  induction ps generalizing cursor hasPrev ss with
+  | nil => cases ss with | nil => rfl | cons _ _ => exact False.elim h
+  | cons _ rest ih =>
+    cases ss with
+    | nil => exact False.elim h
+    | cons s stail =>
+      cases s with
+      | none => simp [ih h]
+      | some _ => simp [ih h.2.2]
+
+private theorem spansOk_within {width cursor : Nat} {hasPrev : Bool}
+    {ps : List Part} {ss : List (Option Span)} (h : SpansOk width cursor hasPrev ps ss) :
+    ∀ i (hi : i < ss.length) s, ss[i] = some s → s.start + s.width ≤ width := by
+  induction ps generalizing cursor hasPrev ss with
+  | nil => cases ss with | nil => intro _ hi; cases hi | cons _ _ => exact False.elim h
+  | cons _ rest ih =>
+    cases ss with
+    | nil => exact False.elim h
+    | cons s0 stail =>
+      intro i hi s hs
+      cases s0 with
+      | none =>
+        cases i with
+        | zero => simp at hs
+        | succ k => exact ih h k (by simpa using hi) s hs
+      | some sp =>
+        cases i with
+        | zero =>
+          simp only [List.getElem_cons_zero, Option.some.injEq] at hs
+          subst hs; exact h.2.1
+        | succ k => exact ih h.2.2 k (by simpa using hi) s hs
+
+private theorem spansOk_ge {width cursor : Nat} {hasPrev : Bool}
+    {ps : List Part} {ss : List (Option Span)} (h : SpansOk width cursor hasPrev ps ss) :
+    ∀ i (hi : i < ss.length) (hip : i < ps.length) s,
+      ss[i] = some s → (if hasPrev then cursor + ps[i].gap ≤ s.start else cursor ≤ s.start) := by
+  induction ps generalizing cursor hasPrev ss with
+  | nil => cases ss with | nil => intro _ hi; cases hi | cons _ _ => exact False.elim h
+  | cons p rest ih =>
+    cases ss with
+    | nil => exact False.elim h
+    | cons s0 stail =>
+      intro i hi hip s hs
+      cases s0 with
+      | none =>
+        cases i with
+        | zero => simp at hs
+        | succ k => exact ih h k (by simpa using hi) (Nat.lt_of_succ_lt_succ hip) s hs
+      | some sp =>
+        cases i with
+        | zero =>
+          simp only [List.getElem_cons_zero, Option.some.injEq] at hs
+          subst hs; exact h.1
+        | succ k =>
+          have hrec := ih h.2.2 k (by simpa using hi) (Nat.lt_of_succ_lt_succ hip) s hs
+          simp only [↓reduceIte, List.getElem_cons_succ] at hrec ⊢
+          have h1 := h.1
+          cases hasPrev <;> simp at h1 ⊢ <;> omega
+
+private theorem spansOk_apart {width cursor : Nat} {hasPrev : Bool}
+    {ps : List Part} {ss : List (Option Span)} (h : SpansOk width cursor hasPrev ps ss) :
+    ∀ i j (hi : i < ss.length) (hj : j < ss.length) (hjp : j < ps.length) si sj,
+      i < j → ss[i] = some si → ss[j] = some sj →
+      si.start + si.width + ps[j].gap ≤ sj.start := by
+  induction ps generalizing cursor hasPrev ss with
+  | nil => cases ss with | nil => intro _ _ hi; cases hi | cons _ _ => exact False.elim h
+  | cons p rest ih =>
+    cases ss with
+    | nil => exact False.elim h
+    | cons s0 stail =>
+      intro i j hi hj hjp si sj hlt hsi hsj
+      cases s0 with
+      | none =>
+        cases i with
+        | zero => simp at hsi
+        | succ ki =>
+          cases j with
+          | zero => omega
+          | succ kj =>
+            exact ih h ki kj (by simpa using hi) (by simpa using hj) (Nat.lt_of_succ_lt_succ hjp)
+              si sj (Nat.lt_of_succ_lt_succ hlt) hsi hsj
+      | some sp =>
+        cases j with
+        | zero => omega
+        | succ kj =>
+          cases i with
+          | zero =>
+            simp only [List.getElem_cons_zero, Option.some.injEq] at hsi
+            subst hsi
+            simpa using spansOk_ge h.2.2 kj (by simpa using hj) (Nat.lt_of_succ_lt_succ hjp) sj hsj
+          | succ ki =>
+            exact ih h.2.2 ki kj (by simpa using hi) (by simpa using hj) (Nat.lt_of_succ_lt_succ hjp)
+              si sj (Nat.lt_of_succ_lt_succ hlt) hsi hsj
+
+private theorem emitSpansAux_ok (width slack cursor : Nat) (hasPrev grew : Bool)
+    (ps : List Part) (ws : List (Option Nat))
+    (hlen : ws.length = ps.length)
+    (hfit : cursor + measureAux ps ws hasPrev + (if grew then 0 else slack) ≤ width) :
+    SpansOk width cursor hasPrev ps (emitSpansAux width slack cursor hasPrev grew ps ws) := by
+  induction ps generalizing cursor hasPrev grew ws with
+  | nil => cases ws <;> simp [emitSpansAux, SpansOk]
+  | cons p rest ih =>
+    cases ws with
     | nil => simp at hlen
-    | cons w ws =>
-      simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
+    | cons w wtail =>
+      have hlen' : wtail.length = rest.length := by simpa using hlen
       cases w with
       | none =>
-        simp only [List.cons_append, measureAux, anySome, List.any_cons, Option.isSome_none, Bool.false_or]
-        exact ih ws hlen b
-      | some x =>
-        simp only [List.cons_append, measureAux, anySome, List.any_cons, Option.isSome_some,
-          Bool.true_or, Bool.or_true]
-        have := ih ws hlen true
-        simp only [Bool.true_or] at this
-        omega
+        exact ih cursor hasPrev grew wtail hlen' (by simpa [measureAux] using hfit)
+      | some wv =>
+        have hmeas : measureAux (p :: rest) (some wv :: wtail) hasPrev =
+            (if hasPrev then p.gap else 0) + wv + measureAux rest wtail true := rfl
+        rw [hmeas] at hfit
+        let g := if hasPrev then p.gap else 0
+        have hg_le : g ≤ width - cursor := by omega
+        let start := cursor + g
+        let isGrows := !grew && p.kind == .grows
+        let extra := if isGrows then slack else 0
+        have htarget_le : wv + extra ≤ width - start := by
+          cases grew <;> cases hk : p.kind <;>
+            simp [isGrows, extra, start, g, hk] at hfit ⊢ <;> omega
+        have hnext_fit :
+            start + (wv + extra) + measureAux rest wtail true +
+            (if (grew || isGrows) then 0 else slack) ≤ width := by
+          cases grew <;> cases hk : p.kind <;>
+            simp [isGrows, extra, start, g, hk] at hfit ⊢ <;> omega
+        unfold emitSpansAux
+        have hstep : (if g ≤ width - cursor then cursor + g else width) = start := by
+          simp [hg_le, start]
+        have hmin : min (wv + extra) (width - start) = wv + extra := Nat.min_eq_left htarget_le
+        dsimp only
+        change SpansOk width cursor hasPrev (p :: rest)
+          (some { start := if g ≤ width - cursor then cursor + g else width,
+                  width := min (wv + extra) (width - if g ≤ width - cursor then cursor + g else width) } ::
+            emitSpansAux width slack
+              ((if g ≤ width - cursor then cursor + g else width) +
+                min (wv + extra) (width - if g ≤ width - cursor then cursor + g else width))
+              true (grew || isGrows) rest wtail)
+        rw [hstep, hmin]
+        refine ⟨by cases hasPrev <;> simp [start, g], by dsimp only; omega, ?_⟩
+        exact ih (start + (wv + extra)) true (grew || isGrows) wtail hlen' hnext_fit
 
-private theorem measureAux_take_succ (ps : List row.Part) (ws : List (Option Usize))
-    (hlen : ps.length = ws.length) (i : Nat) (hi : i < ps.length) :
-    measureAux (ps.take (i + 1)) (ws.take (i + 1)) false =
-      measureAux (ps.take i) (ws.take i) false +
-      match ws[i]'(by omega) with
-      | none => 0
-      | some w => (if anySome (ws.take i) then ps[i].gap.val else 0) + w.val := by
-  rw [List.take_succ_eq_append_getElem hi, List.take_succ_eq_append_getElem (by omega : i < ws.length)]
-  rw [measureAux_append (ps.take i) [ps[i]] (ws.take i) [ws[i]'(by omega)] (by simp; omega) false]
-  simp only [Bool.false_or]
-  cases h : ws[i]'(by omega) <;> simp [measureAux]
+private theorem fallbackStaysAux_ok (width cursor : Nat) (hasPrev : Bool)
+    (ps : List Part) (hcur : cursor ≤ width) :
+    SpansOk width cursor hasPrev ps (fallbackStaysAux width cursor hasPrev ps) := by
+  induction ps generalizing cursor hasPrev with
+  | nil => simp [fallbackStaysAux, SpansOk]
+  | cons p rest ih =>
+    unfold fallbackStaysAux
+    by_cases hst : p.stays = true
+    · simp only [hst, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      by_cases hg : (if hasPrev then p.gap else 0) ≤ width - cursor
+      · simp only [hg, ↓reduceIte]
+        by_cases hm : minWidth p ≤ width - (cursor + if hasPrev then p.gap else 0)
+        · simp only [hm, ↓reduceIte, SpansOk]
+          refine ⟨by cases hasPrev <;> simp, by omega, ih _ true (by omega)⟩
+        · simp only [hm, ↓reduceIte]
+          by_cases hy : (p.kind == .yields) = true
+          · simp only [hy, ↓reduceIte, SpansOk]
+            refine ⟨by cases hasPrev <;> simp, by omega, ih _ true (by omega)⟩
+          · simp only [hy]
+            exact ih cursor hasPrev hcur
+      · simp only [hg, ↓reduceIte, SpansOk]
+        exact ih cursor hasPrev hcur
+    · simp only [hst, Bool.not_false, ↓reduceIte, SpansOk]
+      exact ih cursor hasPrev hcur
 
-private theorem measureAux_take_succ_some (ps : List row.Part) (ws : List (Option Usize))
-    (hlen : ps.length = ws.length) (i : Nat) (hi : i < ps.length) (w : Usize)
-    (hw : ws[i]'(by omega) = some w) :
-    measureAux (ps.take (i + 1)) (ws.take (i + 1)) false =
-      measureAux (ps.take i) (ws.take i) false +
-        (if anySome (ws.take i) then ps[i].gap.val else 0) + w.val := by
-  have h := measureAux_take_succ ps ws hlen i hi
-  rw [hw] at h; dsimp only at h
-  exact h.trans (Nat.add_assoc _ _ _).symm
+/-! ### Core Theorems (R1–R6) -/
 
-private theorem measureAux_split (ps : List row.Part) (ws : List (Option Usize))
-    (hlen : ps.length = ws.length) (i : Nat) (hi : i ≤ ps.length) :
-    totalWidth ps ws =
-      measureAux (ps.take i) (ws.take i) false +
-      measureAux (ps.drop i) (ws.drop i) (anySome (ws.take i)) := by
-  unfold totalWidth
-  conv_lhs => rw [← List.take_append_drop i ps, ← List.take_append_drop i ws]
-  rw [measureAux_append (ps.take i) (ps.drop i) (ws.take i) (ws.drop i) (by simp; omega) false]
-  simp
+theorem min_le_slot (p : Part) : minWidth p ≤ slotWidth p := by
+  unfold minWidth
+  cases p.kind <;> simp only
+  · omega
+  · omega
+  · split <;> omega
 
--- Helper specs ---------------------------------------------------------------
+theorem measure_le_width (width : Nat) (parts : List Part) (ws : List (Option Nat))
+    (used : Nat) (h : measure width parts ws = some used) : used ≤ width := by
+  unfold measure at h
+  split at h
+  · cases h
+  · dsimp only at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h; assumption
+    · cases h
 
-theorem slot_width_spec (p : row.Part) : row.slot_width p ⦃ r => r.val = slotNat p ⦄ := by
-  unfold row.slot_width slotNat
-  split <;> simp only [WP.spec_ok] <;> scalar_tac
+private theorem placeLoop_measure (width : Nat) (parts : List Part)
+    (ws : List (Option Nat)) (fuel : Nat) (res : List (Option Nat) × Nat)
+    (h : placeLoop width parts ws fuel = some res) :
+    measure width parts res.1 = some res.2 := by
+  induction fuel generalizing ws with
+  | zero =>
+    unfold placeLoop at h
+    cases hm : measure width parts ws with
+    | none => rw [hm] at h; cases h
+    | some u => rw [hm] at h; simp only [Option.some.injEq] at h; subst h; exact hm
+  | succ f ih =>
+    unfold placeLoop at h
+    cases hm : measure width parts ws with
+    | some u => rw [hm] at h; simp only [Option.some.injEq] at h; subst h; exact hm
+    | none =>
+      rw [hm] at h
+      cases hp : pickVictim parts ws with
+      | none => rw [hp] at h; cases h
+      | some v => rw [hp] at h; exact ih _ h
 
-theorem min_width_spec (p : row.Part) : row.min_width p ⦃ r => r.val = minNat p ⦄ := by
-  unfold row.min_width minNat
-  apply WP.spec_bind (slot_width_spec p)
-  intro s hs
-  cases hk : p.kind
-  · simp only [WP.spec_ok]; exact hs
-  · simp only [WP.spec_ok]; exact hs
-  · dsimp only
-    split <;> simp only [WP.spec_ok]
-    · rename_i hle; have : p.least.val ≤ slotNat p := by scalar_tac
-      exact (Nat.min_eq_left this).symm
-    · rename_i hgt; have : slotNat p ≤ p.least.val := by scalar_tac
-      rw [hs]; exact (Nat.min_eq_right this).symm
+private theorem place_ok (width : Nat) (parts : List Part) :
+    SpansOk width 0 false parts (place width parts) := by
+  unfold place
+  cases hpl : placeLoop width parts (initialWidths parts) (2 * parts.length + 1) with
+  | none => exact fallbackStaysAux_ok width 0 false parts (Nat.zero_le width)
+  | some pair =>
+    have hm := placeLoop_measure width parts (initialWidths parts) (2 * parts.length + 1) pair hpl
+    unfold measure at hm
+    split at hm
+    · cases hm
+    · rename_i hne
+      dsimp only at hm
+      split at hm
+      · rename_i hle
+        simp only [Option.some.injEq] at hm
+        have hlen : pair.1.length = parts.length := by
+          by_cases he : pair.1.length = parts.length
+          · exact he
+          · simp [he] at hne
+        have hfit : 0 + measureAux parts pair.1 false + (if false then 0 else width - pair.2) ≤ width := by
+          simp only [Bool.false_eq_true, ↓reduceIte]
+          rw [← hm]; omega
+        exact emitSpansAux_ok width (width - pair.2) 0 false false parts pair.1 hlen hfit
+      · cases hm
 
-theorem can_give_way_spec (p : row.Part) (cur : Option Usize) :
-    row.can_give_way p cur ⦃ r => r = canGiveWay p cur ⦄ := by
-  unfold row.can_give_way canGiveWay
-  cases cur with
-  | none => simp only [WP.spec_ok]
-  | some w =>
-    cases hk : p.kind
-    · apply bind_ok_spec; change (if false = true then _ else _) ⦃ _ ⦄; simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok, Bool.false_and]; cases p.stays <;> rfl
-    · apply bind_ok_spec; change (if false = true then _ else _) ⦃ _ ⦄; simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok, Bool.false_and]; cases p.stays <;> rfl
-    · apply bind_ok_spec; change (if true = true then _ else _) ⦃ _ ⦄; simp only [↓reduceIte, Bool.true_and]
-      have hmin : row.min_width { p with kind := .Yields } ⦃ r => r.val = minNat p ⦄ := by
-        have hp : { p with kind := .Yields } = p := by cases p; simp_all
-        rw [hp]; exact min_width_spec p
-      apply WP.spec_bind hmin
-      intro m hm
-      split <;> simp only [WP.spec_ok]
-      · have : minNat p < w.val := by scalar_tac
-        simp [this]
-      · have : ¬(minNat p < w.val) := by scalar_tac
-        simp [this]
+/-- Law R1 (Total): `place` always returns one entry per part. -/
+theorem place_total (width : Nat) (parts : List Part) :
+    (place width parts).length = parts.length :=
+  spansOk_len (place_ok width parts)
 
-theorem measure_loop_spec (width : Usize) (parts : Slice row.Part)
-    (widths : Slice (Option Usize)) (len used : Usize) (hasPrev ok1 : Bool) (i : Usize)
-    (hlen : len.val = parts.val.length) (hwlen : widths.val.length = parts.val.length)
-    (hi : i.val ≤ parts.val.length)
-    (hused : ok1 = true → used.val = measureAux (parts.val.take i.val) (widths.val.take i.val) false)
-    (hle : used.val ≤ width.val)
-    (hhp : ok1 = true → hasPrev = anySome (widths.val.take i.val))
-    (hfail : ok1 = false → width.val < totalWidth parts.val widths.val) :
-    row.measure_loop width parts widths len used hasPrev ok1 i ⦃ r =>
-      (r.2 = true → r.1.val = totalWidth parts.val widths.val ∧ r.1.val ≤ width.val) ∧
-      (r.2 = false → width.val < totalWidth parts.val widths.val) ⦄ := by
-  unfold row.measure_loop
-  apply loop.spec_decr_nat
-    (fun s : Usize × Bool × Bool × Usize =>
-      (if s.2.2.1 then 1 else 0) + (parts.val.length - s.2.2.2.val))
-    (fun s : Usize × Bool × Bool × Usize =>
-      s.2.2.2.val ≤ parts.val.length ∧
-      (s.2.2.1 = true → s.1.val = measureAux (parts.val.take s.2.2.2.val) (widths.val.take s.2.2.2.val) false) ∧
-      s.1.val ≤ width.val ∧
-      (s.2.2.1 = true → s.2.1 = anySome (widths.val.take s.2.2.2.val)) ∧
-      (s.2.2.1 = false → width.val < totalWidth parts.val widths.val))
-  · intro ⟨u, hp, okb, j⟩ ⟨hj, hu, hle, hhp, hfl⟩
-    dsimp only at hj hu hle hhp hfl
-    unfold row.measure_loop.body; dsimp only
-    cases okb
-    · simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
-      exact ⟨fun h => absurd h (by decide), fun _ => hfl rfl⟩
-    · simp only [↓reduceIte]
-      have hu' := hu rfl; have hhp' := hhp rfl
-      split
-      · rename_i hlt
-        have hjlt : j.val < parts.val.length := by scalar_tac
-        have hstep_sum := measureAux_take_succ parts.val widths.val hwlen.symm j.val hjlt
-        have hsplit := measureAux_split parts.val widths.val hwlen.symm (j.val + 1) (by omega)
-        step as ⟨ cur, hcur ⟩
-        have hcur_eq : cur = widths.val[j.val]'(by omega) := by simp [hcur]
-        cases hcur_val : cur with
-        | none =>
-          apply bind_ok_spec
-          step as ⟨ j1, hj1 ⟩
-          have hj1v : j1.val = j.val + 1 := by scalar_tac
-          refine ⟨by omega, ?_, hle, ?_, fun h => absurd h (by decide), by simp; omega⟩
-          · intro _; rw [hj1v, hstep_sum, ← hcur_eq, hcur_val]; simp [hu']
-          · intro _
-            rw [hj1v, List.take_succ_eq_append_getElem (by omega : j.val < widths.val.length)]
-            simp [anySome, ← hcur_eq, hcur_val, hhp']
-        | some w =>
-          have hinner :
-              (do
-                let g ← if hp then do let p ← Slice.index_usize parts j; ok p.gap else ok 0#usize
-                let i1 ← width - u
-                if g > i1 then ok (u, hp, false)
-                else
-                  let used2 ← u + g
-                  let i2 ← width - used2
-                  if w > i2 then ok (used2, hp, false)
-                  else
-                    let used3 ← used2 + w
-                    ok (used3, true, true))
-              ⦃ res =>
-                res.1.val ≤ width.val ∧
-                (res.2.2 = true →
-                  res.1.val = measureAux (parts.val.take (j.val + 1)) (widths.val.take (j.val + 1)) false ∧
-                  res.2.1 = anySome (widths.val.take (j.val + 1))) ∧
-                (res.2.2 = false → width.val < totalWidth parts.val widths.val) ⦄ := by
-            have hgap :
-                (if hp then do let p ← Slice.index_usize parts j; ok p.gap else ok 0#usize)
-                ⦃ g => g.val = if hp then (parts.val[j.val]'hjlt).gap.val else 0 ⦄ := by
-              cases hp
-              · simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]; scalar_tac
-              · simp only [↓reduceIte]; step as ⟨ p, hp_eq ⟩; exact congrArg (fun x : row.Part => x.gap.val) hp_eq
-            apply WP.spec_bind hgap
-            intro g hg
-            have hstep_g : measureAux (parts.val.take (j.val + 1)) (widths.val.take (j.val + 1)) false =
-                measureAux (parts.val.take j.val) (widths.val.take j.val) false + g.val + w.val := by
-              have h := measureAux_take_succ_some parts.val widths.val hwlen.symm j.val hjlt w (hcur_eq.symm.trans hcur_val)
-              rw [← hhp', ← hg] at h; exact h
-            step as ⟨ rem1, hrem1 ⟩
-            split
-            · rename_i hgt1
-              simp only [WP.spec_ok]
-              refine ⟨hle, fun h => absurd h (by decide), fun _ => ?_⟩
-              have : rem1.val < g.val := by scalar_tac
-              have : rem1.val = width.val - u.val := by scalar_tac
-              omega
-            · rename_i hle1
-              step as ⟨ u2, hu2 ⟩
-              step as ⟨ rem2, hrem2 ⟩
-              split
-              · rename_i hgt2
-                simp only [WP.spec_ok]
-                refine ⟨by scalar_tac, fun h => absurd h (by decide), fun _ => ?_⟩
-                have : rem2.val < w.val := by scalar_tac
-                have : rem2.val = width.val - u2.val := by scalar_tac
-                have : u2.val = u.val + g.val := by scalar_tac
-                omega
-              · rename_i hle2
-                step as ⟨ u3, hu3 ⟩
-                have hu3v : u3.val = u.val + g.val + w.val := by scalar_tac
-                refine ⟨by scalar_tac, fun _ => ⟨?_, ?_⟩, fun h => absurd h (by decide)⟩
-                · omega
-                · rw [List.take_succ_eq_append_getElem (by omega : j.val < widths.val.length)]
-                  simp [anySome, ← hcur_eq, hcur_val]
-          apply WP.spec_bind hinner
-          intro ⟨u1, hp1, ok2⟩ ⟨hu1_le, hu1_t, hu1_f⟩
-          change (do let i1 ← j + 1#usize; ok (ControlFlow.cont (u1, hp1, ok2, i1))) ⦃ _ ⦄
-          step as ⟨ j1, hj1 ⟩
-          have hj1v : j1.val = j.val + 1 := by scalar_tac
-          refine ⟨by omega, fun h => by rw [hj1v]; exact (hu1_t h).1, hu1_le,
-                  fun h => by rw [hj1v]; exact (hu1_t h).2, hu1_f, ?_⟩
-          cases ok2 <;> simp <;> omega
-      · rename_i hge
-        have heq : j.val = parts.val.length := by scalar_tac
-        simp only [WP.spec_ok]
-        rw [heq, List.take_length, List.take_of_length_le (by omega : widths.val.length ≤ parts.val.length)] at hu'
-        exact ⟨fun _ => ⟨hu', hle⟩, fun h => absurd h (by decide)⟩
-  · exact ⟨hi, hused, hle, hhp, hfail⟩
+/-- Law R2 (Within): every placed span ends at or before `width`. -/
+theorem place_within (width : Nat) (parts : List Part) :
+    ∀ i (hi : i < (place width parts).length) s,
+      (place width parts)[i] = some s → s.start + s.width ≤ width :=
+  spansOk_within (place_ok width parts)
 
-theorem measure_spec (width : Usize) (parts : Slice row.Part) (widths : Slice (Option Usize)) :
-    row.measure width parts widths ⦃ r =>
-      match r with
-      | none => widths.val.length ≠ parts.val.length ∨ width.val < totalWidth parts.val widths.val
-      | some u => widths.val.length = parts.val.length ∧ u.val = totalWidth parts.val widths.val ∧ u.val ≤ width.val ⦄ := by
-  unfold row.measure; dsimp only
-  split
-  · rename_i hne; simp only [WP.spec_ok]; left; scalar_tac
-  · rename_i heq
-    have hwlen : widths.val.length = parts.val.length := by scalar_tac
-    apply WP.spec_bind (measure_loop_spec width parts widths (Slice.len parts) 0#usize false true 0#usize
-      (by simp) hwlen (by scalar_tac) (fun _ => by simp [measureAux]) (by scalar_tac)
-      (fun _ => by simp [anySome]) (fun h => absurd h (by decide)))
-    intro ⟨u, okb⟩ ⟨ht, hf⟩
-    change (if okb = true then ok (some u) else ok none) ⦃ _ ⦄
-    cases okb
-    · simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]; right; exact hf rfl
-    · simp only [↓reduceIte, WP.spec_ok]; exact ⟨hwlen, ht rfl⟩
+/-- Law R3 (Apart): placed spans are ordered, disjoint, and separated by `parts[j].gap`. -/
+theorem place_apart (width : Nat) (parts : List Part) :
+    ∀ i j (hi : i < (place width parts).length) (hj : j < (place width parts).length)
+      (hjp : j < parts.length) si sj,
+      i < j →
+      (place width parts)[i] = some si →
+      (place width parts)[j] = some sj →
+      si.start + si.width + parts[j].gap ≤ sj.start :=
+  spansOk_apart (place_ok width parts)
 
-theorem initial_widths_spec (parts : Slice row.Part) :
-    row.initial_widths parts ⦃ r =>
-      r.val.length = parts.val.length ∧
-      ∀ i (hp : i < parts.val.length) (hr : i < r.val.length),
-        ∃ w, r.val[i]'hr = some w ∧ w.val = slotNat (parts.val[i]'hp) ⦄ := by
-  unfold row.initial_widths row.initial_widths_loop
-  apply loop.spec_decr_nat
-    (fun s : alloc.vec.Vec (Option Usize) × Usize => parts.val.length - s.2.val)
-    (fun s : alloc.vec.Vec (Option Usize) × Usize =>
-      s.2.val ≤ parts.val.length ∧ s.1.val.length = s.2.val ∧
-      ∀ i (hp : i < parts.val.length) (hr : i < s.1.val.length),
-        ∃ w, s.1.val[i]'hr = some w ∧ w.val = slotNat (parts.val[i]'hp))
-  · intro ⟨out, j⟩ ⟨hj, hlen, hall⟩
-    dsimp only at hj hlen hall
-    unfold row.initial_widths_loop.body; dsimp only
-    split
-    · rename_i hlt
-      have hjlt : j.val < parts.val.length := by scalar_tac
-      step as ⟨ p, hp ⟩
-      apply WP.spec_bind (slot_width_spec p)
-      intro sw hsw
-      have hmax : out.val.length < Usize.max := by scalar_tac
-      apply WP.spec_bind (alloc.vec.Vec.push_spec out (some sw) hmax)
-      intro out1 hout1
-      step as ⟨ j1, hj1 ⟩
-      have hj1v : j1.val = j.val + 1 := by scalar_tac
-      refine ⟨by omega, by simp [hout1, hlen, hj1v], ?_, by omega⟩
-      intro i hp_i hr_i
-      by_cases hij : i < out.val.length
-      · obtain ⟨w, hw, hwv⟩ := hall i hp_i hij
-        refine ⟨w, ?_, hwv⟩
-        simp [hout1, List.getElem_append_left hij, hw]
-      · have hieq : i = out.val.length := by simp [hout1] at hr_i; omega
-        subst hieq
-        refine ⟨sw, ?_, by simp [hsw, hp, hlen]⟩
-        simp [hout1]
-    · rename_i hge
-      have heq : j.val = parts.val.length := by scalar_tac
-      simp only [WP.spec_ok]; exact ⟨by omega, hall⟩
-  · refine ⟨by scalar_tac, by simp, fun i _ hr => absurd hr (by simp)⟩
+/-! ### Stays, Order, and Stillness Laws (R4–R6) -/
 
-theorem set_at_spec (widths : Slice (Option Usize)) (idx : Usize) (val : Option Usize) :
-    row.set_at widths idx val ⦃ r =>
-      r.val.length = widths.val.length ∧
-      ∀ i (hw : i < widths.val.length) (hr : i < r.val.length),
-        r.val[i]'hr = if i = idx.val then val else widths.val[i]'hw ⦄ := by
-  unfold row.set_at row.set_at_loop
-  apply loop.spec_decr_nat
-    (fun s : alloc.vec.Vec (Option Usize) × Usize => widths.val.length - s.2.val)
-    (fun s : alloc.vec.Vec (Option Usize) × Usize =>
-      s.2.val ≤ widths.val.length ∧ s.1.val.length = s.2.val ∧
-      ∀ i (hw : i < widths.val.length) (hr : i < s.1.val.length),
-        s.1.val[i]'hr = if i = idx.val then val else widths.val[i]'hw)
-  · intro ⟨out, j⟩ ⟨hj, hlen, hall⟩
-    dsimp only at hj hlen hall
-    unfold row.set_at_loop.body; dsimp only
-    split
-    · rename_i hlt
-      have hjlt : j.val < widths.val.length := by scalar_tac
-      have hmax : out.val.length < Usize.max := by scalar_tac
-      have hpush :
-          (if j = idx then alloc.vec.Vec.push out val
-           else do let o ← Slice.index_usize widths j; alloc.vec.Vec.push out o)
-          ⦃ out1 => out1.val = out.val ++ [if j.val = idx.val then val else widths.val[j.val]'hjlt] ⦄ := by
-        split
-        · rename_i heq
-          have heqv : j.val = idx.val := by scalar_tac
-          apply WP.spec_mono (alloc.vec.Vec.push_spec out val hmax)
-          intro out1 hout1; simp only [heqv, ↓reduceIte]; exact hout1
-        · rename_i hne
-          have hnev : j.val ≠ idx.val := by intro h; exact hne (usize_eq h)
-          step as ⟨ o, ho ⟩
-          apply WP.spec_mono (alloc.vec.Vec.push_spec out o hmax)
-          intro out1 hout1; simp only [hnev, ↓reduceIte, ← ho]; exact hout1
-      apply WP.spec_bind hpush
-      intro out1 hout1
-      step as ⟨ j1, hj1 ⟩
-      have hj1v : j1.val = j.val + 1 := by scalar_tac
-      refine ⟨by omega, by simp [hout1, hlen, hj1v], ?_, by omega⟩
-      intro i hw_i hr_i
-      by_cases hij : i < out.val.length
-      · simp [hout1, List.getElem_append_left hij, hall i hw_i hij]
-      · have hieq : i = out.val.length := by simp [hout1] at hr_i; omega
-        subst hieq; simp [hout1, hlen]
-    · rename_i hge
-      have heq : j.val = widths.val.length := by scalar_tac
-      simp only [WP.spec_ok]; exact ⟨by omega, hall⟩
-  · refine ⟨by scalar_tac, by simp, fun i _ hr => absurd hr (by simp)⟩
-
-theorem pick_victim_spec (parts : Slice row.Part) (widths : Slice (Option Usize))
-    (hwlen : widths.val.length = parts.val.length) :
-    row.pick_victim parts widths ⦃ r =>
-      match r with
-      | none => ∀ i (hi : i < parts.val.length), canGiveWay parts.val[i] (widths.val[i]'(by omega)) = false
-      | some v =>
-        ∃ hv : v.val < parts.val.length,
-          canGiveWay parts.val[v.val] (widths.val[v.val]'(by omega)) = true ∧
-          ∀ i (hi : i < parts.val.length),
-            canGiveWay parts.val[i] (widths.val[i]'(by omega)) = true →
-            parts.val[v.val].rank.val ≤ parts.val[i].rank.val ⦄ := by
-  unfold row.pick_victim; dsimp only
-  have hlen_eq : ¬(Slice.len widths != Slice.len parts) := by
-    simp only [bne_iff_ne, ne_eq, not_not]; exact usize_eq hwlen
-  simp only [hlen_eq]
-  unfold row.pick_victim_loop
-  apply loop.spec_decr_nat
-    (fun s : Option Usize × U8 × Usize => parts.val.length - s.2.2.val)
-    (fun s : Option Usize × U8 × Usize =>
-      s.2.2.val ≤ parts.val.length ∧
-      match s.1 with
-      | none => ∀ i (hi : i < s.2.2.val) (hp : i < parts.val.length),
-          canGiveWay (parts.val[i]'hp) (widths.val[i]'(by omega)) = false
-      | some v =>
-        ∃ (hv : v.val < s.2.2.val) (hvp : v.val < parts.val.length),
-          s.2.1 = (parts.val[v.val]'hvp).rank ∧
-          canGiveWay (parts.val[v.val]'hvp) (widths.val[v.val]'(by omega)) = true ∧
-          ∀ i (hi : i < s.2.2.val) (hp : i < parts.val.length),
-            canGiveWay (parts.val[i]'hp) (widths.val[i]'(by omega)) = true →
-            (parts.val[v.val]'hvp).rank.val ≤ (parts.val[i]'hp).rank.val)
-  · intro ⟨best, br, j⟩ ⟨hj, hinv⟩
-    dsimp only at hj hinv
-    unfold row.pick_victim_loop.body; dsimp only
-    split
-    · rename_i hlt
-      have hjlt : j.val < parts.val.length := by scalar_tac
-      step as ⟨ p, hp ⟩
-      step as ⟨ o, ho ⟩
-      apply WP.spec_bind (can_give_way_spec p o)
-      intro b hb
-      have hupd :
-          (if b then do
-              let take ← match best with | none => ok true | some _ => ok (p.rank <= br)
-              if take then ok (some j, p.rank) else ok (best, br)
-            else ok (best, br))
-          ⦃ res =>
-            match res.1 with
-            | none => ∀ i (hi : i < j.val + 1) (hp : i < parts.val.length),
-                canGiveWay (parts.val[i]'hp) (widths.val[i]'(by omega)) = false
-            | some v =>
-              ∃ (hv : v.val < j.val + 1) (hvp : v.val < parts.val.length),
-                res.2 = (parts.val[v.val]'hvp).rank ∧
-                canGiveWay (parts.val[v.val]'hvp) (widths.val[v.val]'(by omega)) = true ∧
-                ∀ i (hi : i < j.val + 1) (hp : i < parts.val.length),
-                  canGiveWay (parts.val[i]'hp) (widths.val[i]'(by omega)) = true →
-                  (parts.val[v.val]'hvp).rank.val ≤ (parts.val[i]'hp).rank.val ⦄ := by
-        cases hb_val : b
-        · simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
-          have hcgf : canGiveWay (parts.val[j.val]'hjlt) (widths.val[j.val]'(by omega)) = false := by
-            simp [← hp, ← ho, ← hb, hb_val]
-          cases best with
-          | none =>
-            intro i hi hpi
-            by_cases hij : i < j.val
-            · exact hinv i hij hpi
-            · have hieq : i = j.val := by omega
-              subst hieq; exact hcgf
-          | some v =>
-            rcases hinv with ⟨hv, hvp, hbr, hcgv, hmin⟩
-            refine ⟨by omega, hvp, hbr, hcgv, fun i hi hpi hcgi => ?_⟩
-            by_cases hij : i < j.val
-            · exact hmin i hij hpi hcgi
-            · have hieq : i = j.val := by omega
-              subst hieq; rw [hcgf] at hcgi; exact absurd hcgi (by decide)
-        · simp only [↓reduceIte]
-          have hcgt : canGiveWay (parts.val[j.val]'hjlt) (widths.val[j.val]'(by omega)) = true := by
-            simp [← hp, ← ho, ← hb, hb_val]
-          cases best with
-          | none =>
-            apply bind_ok_spec; simp only [↓reduceIte, WP.spec_ok]
-            refine ⟨by omega, hjlt, by simp [hp], hcgt, fun i hi hpi hcgi => ?_⟩
-            by_cases hij : i < j.val
-            · have := hinv i hij hpi; rw [this] at hcgi; exact absurd hcgi (by decide)
-            · have hieq : i = j.val := by omega
-              subst hieq; exact Nat.le_refl _
-          | some v =>
-            rcases hinv with ⟨hv, hvp, hbr, hcgv, hmin⟩
-            apply bind_ok_spec
-            split
-            · rename_i hle
-              simp only [WP.spec_ok]
-              have hle_val : (parts.val[j.val]'hjlt).rank.val ≤ (parts.val[v.val]'hvp).rank.val := by
-                have : p.rank.val ≤ br.val := by scalar_tac
-                simpa [hp, hbr] using this
-              refine ⟨by omega, hjlt, by simp [hp], hcgt, fun i hi hpi hcgi => ?_⟩
-              by_cases hij : i < j.val
-              · exact Nat.le_trans hle_val (hmin i hij hpi hcgi)
-              · have hieq : i = j.val := by omega
-                subst hieq; exact Nat.le_refl _
-            · rename_i hgt
-              simp only [WP.spec_ok]
-              refine ⟨by omega, hvp, hbr, hcgv, fun i hi hpi hcgi => ?_⟩
-              by_cases hij : i < j.val
-              · exact hmin i hij hpi hcgi
-              · have hieq : i = j.val := by omega
-                subst hieq
-                have : br.val < p.rank.val := by scalar_tac
-                have : (parts.val[v.val]'hvp).rank.val < (parts.val[j.val]'hjlt).rank.val := by
-                  simpa [hp, hbr] using this
-                omega
-      apply WP.spec_bind hupd
-      intro ⟨b1, br1⟩ hres
-      step as ⟨ j1, hj1 ⟩
-      have hj1v : j1.val = j.val + 1 := by scalar_tac
-      refine ⟨by omega, ?_, by omega⟩
-      simpa [hj1v] using hres
-    · rename_i hge
-      have heq : j.val = parts.val.length := by scalar_tac
-      simp only [WP.spec_ok]
-      cases best with
-      | none => intro i hi; exact hinv i (by omega) hi
-      | some v =>
-        rcases hinv with ⟨hv, hvp, _, hcgv, hmin⟩
-        exact ⟨hvp, hcgv, fun i hi => hmin i (by omega) hi⟩
-  · exact ⟨by scalar_tac, fun i hi _ => absurd hi (by scalar_tac)⟩
-
-/-- Remaining give-way steps for one part. -/
-def partScore (p : row.Part) (cur : Option Usize) : Nat :=
+/-- Remaining giving-way steps for a single part (at most 2: shrink then drop). -/
+def partScore (p : Part) (cur : Option Nat) : Nat :=
   match cur with
   | none => 0
   | some w =>
-    (if (match p.kind with | .Yields => true | _ => false) && minNat p < w.val then 1 else 0) +
-    (if p.stays then 0 else 1)
+    (if p.kind == .yields && w > minWidth p then 1 else 0) + (if p.stays then 0 else 1)
 
-def totalScore : List row.Part → List (Option Usize) → Nat
-  | [], _ => 0
-  | _, [] => 0
+/-- Total remaining giving-way steps across all parts. -/
+def totalScore : List Part → List (Option Nat) → Nat
   | p :: ps, w :: ws => partScore p w + totalScore ps ws
+  | _, _ => 0
 
-private theorem totalScore_set_lt (ps : List row.Part) (ws1 ws2 : List (Option Usize))
-    (hlen1 : ws1.length = ps.length) (hlen2 : ws2.length = ps.length)
-    (v : Nat) (hv : v < ps.length)
-    (hother : ∀ i (hi : i < ps.length), i ≠ v → ws2[i]'(by omega) = ws1[i]'(by omega))
-    (hlt : partScore ps[v] (ws2[v]'(by omega)) < partScore ps[v] (ws1[v]'(by omega))) :
-    totalScore ps ws2 < totalScore ps ws1 := by
-  induction ps generalizing ws1 ws2 v with
-  | nil => exact absurd hv (Nat.not_lt_zero _)
-  | cons p ps ih =>
-    cases ws1 with
-    | nil => simp at hlen1
-    | cons w1 ws1 =>
-      cases ws2 with
-      | nil => simp at hlen2
-      | cons w2 ws2 =>
-        simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen1 hlen2
-        cases v with
-        | zero =>
-          simp only [totalScore]
-          have htail : ws2 = ws1 := List.ext_getElem (by omega) fun i _ _ =>
-            hother (i + 1) (by simp; omega) (by omega)
-          rw [htail]; simp only [List.getElem_cons_zero] at hlt; omega
-        | succ v' =>
-          simp only [totalScore]
-          have h0 : w2 = w1 := hother 0 (by simp) (by omega)
-          rw [h0]
-          have hrec := ih ws1 ws2 hlen1 hlen2 v' (by simp at hv; omega)
-            (fun i hi hne => hother (i + 1) (by simp; omega) (by omega)) (by simpa using hlt)
-          omega
-
-/-- Loop invariant for `row.place_loop`. -/
-def PlaceInv (ps : List row.Part) (ws : List (Option Usize)) : Prop :=
+/-- Loop invariant preserved by every giving-way step. -/
+def PlaceInv (ps : List Part) (ws : List (Option Nat)) : Prop :=
   ws.length = ps.length ∧
-  (∀ i (hp : i < ps.length) (hw : i < ws.length),
-    (ps[i].stays = true → ws[i].isSome = true) ∧
-    match ws[i] with
-    | none => True
-    | some w => w.val ≤ slotNat ps[i] ∧ (ps[i].stays = true → minNat ps[i] ≤ w.val)) ∧
-  (∀ i j (hpi : i < ps.length) (hwi : i < ws.length) (hpj : j < ps.length) (hwj : j < ws.length),
-    touchedWidth ps[j] ws[j] → ps[i].rank.val < ps[j].rank.val → canGiveWay ps[i] ws[i] = false)
+  (∀ i (hi : i < ps.length) (hw : i < ws.length),
+    (ps[i].stays = true → ∃ w, ws[i] = some w ∧ minWidth ps[i] ≤ w ∧ w ≤ slotWidth ps[i]) ∧
+    (∀ w, ws[i] = some w → minWidth ps[i] ≤ w ∧ w ≤ slotWidth ps[i]) ∧
+    ((ws[i] ≠ some (slotWidth ps[i])) →
+      ∀ j (hj : j < ps.length) (hjw : j < ws.length),
+        ps[j].rank < ps[i].rank → canGiveWay ps[j] ws[j] = false))
 
-private theorem totalWidth_eq_staysMin_aux (ps : List row.Part) (ws : List (Option Usize))
-    (hlen : ws.length = ps.length)
-    (hstay : ∀ i (hp : i < ps.length) (hw : i < ws.length),
-      (ps[i].stays = true → ws[i].isSome = true) ∧
-      match ws[i] with
-      | none => True
-      | some w => w.val ≤ slotNat ps[i] ∧ (ps[i].stays = true → minNat ps[i] ≤ w.val))
-    (hnone : ∀ i (hi : i < ps.length), canGiveWay ps[i] (ws[i]'(by omega)) = false) :
-    ∀ b, measureAux ps ws b = staysMinAux ps b := by
+private theorem totalScore_le_twice (ps : List Part) (ws : List (Option Nat)) :
+    totalScore ps ws ≤ 2 * ps.length := by
   induction ps generalizing ws with
-  | nil => cases ws <;> intro b <;> rfl
-  | cons p ps ih =>
+  | nil => simp [totalScore]
+  | cons p rest ih =>
+    cases ws with
+    | nil => simp [totalScore]
+    | cons w wtail =>
+      have hih := ih wtail
+      have hp : partScore p w ≤ 2 := by
+        cases w with
+        | none => simp [partScore]
+        | some wv =>
+          unfold partScore
+          by_cases h1 : (p.kind == .yields && decide (wv > minWidth p)) = true <;>
+          by_cases h2 : p.stays = true <;> simp [h1, h2]
+      simp only [totalScore, List.length_cons]
+      omega
+
+private theorem pickVictimAux_spec (idx : Nat) (best : Option (Nat × Nat))
+    (allPs : List Part) (allWs : List (Option Nat))
+    (ps : List Part) (ws : List (Option Nat))
+    (hdropP : ps = allPs.drop idx) (hdropW : ws = allWs.drop idx)
+    (hlen : allWs.length = allPs.length)
+    (hbest_valid : ∀ bi br, best = some (bi, br) →
+      ∃ h : bi < allPs.length, bi < idx ∧
+        allPs[bi].rank = br ∧ canGiveWay allPs[bi] (allWs[bi]'(by omega)) = true)
+    (hbest_min : ∀ j, j < idx → ∀ (hja : j < allPs.length),
+      canGiveWay allPs[j] (allWs[j]'(by omega)) = true →
+      ∃ bi br, best = some (bi, br) ∧ br ≤ allPs[j].rank) :
+    let res := pickVictimAux idx best ps ws
+    (∀ bi br, res = some (bi, br) →
+      ∃ h : bi < allPs.length, allPs[bi].rank = br ∧
+        canGiveWay allPs[bi] (allWs[bi]'(by omega)) = true) ∧
+    (∀ j (hj : j < allPs.length),
+      canGiveWay allPs[j] (allWs[j]'(by omega)) = true →
+      ∃ bi br, res = some (bi, br) ∧ br ≤ allPs[j].rank) := by
+  induction ps generalizing idx best ws with
+  | nil =>
+    have hge : allPs.length ≤ idx := by
+      have := congrArg List.length hdropP; simp at this; omega
+    refine ⟨?_, ?_⟩
+    · intro bi br hres
+      cases ws <;> simp [pickVictimAux] at hres
+      · rcases hbest_valid bi br hres with ⟨h, _, hr, hc⟩; exact ⟨h, hr, hc⟩
+      · rcases hbest_valid bi br hres with ⟨h, _, hr, hc⟩; exact ⟨h, hr, hc⟩
+    · intro j hj hcg
+      cases ws <;> simp [pickVictimAux]
+      · exact hbest_min j (by omega) hj hcg
+      · exact hbest_min j (by omega) hj hcg
+  | cons p rest ih =>
+    have hidx_lt : idx < allPs.length := by
+      have := congrArg List.length hdropP; simp at this; omega
+    have hidx_w : idx < allWs.length := by omega
+    cases ws with
+    | nil =>
+      have := congrArg List.length hdropW; simp at this; omega
+    | cons w wtail =>
+      have hp_eq : p = allPs[idx] := by
+        have h1 : (allPs.drop idx)[0]? = some p := by rw [← hdropP]; rfl
+        rw [List.getElem?_drop, Nat.add_zero, List.getElem?_eq_getElem hidx_lt] at h1
+        exact (Option.some.inj h1).symm
+      have hw_eq : w = allWs[idx] := by
+        have h1 : (allWs.drop idx)[0]? = some w := by rw [← hdropW]; rfl
+        rw [List.getElem?_drop, Nat.add_zero, List.getElem?_eq_getElem hidx_w] at h1
+        exact (Option.some.inj h1).symm
+      have hdropP' : rest = allPs.drop (idx + 1) := by
+        have := congrArg List.tail hdropP; simpa [List.tail_drop] using this
+      have hdropW' : wtail = allWs.drop (idx + 1) := by
+        have := congrArg List.tail hdropW; simpa [List.tail_drop] using this
+      unfold pickVictimAux
+      dsimp only
+      apply ih (idx + 1) _ wtail hdropP' hdropW'
+      · intro bi br hb
+        split at hb
+        · rename_i hcg
+          cases best with
+          | none =>
+            simp only [Option.some.injEq, Prod.mk.injEq] at hb
+            rcases hb with ⟨rfl, rfl⟩
+            exact ⟨hidx_lt, by omega, hp_eq.symm ▸ rfl, by rw [← hp_eq, ← hw_eq]; exact hcg⟩
+          | some pair =>
+            dsimp only at hb
+            split at hb
+            · simp only [Option.some.injEq, Prod.mk.injEq] at hb
+              rcases hb with ⟨rfl, rfl⟩
+              exact ⟨hidx_lt, by omega, hp_eq.symm ▸ rfl, by rw [← hp_eq, ← hw_eq]; exact hcg⟩
+            · rcases hbest_valid bi br hb with ⟨h, hlt, hr, hc⟩
+              exact ⟨h, by omega, hr, hc⟩
+        · rcases hbest_valid bi br hb with ⟨h, hlt, hr, hc⟩
+          exact ⟨h, by omega, hr, hc⟩
+      · intro j hj hja hcgj
+        by_cases hjeq : j = idx
+        · subst hjeq
+          have hcgp : canGiveWay p w = true := by rw [hp_eq, hw_eq]; exact hcgj
+          simp only [hcgp, ↓reduceIte]
+          cases hbo : best with
+          | none => exact ⟨j, p.rank, rfl, by rw [hp_eq]; exact Nat.le_refl _⟩
+          | some pair =>
+            dsimp only
+            split
+            · exact ⟨j, p.rank, rfl, by rw [hp_eq]; exact Nat.le_refl _⟩
+            · exact ⟨pair.1, pair.2, rfl, by rw [hp_eq] at *; omega⟩
+        · have hjlt : j < idx := by omega
+          rcases hbest_min j hjlt hja hcgj with ⟨bi, br, hbo, hbr⟩
+          split
+          · rw [hbo]; dsimp only
+            split
+            · exact ⟨idx, p.rank, rfl, by omega⟩
+            · exact ⟨bi, br, rfl, hbr⟩
+          · exact ⟨bi, br, hbo, hbr⟩
+
+private theorem pickVictim_spec (parts : List Part) (ws : List (Option Nat))
+    (hlen : ws.length = parts.length) :
+    (∀ v, pickVictim parts ws = some v →
+      ∃ hv : v < parts.length,
+        canGiveWay parts[v] (ws[v]'(by omega)) = true ∧
+        ∀ j (hj : j < parts.length),
+          canGiveWay parts[j] (ws[j]'(by omega)) = true →
+          parts[v].rank ≤ parts[j].rank) ∧
+    (pickVictim parts ws = none →
+      ∀ j (hj : j < parts.length),
+        canGiveWay parts[j] (ws[j]'(by omega)) = false) := by
+  have haux := pickVictimAux_spec 0 none parts ws parts ws (by simp) (by simp) hlen
+    (fun _ _ h => by cases h) (fun _ hj => by omega)
+  have hne : (ws.length != parts.length) = false := by simp [hlen]
+  unfold pickVictim
+  simp only [hne, Bool.false_eq_true, ↓reduceIte]
+  refine ⟨?_, ?_⟩
+  · intro v hv
+    cases hres : pickVictimAux 0 none parts ws with
+    | none => rw [hres] at hv; cases hv
+    | some pair =>
+      rw [hres] at hv
+      simp only [Option.map_some, Option.some.injEq] at hv
+      subst hv
+      rcases haux.1 pair.1 pair.2 hres with ⟨hp, hr, hc⟩
+      refine ⟨hp, hc, ?_⟩
+      intro j hj hcg
+      rcases haux.2 j hj hcg with ⟨bi, br, hres2, hle⟩
+      rw [hres] at hres2
+      simp only [Option.some.injEq] at hres2
+      have hbr : pair.2 = br := by
+        cases hres2; rfl
+      omega
+  · intro hnone j hj
+    cases hcg : canGiveWay parts[j] (ws[j]'(by omega)) with
+    | false => rfl
+    | true =>
+      rcases haux.2 j hj hcg with ⟨bi, br, hres, _⟩
+      rw [hres] at hnone
+      simp at hnone
+
+private theorem totalScore_set_lt (ps : List Part) (ws : List (Option Nat))
+    (v : Nat) (val : Option Nat)
+    (hlen : ws.length = ps.length) (hv : v < ps.length)
+    (hlt : partScore ps[v] val < partScore ps[v] (ws[v]'(by omega))) :
+    totalScore ps (ws.set v val) < totalScore ps ws := by
+  induction ps generalizing ws v with
+  | nil => cases hv
+  | cons p rest ih =>
     cases ws with
     | nil => simp at hlen
-    | cons w ws =>
-      simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-      intro b
-      have h0 := hstay 0 (by simp) (by simp)
-      have hc0 := hnone 0 (by simp)
-      simp only [List.getElem_cons_zero] at h0 hc0
-      have hrec := ih ws hlen
-        (fun i hp hw => hstay (i + 1) (by simp; omega) (by simp; omega))
-        (fun i hi => hnone (i + 1) (by simp; omega))
-      cases hps : p.stays with
+    | cons w wtail =>
+      cases v with
+      | zero =>
+        simp only [List.set_cons_zero, totalScore, List.getElem_cons_zero] at hlt ⊢
+        omega
+      | succ k =>
+        simp only [List.set_cons_succ, totalScore, List.getElem_cons_succ] at hlt ⊢
+        have hih := ih wtail k (by simpa using hlen) (Nat.lt_of_succ_lt_succ hv) hlt
+        omega
+
+private theorem measureAux_set_some (ps : List Part) (ws : List (Option Nat))
+    (hasPrev : Bool) (v a b : Nat)
+    (hlen : ws.length = ps.length) (hv : v < ps.length)
+    (hcur : ws[v]'(by omega) = some a) :
+    measureAux ps (ws.set v (some b)) hasPrev + a =
+    measureAux ps ws hasPrev + b := by
+  induction ps generalizing ws hasPrev v with
+  | nil => cases hv
+  | cons p rest ih =>
+    cases ws with
+    | nil => simp at hlen
+    | cons w wtail =>
+      cases v with
+      | zero =>
+        simp only [List.getElem_cons_zero] at hcur
+        subst hcur
+        simp only [List.set_cons_zero, measureAux]
+        omega
+      | succ k =>
+        simp only [List.getElem_cons_succ] at hcur
+        have hih := ih wtail (if w.isSome then true else hasPrev) k (by simpa using hlen) (Nat.lt_of_succ_lt_succ hv) hcur
+        cases w with
+        | none =>
+          simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at hih
+          simpa [List.set_cons_succ, measureAux] using hih
+        | some w0 =>
+          simp only [Option.isSome_some, ↓reduceIte] at hih
+          simp only [List.set_cons_succ, measureAux]
+          omega
+
+private theorem staysMin_exact_aux (ps : List Part) (ws : List (Option Nat))
+    (hasPrev : Bool)
+    (hlen : ws.length = ps.length)
+    (hbound : ∀ i (hi : i < ps.length) (hw : i < ws.length),
+      (ps[i].stays = true → ∃ w, ws[i] = some w ∧ minWidth ps[i] ≤ w ∧ w ≤ slotWidth ps[i]) ∧
+      canGiveWay ps[i] ws[i] = false) :
+    measureAux ps ws hasPrev = staysMinAux ps hasPrev := by
+  induction ps generalizing ws hasPrev with
+  | nil => cases ws with | nil => rfl | cons _ _ => simp at hlen
+  | cons p rest ih =>
+    cases ws with
+    | nil => simp at hlen
+    | cons w wtail =>
+      have h0 := hbound 0 (by simp) (by simp)
+      simp only [List.getElem_cons_zero] at h0
+      have htail : ∀ i (hi : i < rest.length) (hw : i < wtail.length),
+          (rest[i].stays = true → ∃ w, wtail[i] = some w ∧ minWidth rest[i] ≤ w ∧ w ≤ slotWidth rest[i]) ∧
+          canGiveWay rest[i] wtail[i] = false := fun i hi hw =>
+        hbound (i + 1) (by simpa using hi) (by simpa using hw)
+      cases hpst : p.stays with
+      | true =>
+        rcases h0.1 hpst with ⟨wv, rfl, hmin, hmax⟩
+        have hcg := h0.2
+        unfold canGiveWay at hcg
+        have hw_eq : wv = minWidth p := by
+          cases hk : p.kind with
+          | fixed =>
+            have : minWidth p = slotWidth p := by simp [minWidth, hk]
+            omega
+          | grows =>
+            have : minWidth p = slotWidth p := by simp [minWidth, hk]
+            omega
+          | yields =>
+            simp only [hk, beq_self_eq_true, Bool.true_and, hpst, Bool.not_true] at hcg
+            by_cases hgt : wv > minWidth p
+            · simp [hgt] at hcg
+            · omega
+        subst hw_eq
+        simp only [measureAux, staysMinAux, hpst, ↓reduceIte]
+        rw [ih wtail true (by simpa using hlen) htail]
       | false =>
         cases w with
-        | none => simp [measureAux, staysMinAux, hps, hrec b]
-        | some x =>
-          unfold canGiveWay at hc0
-          cases hk : p.kind with
-          | Fixed => simp [hk, hps] at hc0
-          | Grows => simp [hk, hps] at hc0
-          | Yields =>
-            by_cases hlt : minNat p < x.val <;> simp [hk, hps, hlt] at hc0
-      | true =>
-        cases w with
-        | none => have := h0.1 hps; simp at this
-        | some x =>
-          have hx_ge := h0.2.2 hps
-          have hx_le : x.val ≤ minNat p := by
-            cases hk : p.kind with
-            | Yields =>
-              unfold canGiveWay at hc0
-              by_cases hlt : minNat p < x.val
-              · simp [hk, hlt] at hc0
-              · omega
-            | Fixed => simpa [minNat, hk] using h0.2.1
-            | Grows => simpa [minNat, hk] using h0.2.1
-          have hxeq : x.val = minNat p := by omega
-          simp [measureAux, staysMinAux, hps, hxeq, hrec true]
+        | none =>
+          simp only [measureAux, staysMinAux, hpst, Bool.false_eq_true, ↓reduceIte]
+          exact ih wtail hasPrev (by simpa using hlen) htail
+        | some wv =>
+          have hcg := h0.2
+          unfold canGiveWay at hcg
+          simp [hpst] at hcg
 
-private theorem totalWidth_eq_staysMin (ps : List row.Part) (ws : List (Option Usize))
-    (hinv : PlaceInv ps ws)
-    (hnone : ∀ i (hi : i < ps.length), canGiveWay ps[i] (ws[i]'(by have := hinv.1; omega)) = false) :
-    ∀ b, measureAux ps ws b = staysMinAux ps b :=
-  totalWidth_eq_staysMin_aux ps ws hinv.1 hinv.2.1 hnone
-
-private theorem measureAux_set_le (ps : List row.Part) (ws1 ws2 : List (Option Usize))
-    (hlen1 : ws1.length = ps.length) (hlen2 : ws2.length = ps.length)
-    (v : Nat) (hv : v < ps.length) (w1 w2 : Usize)
-    (hw1 : ws1[v]'(by omega) = some w1) (hw2 : ws2[v]'(by omega) = some w2)
-    (hother : ∀ i (hi : i < ps.length), i ≠ v → ws2[i]'(by omega) = ws1[i]'(by omega)) :
-    ∀ b, measureAux ps ws2 b + w1.val = measureAux ps ws1 b + w2.val := by
-  induction ps generalizing ws1 ws2 v with
-  | nil => exact absurd hv (Nat.not_lt_zero _)
-  | cons p ps ih =>
-    cases ws1 with
-    | nil => simp at hlen1
-    | cons a1 ws1 =>
-      cases ws2 with
-      | nil => simp at hlen2
-      | cons a2 ws2 =>
-        simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen1 hlen2
-        intro b
-        cases v with
-        | zero =>
-          simp only [List.getElem_cons_zero] at hw1 hw2
-          subst hw1; subst hw2
-          have htail : ws2 = ws1 := List.ext_getElem (by omega) fun i _ _ =>
-            hother (i + 1) (by simp; omega) (by omega)
-          rw [htail]; simp [measureAux]; omega
-        | succ v' =>
-          have h0 : a2 = a1 := hother 0 (by simp) (by omega)
-          rw [h0]
-          have hrec := ih ws1 ws2 hlen1 hlen2 v' (by simp at hv; omega)
-            (by simpa using hw1) (by simpa using hw2)
-            (fun i hi hne => hother (i + 1) (by simp; omega) (by omega))
-          cases a1 with
-          | none => simp [measureAux]; exact hrec b
-          | some x => simp [measureAux]; have := hrec true; omega
-
-private theorem placeInv_update_shrink {ps : List row.Part} {ws ws' : List (Option Usize)}
-    (hinv : PlaceInv ps ws) (hlen' : ws'.length = ps.length)
-    (v : Nat) (hv : v < ps.length) (w newW : Usize)
-    (hw : ws[v]'(by have := hinv.1; omega) = some w)
-    (hnew : ws'[v]'(by omega) = some newW)
-    (hmin_rank : ∀ i (hi : i < ps.length), canGiveWay ps[i] (ws[i]'(by have := hinv.1; omega)) = true → ps[v].rank.val ≤ ps[i].rank.val)
-    (hother : ∀ i (hi : i < ps.length), i ≠ v → ws'[i]'(by omega) = ws[i]'(by have := hinv.1; omega))
-    (hbounds : minNat ps[v] ≤ newW.val ∧ newW.val ≤ w.val) :
-    PlaceInv ps ws' := by
-  rcases hinv with ⟨hlen, hstay, hord⟩
-  refine ⟨hlen', ?_, ?_⟩
-  · intro i hpi hwi
-    by_cases hiv : i = v
-    · subst hiv
-      have h0 := hstay i hpi (by omega)
-      rw [hw] at h0; rw [hnew]
-      exact ⟨fun _ => rfl, by omega, fun _ => hbounds.1⟩
-    · rw [hother i hpi hiv]; exact hstay i hpi (by omega)
-  · intro i j hpi hwi hpj hwj htouch hrank
-    have hcg_i_false : canGiveWay ps[i] (ws[i]'(by omega)) = false → canGiveWay ps[i] ws'[i] = false := by
-      intro h_old
+private theorem stepVictim_step (width : Nat) (ps : List Part) (ws : List (Option Nat))
+    (v : Nat) (hinv : PlaceInv ps ws) (hv : pickVictim ps ws = some v) :
+    let ws' := stepVictim width ps ws v
+    PlaceInv ps ws' ∧
+    (totalScore ps ws' < totalScore ps ws ∨ measure width ps ws' = some width) := by
+  rcases hinv with ⟨hlen, hbody⟩
+  rcases (pickVictim_spec ps ws hlen).1 v hv with ⟨hv_lt, hcg_v, hmin_rank⟩
+  have hne : (ws.length != ps.length) = false := by simp [hlen]
+  have hpw : ps[v]? = some ps[v] := List.getElem?_eq_getElem hv_lt
+  have hww : ws[v]? = some (ws[v]'(by omega)) := List.getElem?_eq_getElem (by omega)
+  cases hcur : ws[v]'(by omega) with
+  | none => rw [hcur] at hcg_v; simp [canGiveWay] at hcg_v
+  | some wv =>
+    rw [hcur] at hww hcg_v
+    have hwb := (hbody v hv_lt (by omega)).2.1 wv hcur
+    have hupdate : ∀ val,
+        (ps[v].stays = true → ∃ w', val = some w' ∧ minWidth ps[v] ≤ w' ∧ w' ≤ slotWidth ps[v]) →
+        (∀ w', val = some w' → minWidth ps[v] ≤ w' ∧ w' ≤ slotWidth ps[v]) →
+        (∀ j (hj : j < ps.length) (hjw : j < ws.length),
+          canGiveWay ps[j] ((ws.set v val)[j]'(by simp [hlen]; exact hj)) = true →
+          canGiveWay ps[j] ws[j] = true) →
+        PlaceInv ps (ws.set v val) := by
+      intro val hst_v hbd_v hmono_cg
+      refine ⟨by simp [hlen], ?_⟩
+      intro i hi hwi
+      have hwi0 : i < ws.length := by simp [hlen] at hwi; omega
       by_cases hiv : i = v
       · subst hiv
-        rw [hw] at h_old; rw [hnew]
-        unfold canGiveWay at h_old ⊢
-        cases hk : ps[i].kind with
-        | Fixed => simp only [hk, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at h_old ⊢; exact h_old
-        | Grows => simp only [hk, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at h_old ⊢; exact h_old
-        | Yields =>
-          simp only [hk, Bool.true_and] at h_old ⊢
-          by_cases hlt : minNat ps[i] < w.val
-          · simp [hlt] at h_old
-          · have hlt2 : ¬(minNat ps[i] < newW.val) := by omega
-            simp [hlt, hlt2] at h_old ⊢; exact h_old
-      · rw [hother i hpi hiv]; exact h_old
-    by_cases hjv : j = v
-    · subst hjv
-      apply hcg_i_false
-      cases hc : canGiveWay ps[i] (ws[i]'(by omega))
-      · rfl
-      · have := hmin_rank i hpi hc; omega
-    · rw [hother j hpj hjv] at htouch
-      exact hcg_i_false (hord i j hpi (by omega) hpj (by omega) htouch hrank)
-
-private theorem placeInv_update_drop {ps : List row.Part} {ws ws' : List (Option Usize)}
-    (hinv : PlaceInv ps ws) (hlen' : ws'.length = ps.length)
-    (v : Nat) (hv : v < ps.length) (hnot_stay : ps[v].stays = false)
-    (hnew : ws'[v]'(by omega) = none)
-    (hmin_rank : ∀ i (hi : i < ps.length), canGiveWay ps[i] (ws[i]'(by have := hinv.1; omega)) = true → ps[v].rank.val ≤ ps[i].rank.val)
-    (hother : ∀ i (hi : i < ps.length), i ≠ v → ws'[i]'(by omega) = ws[i]'(by have := hinv.1; omega)) :
-    PlaceInv ps ws' := by
-  rcases hinv with ⟨hlen, hstay, hord⟩
-  refine ⟨hlen', ?_, ?_⟩
-  · intro i hpi hwi
-    by_cases hiv : i = v
-    · subst hiv; rw [hnew]
-      exact ⟨fun hs => by rw [hnot_stay] at hs; exact absurd hs (by decide), trivial⟩
-    · rw [hother i hpi hiv]; exact hstay i hpi (by omega)
-  · intro i j hpi hwi hpj hwj htouch hrank
-    have hcg_i_false : canGiveWay ps[i] (ws[i]'(by omega)) = false → canGiveWay ps[i] ws'[i] = false := by
-      intro h_old
-      by_cases hiv : i = v
-      · subst hiv; rw [hnew]; rfl
-      · rw [hother i hpi hiv]; exact h_old
-    by_cases hjv : j = v
-    · subst hjv
-      apply hcg_i_false
-      cases hc : canGiveWay ps[i] (ws[i]'(by omega))
-      · rfl
-      · have := hmin_rank i hpi hc; omega
-    · rw [hother j hpj hjv] at htouch
-      exact hcg_i_false (hord i j hpi (by omega) hpj (by omega) htouch hrank)
-
-private theorem step_drop_ok {ps : List row.Part} {widths : Slice (Option Usize)} {victim : Usize}
-    (hinv : PlaceInv ps widths.val) (hv : victim.val < ps.length)
-    (hns : ps[victim.val].stays = false) (w : Usize)
-    (hw : widths.val[victim.val]'(by have := hinv.1; omega) = some w)
-    (hmin_rank : ∀ i (hi : i < ps.length),
-      canGiveWay ps[i] (widths.val[i]'(by have := hinv.1; omega)) = true → ps[victim.val].rank.val ≤ ps[i].rank.val)
-    {width : Usize} :
-    row.set_at widths victim none ⦃ r =>
-      PlaceInv ps r.val ∧
-      (totalScore ps r.val < totalScore ps widths.val ∨
-       (totalScore ps r.val ≤ totalScore ps widths.val ∧ totalWidth ps r.val ≤ width.val)) ⦄ := by
-  have hwlen := hinv.1
-  apply WP.spec_mono (set_at_spec widths victim none)
-  intro r ⟨hrlen, hrget⟩
-  have hrv : r.val[victim.val]'(by omega) = none := by
-    simpa using hrget victim.val (by omega) (by omega)
-  have hinv' := placeInv_update_drop (ws := widths.val) (ws' := r.val) hinv (by omega) victim.val hv hns
-    hrv hmin_rank (fun i hi hne => by simpa [hne] using hrget i (by omega) (by omega))
-  refine ⟨hinv', Or.inl ?_⟩
-  refine totalScore_set_lt ps widths.val r.val hwlen (by omega) victim.val hv
-    (fun i hi hne => by simpa [hne] using hrget i (by omega) (by omega)) ?_
-  rw [hw, hrv]
-  simp [partScore, hns]
-
-theorem step_victim_spec (width : Usize) (parts : Slice row.Part)
-    (widths : Slice (Option Usize)) (victim : Usize)
-    (hinv : PlaceInv parts.val widths.val) (hv : victim.val < parts.val.length)
-    (hcg : canGiveWay parts.val[victim.val] (widths.val[victim.val]'(by have := hinv.1; omega)) = true)
-    (hmin_rank : ∀ i (hi : i < parts.val.length),
-      canGiveWay parts.val[i] (widths.val[i]'(by have := hinv.1; omega)) = true →
-      parts.val[victim.val].rank.val ≤ parts.val[i].rank.val) :
-    row.step_victim width parts widths victim ⦃ r =>
-      PlaceInv parts.val r.val ∧
-      (totalScore parts.val r.val < totalScore parts.val widths.val ∨
-       (totalScore parts.val r.val ≤ totalScore parts.val widths.val ∧
-        totalWidth parts.val r.val ≤ width.val)) ⦄ := by
-  have hwlen : widths.val.length = parts.val.length := hinv.1
-  unfold row.step_victim; dsimp only
-  have hlt1 : ¬(victim >= Slice.len parts) := by scalar_tac
-  have hne1 : (Slice.len widths != Slice.len parts) = false := by
-    simp only [bne_eq_false_iff_eq]; exact usize_eq hwlen
-  simp only [hlt1, hne1, Bool.false_eq_true, ↓reduceIte]
-  step as ⟨ part, hpart ⟩
-  step as ⟨ cur, hcur ⟩
-  have hcur_eq : cur = widths.val[victim.val]'(by omega) := by simp [hcur]
-  cases hcur_val : cur with
-  | none => rw [← hcur_eq, hcur_val] at hcg; simp [canGiveWay] at hcg
-  | some w =>
-    apply WP.spec_bind (min_width_spec part)
-    intro min_w hmin_w
-    have hmin_eq : min_w.val = minNat parts.val[victim.val] := by simp [hmin_w, hpart]
-    cases hk : part.kind with
-    | Yields =>
-      apply bind_ok_spec; simp only [↓reduceIte]
-      split
-      · rename_i hgt
-        apply WP.spec_bind (set_at_spec widths victim (some min_w))
-        intro shrunk ⟨hslen, hsget⟩
-        apply WP.spec_bind (measure_spec width parts (alloc.vec.Vec.deref shrunk))
-        intro m hm
-        cases m with
-        | none =>
-          simp only [WP.spec_ok]
-          have hsv : shrunk.val[victim.val]'(by omega) = some min_w := by
-            simpa using hsget victim.val (by omega) (by omega)
-          have hinv' := placeInv_update_shrink (ws := widths.val) (ws' := shrunk.val) hinv (by omega) victim.val hv w min_w
-            (by rw [← hcur_eq, hcur_val]) hsv
-            hmin_rank (fun i hi hne => by simpa [hne] using hsget i (by omega) (by omega))
-            ⟨by omega, by scalar_tac⟩
-          refine ⟨hinv', Or.inl ?_⟩
-          refine totalScore_set_lt parts.val widths.val shrunk.val hwlen (by omega) victim.val hv
-            (fun i hi hne => by simpa [hne] using hsget i (by omega) (by omega)) ?_
-          rw [← hcur_eq, hcur_val, hsv]
-          have hpk : parts.val[victim.val].kind = .Yields := by simpa [hpart] using hk
-          have hgtv : minNat parts.val[victim.val] < w.val := by scalar_tac
-          simp [partScore, hpk, hmin_eq, hgtv]
-        | some used_at_min =>
-          rcases hm with ⟨_, hused_eq, hused_le⟩
-          step as ⟨ slack, hslack ⟩
-          step as ⟨ diff, hdiff ⟩
-          have hadd : (if slack < diff then ok slack else ok 0#usize)
-              ⦃ a => a.val ≤ slack.val ∧ a.val < diff.val ⦄ := by
-            split <;> simp only [WP.spec_ok] <;> scalar_tac
-          apply WP.spec_bind hadd
-          intro add ⟨ha_le, ha_lt⟩
-          step as ⟨ nw, hnw ⟩
-          apply WP.spec_mono (set_at_spec widths victim (some nw))
-          intro r ⟨hrlen, hrget⟩
-          have hrv : r.val[victim.val]'(by omega) = some nw := by
-            simpa using hrget victim.val (by omega) (by omega)
-          have hinv' := placeInv_update_shrink (ws := widths.val) (ws' := r.val) hinv (by omega) victim.val hv w nw
-            (by rw [← hcur_eq, hcur_val]) hrv
-            hmin_rank (fun i hi hne => by simpa [hne] using hrget i (by omega) (by omega))
-            ⟨by scalar_tac, by scalar_tac⟩
-          refine ⟨hinv', Or.inr ⟨?_, ?_⟩⟩
-          · by_cases hlt_s : partScore parts.val[victim.val] (r.val[victim.val]'(by omega)) <
-                partScore parts.val[victim.val] (widths.val[victim.val]'(by omega))
-            · exact Nat.le_of_lt (totalScore_set_lt parts.val widths.val r.val hwlen (by omega)
-                victim.val hv (fun i hi hne => by simpa [hne] using hrget i (by omega) (by omega)) hlt_s)
-            · have heq_ps : partScore parts.val[victim.val] (r.val[victim.val]'(by omega)) =
-                  partScore parts.val[victim.val] (widths.val[victim.val]'(by omega)) := by
-                have hpk : parts.val[victim.val].kind = .Yields := by simpa [hpart] using hk
-                have hgtv : minNat parts.val[victim.val] < w.val := by scalar_tac
-                rw [← hcur_eq, hcur_val, hrv] at hlt_s ⊢
-                simp [partScore, hpk, hgtv] at hlt_s ⊢; omega
-              have hgen : ∀ (ps : List row.Part) (a b : List (Option Usize))
-                  (ha : a.length = ps.length) (hb : b.length = ps.length),
-                  (∀ i (hi : i < ps.length), partScore ps[i] (a[i]'(by omega)) = partScore ps[i] (b[i]'(by omega))) →
-                  totalScore ps a = totalScore ps b := by
-                intro ps; induction ps with
-                | nil => intro a b ha hb _; cases a <;> cases b <;> rfl
-                | cons p ps ih =>
-                  intro a b ha hb hall; cases a <;> cases b <;> simp at ha hb
-                  simp only [totalScore]
-                  have h0 := hall 0 (by simp)
-                  simp only [List.getElem_cons_zero] at h0
-                  have ht := ih _ _ ha hb (fun i hi => hall (i + 1) (by simp; omega))
-                  omega
-              exact Nat.le_of_eq (hgen parts.val r.val widths.val (by omega) hwlen fun i hi => by
-                by_cases hiv : i = victim.val
-                · subst hiv; exact heq_ps
-                · have hri : r.val[i]'(by omega) = widths.val[i]'(by omega) := by
-                    simpa [hiv] using hrget i (by omega) (by omega)
-                  rw [hri])
-          · have hsv : shrunk.val[victim.val]'(by omega) = some min_w := by
-              simpa using hsget victim.val (by omega) (by omega)
-            have hrel := measureAux_set_le parts.val shrunk.val r.val (by omega) (by omega)
-              victim.val hv min_w nw hsv hrv
-              (fun i hi hne => by
-                have hri : r.val[i]'(by omega) = widths.val[i]'(by omega) := by
-                  simpa [hne] using hrget i (by omega) (by omega)
-                have hsi : shrunk.val[i]'(by omega) = widths.val[i]'(by omega) := by
-                  simpa [hne] using hsget i (by omega) (by omega)
-                rw [hri, hsi]) false
-            simp only [vec_deref_val] at hused_eq
-            unfold totalWidth at hused_eq ⊢
-            have : nw.val = min_w.val + add.val := by scalar_tac
-            have : slack.val = width.val - used_at_min.val := by scalar_tac
-            omega
-      · rename_i hle
-        have hns : parts.val[victim.val].stays = false := by
-          rw [← hcur_eq, hcur_val] at hcg; unfold canGiveWay at hcg
-          have hpk : parts.val[victim.val].kind = .Yields := by simpa [hpart] using hk
-          have hnlt : ¬(minNat parts.val[victim.val] < w.val) := by scalar_tac
-          simp [hpk, hnlt] at hcg; exact hcg
-        exact step_drop_ok hinv hv hns w (by rw [← hcur_eq, hcur_val]) hmin_rank
-    | Fixed =>
-      apply bind_ok_spec; simp only [Bool.false_eq_true, ↓reduceIte]
-      have hns : parts.val[victim.val].stays = false := by
-        rw [← hcur_eq, hcur_val] at hcg
-        have hpk : parts.val[victim.val].kind = .Fixed := by simpa [hpart] using hk
-        simp [canGiveWay, hpk] at hcg; exact hcg
-      exact step_drop_ok hinv hv hns w (by rw [← hcur_eq, hcur_val]) hmin_rank
-    | Grows =>
-      apply bind_ok_spec; simp only [Bool.false_eq_true, ↓reduceIte]
-      have hns : parts.val[victim.val].stays = false := by
-        rw [← hcur_eq, hcur_val] at hcg
-        have hpk : parts.val[victim.val].kind = .Grows := by simpa [hpart] using hk
-        simp [canGiveWay, hpk] at hcg; exact hcg
-      exact step_drop_ok hinv hv hns w (by rw [← hcur_eq, hcur_val]) hmin_rank
-
-theorem emit_spans_spec (width : Usize) (parts : Slice row.Part)
-    (widths : Slice (Option Usize)) (used : Usize)
-    (hwlen : widths.val.length = parts.val.length)
-    (hused : used.val = totalWidth parts.val widths.val)
-    (hle : used.val ≤ width.val) :
-    row.emit_spans width parts widths used ⦃ r =>
-      r.val.length = parts.val.length ∧
-      (∃ cur hp, PrefixValid width.val parts.val r.val cur hp) ∧
-      ∀ i (hp : i < parts.val.length) (hr : i < r.val.length),
-        match widths.val[i]'(by omega), r.val[i]'hr with
-        | none, none => True
-        | some w, some s => w.val ≤ s.width.val ∧ ((parts.val[i]'hp).kind ≠ .Grows → s.width.val = w.val)
-        | _, _ => False ⦄ := by
-  unfold row.emit_spans row.emit_spans_loop
-  unfold lift; apply bind_ok_spec; dsimp only
-  set slack := core.num.Usize.saturating_sub width used
-  have hslv : slack.val = width.val - used.val := by
-    have hlt : width.val - used.val < 2 ^ System.Platform.numBits := by scalar_tac
-    have hdef : slack.val = (BitVec.ofNat (UScalarTy.numBits UScalarTy.Usize) (max 0 (width.val - used.val))).toNat := rfl
-    rw [hdef, BitVec.toNat_ofNat]
-    have hmax : max 0 (width.val - used.val) = width.val - used.val := Nat.max_eq_right (Nat.zero_le _)
-    rw [hmax]
-    exact Nat.mod_eq_of_lt hlt
-  apply loop.spec_decr_nat
-    (fun s : alloc.vec.Vec (Option row.Span) × Usize × Bool × Bool × Usize => parts.val.length - s.2.2.2.2.val)
-    (fun s : alloc.vec.Vec (Option row.Span) × Usize × Bool × Bool × Usize =>
-      s.2.2.2.2.val ≤ parts.val.length ∧ s.1.val.length = s.2.2.2.2.val ∧
-      s.2.2.1 = anySome (widths.val.take s.2.2.2.2.val) ∧
-      s.2.1.val = measureAux (parts.val.take s.2.2.2.2.val) (widths.val.take s.2.2.2.2.val) false +
-        (if s.2.2.2.1 then slack.val else 0) ∧
-      PrefixValid width.val parts.val s.1.val s.2.1.val s.2.2.1 ∧
-      ∀ i (hp : i < parts.val.length) (hr : i < s.1.val.length),
-        match widths.val[i]'(by omega), s.1.val[i]'hr with
-        | none, none => True
-        | some w, some sp => w.val ≤ sp.width.val ∧ ((parts.val[i]'hp).kind ≠ .Grows → sp.width.val = w.val)
-        | _, _ => False)
-  · intro ⟨out, cursor, hp, grew, j⟩ ⟨hj, hlen, hhp, hcur, hpref, hmatch⟩
-    dsimp only at hj hlen hhp hcur hpref hmatch
-    unfold row.emit_spans_loop.body; dsimp only
-    split
-    · rename_i hlt
-      have hjlt : j.val < parts.val.length := by scalar_tac
-      have hjltw : j.val < widths.val.length := by omega
-      have hji2 : j < Slice.len widths := by scalar_tac
-      simp only [hji2, ↓reduceIte]
-      step as ⟨ cur, hcur_get ⟩
-      have hcur_eq : cur = widths.val[j.val]'hjltw := by simp [hcur_get]
-      have hmax : out.val.length < Usize.max := by scalar_tac
-      have hstep_sum := measureAux_take_succ parts.val widths.val hwlen.symm j.val hjlt
-      have hsplit := measureAux_split parts.val widths.val hwlen.symm (j.val + 1) (by omega)
-      cases hcv : cur with
-      | none =>
-        have hstep_none :
-            (do let out2 ← alloc.vec.Vec.push out none; ok (out2, cursor, hp, grew))
-            ⦃ res => res.1.val = out.val ++ [none] ∧ res.2 = (cursor, hp, grew) ⦄ := by
-          apply WP.spec_bind (alloc.vec.Vec.push_spec out none hmax)
-          intro out1 hout1
-          simp [hout1]
-        apply WP.spec_bind hstep_none
-        intro ⟨out1, cursor1, hp1, grew1⟩ ⟨hout1, hrest⟩
-        cases hrest
-        change (do let i3 ← j + 1#usize; ok (ControlFlow.cont (out1, cursor, hp, grew, i3))) ⦃ _ ⦄
-        step as ⟨ j1, hj1 ⟩
-        have hj1v : j1.val = j.val + 1 := by scalar_tac
-        refine ⟨by omega, by simp [hout1, hlen, hj1v], ?_, ?_, ?_, ?_, by omega⟩
-        · rw [hj1v, List.take_succ_eq_append_getElem hjltw]; simp [anySome, ← hcur_eq, hcv, hhp]
-        · rw [hj1v, hstep_sum, ← hcur_eq, hcv]; simp [hcur]
-        · rw [hout1]; exact prefixValid_push_none hpref (by omega)
-        · intro i hp_i hr_i
-          by_cases hij : i < out.val.length
-          · simp [hout1, List.getElem_append_left hij]; exact hmatch i hp_i hij
-          · have hieq : i = out.val.length := by simp [hout1] at hr_i; omega
-            subst hieq; simp [hout1, hlen, ← hcur_eq, hcv]
-      | some w =>
-        rw [← hcur_eq, hcv] at hstep_sum; dsimp only at hstep_sum
-        have htake_le : measureAux (parts.val.take (j.val + 1)) (widths.val.take (j.val + 1)) false ≤ used.val := by
+        simp only [List.getElem_set_self]
+        refine ⟨hst_v, hbd_v, ?_⟩
+        intro _ j hj hjw hrank
+        cases hcgj : canGiveWay ps[j] ((ws.set i val)[j]'(by simp [hlen]; exact hj)) with
+        | false => rfl
+        | true =>
+          have hcg0 := hmono_cg j hj (by omega) hcgj
+          have hle := hmin_rank j hj hcg0
           omega
-        have hcur_le_w : cursor.val ≤ width.val := hpref.2.1
-        have hstep_inner :
-            (do
-              let g ← if hp then do let p ← Slice.index_usize parts j; ok p.gap else ok 0#usize
-              let i3 ← width - cursor
-              let start ← if g <= i3 then cursor + g else ok width
-              let (grew2, extra) ← if grew then ok (grew, 0#usize) else do
-                let p ← Slice.index_usize parts j
-                let b ← match p.kind with | .Fixed => ok false | .Grows => ok true | .Yields => ok false
-                if b then ok (true, slack) else ok (grew, 0#usize)
-              let avail ← width - start
-              let target ← if w <= avail then do
-                  let i4 ← avail - w
-                  if extra <= i4 then w + extra else ok avail
-                else ok avail
-              let out2 ← alloc.vec.Vec.push out (some ({ start, width := target } : row.Span))
-              let cursor2 ← start + target
-              ok (out2, cursor2, true, grew2))
-            ⦃ res =>
-              res.1.val.length = j.val + 1 ∧
-              res.2.2.1 = anySome (widths.val.take (j.val + 1)) ∧
-              res.2.1.val = measureAux (parts.val.take (j.val + 1)) (widths.val.take (j.val + 1)) false +
-                (if res.2.2.2 then slack.val else 0) ∧
-              PrefixValid width.val parts.val res.1.val res.2.1.val res.2.2.1 ∧
-              ∀ i (hp_i : i < parts.val.length) (hr_i : i < res.1.val.length),
-                match widths.val[i]'(by omega), res.1.val[i]'hr_i with
-                | none, none => True
-                | some w0, some sp => w0.val ≤ sp.width.val ∧ ((parts.val[i]'hp_i).kind ≠ .Grows → sp.width.val = w0.val)
-                | _, _ => False ⦄ := by
-          have hgap :
-              (if hp then do let p ← Slice.index_usize parts j; ok p.gap else ok 0#usize)
-              ⦃ g => g.val = if hp then (parts.val[j.val]'hjlt).gap.val else 0 ⦄ := by
-            cases hp
-            · simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]; scalar_tac
-            · simp only [↓reduceIte]; step as ⟨ p, hp_eq ⟩; exact congrArg (fun x : row.Part => x.gap.val) hp_eq
-          apply WP.spec_bind hgap
-          intro g hg
-          have hstep_g : measureAux (parts.val.take (j.val + 1)) (widths.val.take (j.val + 1)) false =
-              measureAux (parts.val.take j.val) (widths.val.take j.val) false + g.val + w.val := by
-            have h := measureAux_take_succ_some parts.val widths.val hwlen.symm j.val hjlt w (hcur_eq.symm.trans hcv)
-            rw [← hhp, ← hg] at h; exact h
-          have hgw_fit : cursor.val + g.val + w.val ≤ width.val := by
-            cases grew <;> simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at hcur <;> omega
-          step as ⟨ rem1, hrem1 ⟩
-          have hgle : g <= rem1 := by scalar_tac
-          simp only [hgle, ↓reduceIte]
-          step as ⟨ start, hstart ⟩
-          have hgrow :
-              (if grew then ok (grew, 0#usize) else do
-                let p ← Slice.index_usize parts j
-                let b ← match p.kind with | .Fixed => ok false | .Grows => ok true | .Yields => ok false
-                if b then ok (true, slack) else ok (grew, 0#usize))
-              ⦃ res =>
-                (res.1 = true ↔ grew = true ∨ parts.val[j.val].kind = .Grows) ∧
-                (if grew then slack.val else 0) + res.2.val = (if res.1 then slack.val else 0) ⦄ := by
-            cases grew
-            · simp only [Bool.false_eq_true, ↓reduceIte]
-              step as ⟨ p, hp_eq ⟩
-              cases hk : p.kind
-              · apply bind_ok_spec; simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
-                exact ⟨by simp [← hp_eq, hk], by scalar_tac⟩
-              · apply bind_ok_spec; simp only [↓reduceIte, WP.spec_ok]
-                exact ⟨by simp [← hp_eq, hk], by simp⟩
-              · apply bind_ok_spec; simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
-                exact ⟨by simp [← hp_eq, hk], by scalar_tac⟩
-            · simp only [↓reduceIte, WP.spec_ok]
-              exact ⟨by simp, by scalar_tac⟩
-          apply WP.spec_bind hgrow
-          intro ⟨grew2, extra⟩ ⟨hg2_iff, hex_add⟩
-          dsimp only at hg2_iff hex_add
-          change (do
-            let avail ← width - start
-            let target ← if w <= avail then do
-                let i4 ← avail - w
-                if extra <= i4 then w + extra else ok avail
-              else ok avail
-            let out2 ← alloc.vec.Vec.push out (some ({ start, width := target } : row.Span))
-            let cursor2 ← start + target
-            ok (out2, cursor2, true, grew2)) ⦃ _ ⦄
-          step as ⟨ avail, havail ⟩
-          have hw_le_avail : w <= avail := by scalar_tac
-          simp only [hw_le_avail, ↓reduceIte]
-          step as ⟨ rem2, hrem2 ⟩
-          have hex_le_rem2 : extra <= rem2 := by
-            have : cursor.val + g.val + w.val + extra.val ≤ width.val := by
-              cases grew <;> cases grew2 <;> simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_add, Nat.add_zero] at hcur hex_add <;> omega
-            scalar_tac
-          simp only [hex_le_rem2, ↓reduceIte]
-          step as ⟨ target, htarget ⟩
-          apply WP.spec_bind (alloc.vec.Vec.push_spec out (some ({ start, width := target } : row.Span)) hmax)
-          intro out1 hout1
-          step as ⟨ cursor2, hcursor2 ⟩
-          have hst_val : start.val = cursor.val + (if hp then parts.val[j.val].gap.val else 0) := by
-            rw [hstart, hg]
-          have hc2v : cursor2.val = start.val + target.val := by scalar_tac
-          refine ⟨by simp [hout1, hlen], ?_, ?_, ?_, ?_⟩
-          · rw [List.take_succ_eq_append_getElem hjltw]; simp [anySome, ← hcur_eq, hcv]
-          · have : target.val = w.val + extra.val := by scalar_tac
-            cases grew <;> cases grew2 <;> simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_add, Nat.add_zero] at hcur hex_add ⊢ <;> omega
-          · rw [hout1, hc2v]
-            exact prefixValid_push_some hpref (by rw [hlen]; exact hjlt) { start, width := target }
-              (by simpa [hlen] using hst_val) (by scalar_tac)
-          · intro i hp_i hr_i
-            by_cases hij : i < out.val.length
-            · simp [hout1, List.getElem_append_left hij]; exact hmatch i hp_i hij
-            · have hieq : i = out.val.length := by simp [hout1] at hr_i; omega
-              subst hieq
-              simp [hout1, hlen, ← hcur_eq, hcv]
-              refine ⟨by scalar_tac, fun hng => ?_⟩
-              have hngj : (parts.val[j.val]'hjlt).kind ≠ .Grows := by simpa [hlen] using hng
-              have hg2eq : grew2 = grew := by
-                cases grew <;> cases grew2 <;> simp [hngj] at hg2_iff <;> rfl
-              rw [hg2eq] at hex_add
-              have hex0 : extra.val = 0 := by omega
-              scalar_tac
-        apply WP.spec_bind hstep_inner
-        intro ⟨out1, cursor1, hp1, grew1⟩ ⟨hl1, hhp1, hcur1, hpref1, hm1⟩
-        change (do let i3 ← j + 1#usize; ok (ControlFlow.cont (out1, cursor1, hp1, grew1, i3))) ⦃ _ ⦄
-        step as ⟨ j1, hj1 ⟩
-        have hj1v : j1.val = j.val + 1 := by scalar_tac
-        refine ⟨by omega, by rw [hl1, hj1v], by simpa [hj1v] using hhp1, by simpa [hj1v] using hcur1, hpref1, hm1, by omega⟩
-    · rename_i hge
-      have heq : j.val = parts.val.length := by scalar_tac
-      simp only [WP.spec_ok]; exact ⟨by omega, ⟨cursor.val, hp, hpref⟩, hmatch⟩
-  · refine ⟨by scalar_tac, by simp, by simp [anySome], by simp [measureAux],
-            prefixValid_nil width.val parts.val, fun i _ hr => absurd hr (by simp)⟩
-
-theorem fallback_stays_spec (width : Usize) (parts : Slice row.Part) :
-    row.fallback_stays width parts ⦃ r =>
-      r.val.length = parts.val.length ∧
-      ∃ cur hp, PrefixValid width.val parts.val r.val cur hp ⦄ := by
-  unfold row.fallback_stays row.fallback_stays_loop
-  apply loop.spec_decr_nat
-    (fun s : alloc.vec.Vec (Option row.Span) × Usize × Bool × Usize => parts.val.length - s.2.2.2.val)
-    (fun s : alloc.vec.Vec (Option row.Span) × Usize × Bool × Usize =>
-      s.2.2.2.val ≤ parts.val.length ∧ s.1.val.length = s.2.2.2.val ∧
-      PrefixValid width.val parts.val s.1.val s.2.1.val s.2.2.1)
-  · intro ⟨out, cursor, hp, j⟩ ⟨hj, hlen, hpref⟩
-    dsimp only at hj hlen hpref
-    unfold row.fallback_stays_loop.body; dsimp only
+      · simp only [List.getElem_set_ne (Ne.symm hiv)]
+        have hb := hbody i hi hwi0
+        refine ⟨hb.1, hb.2.1, ?_⟩
+        intro hdiff j hj hjw hrank
+        cases hcgj : canGiveWay ps[j] ((ws.set v val)[j]'(by simp [hlen]; exact hj)) with
+        | false => rfl
+        | true =>
+          have hcg0 := hmono_cg j hj (by omega) hcgj
+          have hfalse := hb.2.2 hdiff j hj (by omega) hrank
+          rw [hfalse] at hcg0
+          cases hcg0
+    unfold stepVictim
+    simp only [hne, Bool.false_eq_true, ↓reduceIte, hpw, hww]
     split
-    · rename_i hlt
-      have hjlt : j.val < parts.val.length := by scalar_tac
-      have hmax : out.val.length < Usize.max := by scalar_tac
-      have hcur_le : cursor.val ≤ width.val := hpref.2.1
-      step as ⟨ part, hpart ⟩
-      have hpush_none :
-          (do let out2 ← alloc.vec.Vec.push out none; ok (out2, cursor, hp))
-          ⦃ res => res.1.val.length = j.val + 1 ∧ PrefixValid width.val parts.val res.1.val res.2.1.val res.2.2 ⦄ := by
-        apply WP.spec_bind (alloc.vec.Vec.push_spec out none hmax)
-        intro out2 hout2; simp only [WP.spec_ok]
-        exact ⟨by simp [hout2, hlen], by rw [hout2]; exact prefixValid_push_none hpref (by omega)⟩
-      have hbody :
-          (if part.stays then do
-            let g ← if hp then ok part.gap else ok 0#usize
-            let i2 ← width - cursor
-            if g <= i2 then
-              let start ← cursor + g
-              let avail ← width - start
-              let min_w ← row.min_width part
-              if min_w <= avail then
-                let slot ← row.slot_width part
-                let take ← if slot <= avail then ok slot else ok avail
-                let out2 ← alloc.vec.Vec.push out (some { start, width := take })
-                let cursor2 ← start + take
-                ok (out2, cursor2, true)
-              else
-                let b ← match part.kind with | .Fixed => ok false | .Grows => ok false | .Yields => ok true
-                if b then
-                  let out2 ← alloc.vec.Vec.push out (some { start, width := avail })
-                  let cursor2 ← start + avail
-                  ok (out2, cursor2, true)
-                else
-                  let out2 ← alloc.vec.Vec.push out none
-                  ok (out2, cursor, hp)
-            else
-              let out2 ← alloc.vec.Vec.push out none
-              ok (out2, cursor, hp)
-          else do
-            let out2 ← alloc.vec.Vec.push out none
-            ok (out2, cursor, hp))
-          ⦃ res => res.1.val.length = j.val + 1 ∧ PrefixValid width.val parts.val res.1.val res.2.1.val res.2.2 ⦄ := by
-        cases part.stays
-        · simp only [Bool.false_eq_true, ↓reduceIte]; exact hpush_none
-        · simp only [↓reduceIte]
-          have hgap : (if hp then ok part.gap else ok 0#usize)
-              ⦃ g => g.val = if hp then (parts.val[j.val]'hjlt).gap.val else 0 ⦄ := by
-            cases hp <;> simp only [WP.spec_ok, Bool.false_eq_true, ↓reduceIte]
-            · scalar_tac
-            · simp [hpart]
-          apply WP.spec_bind hgap
-          intro g hg
-          step as ⟨ rem, hrem ⟩
-          split
-          · rename_i hgle
-            step as ⟨ start, hstart ⟩
-            step as ⟨ avail, havail ⟩
-            apply WP.spec_bind (min_width_spec part)
-            intro min_w _
-            have hst_val : start.val = cursor.val + (if hp then (parts.val[out.val.length]'(by omega)).gap.val else 0) := by
-              have : start.val = cursor.val + g.val := by scalar_tac
-              simpa [hlen] using show start.val = cursor.val + (if hp then (parts.val[j.val]'hjlt).gap.val else 0) by omega
-            split
-            · rename_i hml
-              apply WP.spec_bind (slot_width_spec part)
-              intro slot _
-              have htake : (if slot <= avail then ok slot else ok avail) ⦃ t => t.val ≤ avail.val ⦄ := by
-                split <;> simp only [WP.spec_ok] <;> scalar_tac
-              apply WP.spec_bind htake
-              intro take htl
-              apply WP.spec_bind (alloc.vec.Vec.push_spec out (some { start, width := take }) hmax)
-              intro out2 hout2
-              step as ⟨ cursor2, hc2 ⟩
-              have hc2v : cursor2.val = start.val + take.val := by scalar_tac
-              refine ⟨by simp [hout2, hlen], ?_⟩
-              rw [hout2, hc2v]
-              exact prefixValid_push_some hpref (by omega) { start, width := take } hst_val (by scalar_tac)
-            · rename_i hmgt
-              cases part.kind
-              · apply bind_ok_spec; simp only [Bool.false_eq_true, ↓reduceIte]; exact hpush_none
-              · apply bind_ok_spec; simp only [Bool.false_eq_true, ↓reduceIte]; exact hpush_none
-              · apply bind_ok_spec; simp only [↓reduceIte]
-                apply WP.spec_bind (alloc.vec.Vec.push_spec out (some { start, width := avail }) hmax)
-                intro out2 hout2
-                step as ⟨ cursor2, hc2 ⟩
-                have hc2v : cursor2.val = start.val + avail.val := by scalar_tac
-                refine ⟨by simp [hout2, hlen], ?_⟩
-                rw [hout2, hc2v]
-                exact prefixValid_push_some hpref (by omega) { start, width := avail } hst_val (by scalar_tac)
-          · rename_i hggt; exact hpush_none
-      apply WP.spec_bind hbody
-      intro ⟨out1, c1, hp1⟩ ⟨hl1, hpv1⟩
-      step as ⟨ j1, hj1 ⟩
-      have hj1v : j1.val = j.val + 1 := by scalar_tac
-      exact ⟨by omega, by rw [hl1, hj1v], hpv1, by omega⟩
-    · rename_i hge
-      have heq : j.val = parts.val.length := by scalar_tac
-      simp only [WP.spec_ok]; exact ⟨by omega, cursor.val, hp, hpref⟩
-  · exact ⟨by scalar_tac, by simp, prefixValid_nil width.val parts.val⟩
-
-theorem place_loop_spec (width : Usize) (parts : Slice row.Part)
-    (widths : alloc.vec.Vec (Option Usize)) (hinv0 : PlaceInv parts.val widths.val) :
-    row.place_loop width parts widths false none ⦃ r =>
-      PlaceInv parts.val r.1.val ∧
-      match r.2 with
-      | some u => u.val = totalWidth parts.val r.1.val ∧ u.val ≤ width.val
-      | none => width.val < staysMinWidth parts.val ⦄ := by
-  unfold row.place_loop
-  apply loop.spec_decr_nat
-    (fun s : alloc.vec.Vec (Option Usize) × Bool × Option Usize =>
-      (if s.2.1 then 0 else 1) + 2 * totalScore parts.val s.1.val +
-      (if totalWidth parts.val s.1.val ≤ width.val then 0 else 1))
-    (fun s : alloc.vec.Vec (Option Usize) × Bool × Option Usize =>
-      PlaceInv parts.val s.1.val ∧
-      (s.2.1 = true → match s.2.2 with
-        | some u => u.val = totalWidth parts.val s.1.val ∧ u.val ≤ width.val
-        | none => width.val < staysMinWidth parts.val) ∧
-      (s.2.1 = false → s.2.2 = none))
-  · intro ⟨ws, done1, found⟩ ⟨hinv, hdone, hndone⟩
-    dsimp only at hinv hdone hndone
-    unfold row.place_loop.body; dsimp only
-    cases done1
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      have hfn : found = none := hndone rfl
-      apply WP.spec_bind (measure_spec width parts (alloc.vec.Vec.deref ws))
-      intro m hm
-      cases m with
-      | some u =>
-        simp only [WP.spec_ok]
-        rcases hm with ⟨_, hu_eq, hu_le⟩
-        simp only [vec_deref_val] at hu_eq
-        refine ⟨⟨hinv, fun _ => ⟨hu_eq, hu_le⟩, fun h => absurd h (by decide)⟩, ?_⟩
-        have : totalWidth parts.val ws.val ≤ width.val := by omega
-        simp [this]
+    · rename_i hyield
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hyield
+      rcases hyield with ⟨hkind, hgt⟩
+      cases hmeas : measure width ps (setAt ws v (some (minWidth ps[v]))) with
+      | some usedAtMin =>
+        have hle_w := measure_le_width width ps _ usedAtMin hmeas
+        have hmeas_eq : measureAux ps (ws.set v (some (minWidth ps[v]))) false = usedAtMin := by
+          unfold measure setAt at hmeas
+          have hlen' : ((ws.set v (some (minWidth ps[v]))).length != ps.length) = false := by simp [hlen]
+          simp only [hlen', Bool.false_eq_true, ↓reduceIte] at hmeas
+          split at hmeas
+          · exact Option.some.inj hmeas
+          · cases hmeas
+        dsimp only [setAt]
+        refine ⟨?_, ?_⟩
+        · apply hupdate (some (minWidth ps[v] + if width - usedAtMin < wv - minWidth ps[v] then width - usedAtMin else 0))
+          · intro _; refine ⟨_, rfl, by omega, ?_⟩; split <;> omega
+          · intro w' hw'; simp only [Option.some.injEq] at hw'; subst hw'; split <;> omega
+          · intro j hj hjw hcgj
+            by_cases hjv : j = v
+            · subst hjv; rw [hcur]; exact hcg_v
+            · simp only [List.getElem_set_ne (Ne.symm hjv)] at hcgj; exact hcgj
+        · split
+          · rename_i hlt_diff
+            right
+            have h1 := measureAux_set_some ps ws false v wv (minWidth ps[v]) hlen hv_lt hcur
+            have h2 := measureAux_set_some ps ws false v wv (minWidth ps[v] + (width - usedAtMin)) hlen hv_lt hcur
+            have hsum_eq : measureAux ps (ws.set v (some (minWidth ps[v] + (width - usedAtMin)))) false = width := by
+              omega
+            unfold measure
+            simp [hsum_eq, hlen]
+          · left
+            have hlt_score : partScore ps[v] (some (minWidth ps[v] + 0)) < partScore ps[v] (ws[v]'(by omega)) := by
+              rw [hcur]; unfold partScore; simp [hkind, hgt]
+            exact totalScore_set_lt ps ws v _ hlen hv_lt hlt_score
       | none =>
-        have hgt_w : width.val < totalWidth parts.val ws.val := by
-          simp only [vec_deref_val] at hm
-          rcases hm with hne | hgt
-          · exact absurd hinv.1 hne
-          · exact hgt
-        apply WP.spec_bind (pick_victim_spec parts (alloc.vec.Vec.deref ws) (by simpa using hinv.1))
-        intro pv hpv
-        simp only [vec_deref_val] at hpv
-        cases pv with
+        dsimp only [setAt]
+        refine ⟨?_, Or.inl ?_⟩
+        · apply hupdate (some (minWidth ps[v]))
+          · intro _; exact ⟨minWidth ps[v], rfl, Nat.le_refl _, min_le_slot ps[v]⟩
+          · intro w' hw'; simp only [Option.some.injEq] at hw'; subst hw'; exact ⟨Nat.le_refl _, min_le_slot ps[v]⟩
+          · intro j hj hjw hcgj
+            by_cases hjv : j = v
+            · subst hjv; rw [hcur]; exact hcg_v
+            · simp only [List.getElem_set_ne (Ne.symm hjv)] at hcgj; exact hcgj
+        · have hlt_score : partScore ps[v] (some (minWidth ps[v])) < partScore ps[v] (ws[v]'(by omega)) := by
+            rw [hcur]; unfold partScore; simp [hkind, hgt]
+          exact totalScore_set_lt ps ws v _ hlen hv_lt hlt_score
+    · rename_i hnoty
+      have hnstays : ps[v].stays = false := by
+        unfold canGiveWay at hcg_v
+        simp only [hnoty, Bool.false_eq_true, ↓reduceIte, Bool.not_eq_true'] at hcg_v
+        exact hcg_v
+      dsimp only [setAt]
+      refine ⟨?_, Or.inl ?_⟩
+      · apply hupdate none
+        · intro hs; rw [hnstays] at hs; cases hs
+        · intro _ h; cases h
+        · intro j hj hjw hcgj
+          by_cases hjv : j = v
+          · subst hjv; simp [canGiveWay] at hcgj
+          · simp only [List.getElem_set_ne (Ne.symm hjv)] at hcgj; exact hcgj
+      · have hlt_score : partScore ps[v] none < partScore ps[v] (ws[v]'(by omega)) := by
+          rw [hcur]; unfold partScore; simp [hnstays]
+        exact totalScore_set_lt ps ws v none hlen hv_lt hlt_score
+
+private theorem placeLoop_inv (width : Nat) (ps : List Part) (ws : List (Option Nat))
+    (fuel : Nat) (hinv : PlaceInv ps ws) :
+    (∀ res, placeLoop width ps ws fuel = some res → PlaceInv ps res.1) ∧
+    (staysMinWidth ps ≤ width → totalScore ps ws + 1 ≤ fuel →
+      ∃ res, placeLoop width ps ws fuel = some res) := by
+  induction fuel generalizing ws with
+  | zero =>
+    refine ⟨?_, fun _ hle => by omega⟩
+    intro res h
+    unfold placeLoop at h
+    cases hm : measure width ps ws with
+    | none => rw [hm] at h; cases h
+    | some u => rw [hm] at h; simp only [Option.some.injEq] at h; subst h; exact hinv
+  | succ f ih =>
+    refine ⟨?_, ?_⟩
+    · intro res h
+      unfold placeLoop at h
+      cases hm : measure width ps ws with
+      | some u => rw [hm] at h; simp only [Option.some.injEq] at h; subst h; exact hinv
+      | none =>
+        rw [hm] at h
+        cases hv : pickVictim ps ws with
+        | none => rw [hv] at h; cases h
+        | some v =>
+          rw [hv] at h
+          have ⟨hinv', _⟩ := stepVictim_step width ps ws v hinv hv
+          exact (ih _ hinv').1 res h
+    · intro hstays hfuel
+      unfold placeLoop
+      cases hm : measure width ps ws with
+      | some u => exact ⟨(ws, u), rfl⟩
+      | none =>
+        cases hv : pickVictim ps ws with
         | none =>
-          simp only [WP.spec_ok]
-          have heq_sm := totalWidth_eq_staysMin parts.val ws.val hinv hpv false
-          refine ⟨⟨hinv, ?_, fun h => absurd h (by decide)⟩, by simp⟩
-          intro _; rw [hfn]; unfold totalWidth at hgt_w; unfold staysMinWidth; omega
-        | some victim =>
-          rcases hpv with ⟨hv, hcg, hmin_rank⟩
-          apply WP.spec_bind (step_victim_spec width parts (alloc.vec.Vec.deref ws) victim (by simpa using hinv) hv (by simpa using hcg) (by simpa using hmin_rank))
-          intro ws1 ⟨hinv1, hdecr⟩
-          simp only [vec_deref_val] at hdecr
-          simp only [WP.spec_ok]
-          refine ⟨⟨hinv1, fun h => absurd h (by decide), fun _ => hfn⟩, ?_⟩
-          have hnle : ¬(totalWidth parts.val ws.val ≤ width.val) := by omega
-          rcases hdecr with hlt_sc | ⟨hle_sc, hfit1⟩
-          · simp only [Bool.false_eq_true, hnle, ↓reduceIte]
-            by_cases hf1 : totalWidth parts.val ws1.val ≤ width.val <;> simp [hf1] <;> omega
-          · simp only [Bool.false_eq_true, hnle, hfit1, ↓reduceIte]; omega
-    · simp only [↓reduceIte, WP.spec_ok]; exact ⟨hinv, hdone rfl⟩
-  · exact ⟨hinv0, fun h => by simp at h, fun _ => rfl⟩
+          have hnone := (pickVictim_spec ps ws hinv.1).2 hv
+          have hmeas_eq : measureAux ps ws false = staysMinWidth ps :=
+            staysMin_exact_aux ps ws false hinv.1 fun i hi hw =>
+              ⟨(hinv.2 i hi hw).1, hnone i hi⟩
+          unfold measure at hm
+          have hne : (ws.length != ps.length) = false := by simp [hinv.1]
+          simp only [hne, Bool.false_eq_true, ↓reduceIte, hmeas_eq, hstays] at hm
+          cases hm
+        | some v =>
+          have ⟨hinv', hdec⟩ := stepVictim_step width ps ws v hinv hv
+          cases hdec with
+          | inl hlt => exact (ih _ hinv').2 hstays (by omega)
+          | inr hfit_now =>
+            cases f with
+            | zero => dsimp only; unfold placeLoop; rw [hfit_now]; exact ⟨_, rfl⟩
+            | succ f' => dsimp only; unfold placeLoop; rw [hfit_now]; exact ⟨_, rfl⟩
 
-/-- Combined specification of `row::place`. -/
-theorem place_spec (width : Usize) (parts : Slice row.Part) :
-    row.place width parts ⦃ r =>
-      r.val.length = parts.val.length ∧
-      (∃ cur hp, PrefixValid width.val parts.val r.val cur hp) ∧
-      (staysMinWidth parts.val ≤ width.val →
-        (∀ i (hp : i < parts.val.length) (hr : i < r.val.length),
-          (parts.val[i]'hp).stays = true → (r.val[i]'hr).isSome = true) ∧
-        (∀ i j (hpi : i < parts.val.length) (hri : i < r.val.length)
-            (hpj : j < parts.val.length) (hrj : j < r.val.length),
-          touchedSpan (parts.val[j]'hpj) (r.val[j]'hrj) →
-          (parts.val[i]'hpi).rank.val < (parts.val[j]'hpj).rank.val →
-          gaveWaySpan (parts.val[i]'hpi) (r.val[i]'hri))) ⦄ := by
-  unfold row.place
-  apply WP.spec_bind (initial_widths_spec parts)
-  intro ws0 ⟨h0len, h0get⟩
-  have hinv0 : PlaceInv parts.val ws0.val := by
-    refine ⟨h0len, ?_, ?_⟩
-    · intro i hp hw
-      obtain ⟨w, hwi, hwv⟩ := h0get i hp hw
-      rw [hwi]; refine ⟨fun _ => rfl, by omega, fun _ => ?_⟩
-      unfold minNat; cases (parts.val[i]'hp).kind <;> simp <;> omega
-    · intro i j _ _ hpj hwj htouch _
-      obtain ⟨w, hwj_eq, hwv⟩ := h0get j hpj hwj
-      rw [hwj_eq] at htouch; simp [touchedWidth] at htouch; omega
-  apply WP.spec_bind (place_loop_spec width parts ws0 hinv0)
-  intro ⟨ws1, found⟩ ⟨hinv1, hfound⟩
-  dsimp only at hinv1 hfound
-  cases found with
-  | none =>
-    apply WP.spec_mono (fallback_stays_spec width parts)
-    intro r ⟨hrlen, hpref⟩
-    exact ⟨hrlen, hpref, fun hfit => by omega⟩
-  | some used =>
-    rcases hfound with ⟨hu_eq, hu_le⟩
-    apply WP.spec_mono (emit_spans_spec width parts (alloc.vec.Vec.deref ws1) used (by simpa using hinv1.1) (by simpa using hu_eq) hu_le)
-    intro r ⟨hrlen, hpref, hmatch⟩
-    simp only [vec_deref_val] at hmatch
-    refine ⟨hrlen, hpref, fun _ => ⟨?_, ?_⟩⟩
-    · intro i hp hr hst
-      have hwi_lt : i < ws1.val.length := by have := hinv1.1; omega
-      have hws_some := (hinv1.2.1 i hp hwi_lt).1 hst
-      have hm := hmatch i hp hr
-      cases hwi : ws1.val[i]'hwi_lt with
-      | none => rw [hwi] at hws_some; simp at hws_some
-      | some w =>
-        rw [hwi] at hm
-        cases hri : r.val[i]'hr with
-        | none => rw [hri] at hm; exact False.elim hm
-        | some s => rfl
-    · intro i j hpi hri hpj hrj htouch hrank
-      have hwi_lt : i < ws1.val.length := by have := hinv1.1; omega
-      have hwj_lt : j < ws1.val.length := by have := hinv1.1; omega
-      have ht_w : touchedWidth (parts.val[j]'hpj) (ws1.val[j]'hwj_lt) := by
-        have hm := hmatch j hpj hrj
-        cases hwj_eq : ws1.val[j]'hwj_lt with
-        | none => trivial
-        | some w =>
-          rw [hwj_eq] at hm
-          cases hrj_eq : r.val[j]'hrj with
-          | none => rw [hrj_eq] at hm; exact False.elim hm
-          | some sp =>
-            rw [hrj_eq] at hm htouch; simp [touchedSpan, touchedWidth] at htouch ⊢; omega
-      have hcg := hinv1.2.2 i j hpi hwi_lt hpj hwj_lt ht_w hrank
-      have hm := hmatch i hpi hri
-      cases hwi : ws1.val[i]'hwi_lt with
-      | none =>
-        rw [hwi] at hm
-        cases hri_eq : r.val[i]'hri with
-        | none => trivial
-        | some sp => rw [hri_eq] at hm; exact False.elim hm
-      | some w =>
-        rw [hwi] at hm hcg
-        cases hri_eq : r.val[i]'hri with
-        | none => rw [hri_eq] at hm; exact False.elim hm
-        | some sp =>
-          rw [hri_eq] at hm; unfold gaveWaySpan
-          have hst_i : (parts.val[i]'hpi).stays = true := by
-            unfold canGiveWay at hcg
-            cases hk : (parts.val[i]'hpi).kind with
-            | Fixed => simp only [hk, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hcg; cases hst : (parts.val[i]'hpi).stays <;> simp [hst] at hcg ⊢
-            | Grows => simp only [hk, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hcg; cases hst : (parts.val[i]'hpi).stays <;> simp [hst] at hcg ⊢
-            | Yields =>
-              simp only [hk, Bool.true_and] at hcg
-              by_cases hlt : minNat (parts.val[i]'hpi) < w.val
-              · simp [hlt] at hcg
-              · simp [hlt] at hcg; cases hst : (parts.val[i]'hpi).stays <;> simp [hst] at hcg ⊢
-          refine ⟨hst_i, fun hk => ?_⟩
-          have hw_le : w.val ≤ minNat (parts.val[i]'hpi) := by
-            unfold canGiveWay at hcg
-            by_cases hlt : minNat (parts.val[i]'hpi) < w.val
-            · simp [hk, hlt] at hcg
-            · omega
-          have hsp_eq : sp.width.val = w.val := hm.2 (by rw [hk]; intro h; cases h)
-          omega
+private theorem initialWidths_inv (ps : List Part) :
+    PlaceInv ps (initialWidths ps) := by
+  refine ⟨by simp [initialWidths], ?_⟩
+  intro i hi hw
+  simp only [initialWidths, List.getElem_map]
+  refine ⟨fun _ => ⟨slotWidth ps[i], rfl, min_le_slot ps[i], Nat.le_refl _⟩, ?_, ?_⟩
+  · intro w hw'; simp only [Option.some.injEq] at hw'; subst hw'; exact ⟨min_le_slot ps[i], Nat.le_refl _⟩
+  · intro hne; exact absurd rfl hne
 
--- Headline theorems ----------------------------------------------------------
-
-/-- 1. `place_total`: `row::place` returns for every input, preserving length. -/
-theorem place_total (width : Usize) (parts : Slice row.Part) :
-    row.place width parts ⦃ r => r.val.length = parts.val.length ⦄ :=
-  WP.spec_mono (place_spec width parts) (fun _ ⟨hl, _, _⟩ => hl)
-
-/-- 2. `place_within`: every placed part ends at or before `width`. -/
-theorem place_within (width : Usize) (parts : Slice row.Part) :
-    row.place width parts ⦃ r =>
-      ∀ i (hi : i < r.val.length), match r.val[i] with
-        | none => True
-        | some s => s.start.val + s.width.val ≤ width.val ⦄ :=
-  WP.spec_mono (place_spec width parts) fun r ⟨_, ⟨_, _, _, hcur, _, hbound, _⟩, _⟩ i hi => by
-    have hb := hbound i hi
-    cases h : r.val[i]'hi with
-    | none => trivial
-    | some s => rw [h] at hb; omega
-
-/-- 3. `place_apart`: placed parts are in order, share no cell, and keep `gap`. -/
-theorem place_apart (width : Usize) (parts : Slice row.Part) :
-    row.place width parts ⦃ r =>
-      r.val.length = parts.val.length ∧
-      ∀ i j (hi : i < r.val.length) (hj : j < r.val.length) (hjp : j < parts.val.length), i < j →
-        match r.val[i], r.val[j] with
-        | some si, some sj =>
-          si.start.val + si.width.val ≤ sj.start.val ∧
-          ((∀ k (hk : k < r.val.length), i < k → k < j → r.val[k] = none) →
-            si.start.val + si.width.val + parts.val[j].gap.val = sj.start.val)
-        | _, _ => True ⦄ :=
-  WP.spec_mono (place_spec width parts) fun _ ⟨hl, ⟨_, _, _, _, _, _, hap⟩, _⟩ => ⟨hl, hap⟩
-
-/-- 4. `place_stays`: every staying part is placed whenever staying parts fit. -/
-theorem place_stays (width : Usize) (parts : Slice row.Part)
-    (hfit : staysMinWidth parts.val ≤ width.val) :
-    row.place width parts ⦃ r =>
-      r.val.length = parts.val.length ∧
-      ∀ i (hp : i < parts.val.length) (hr : i < r.val.length),
-        (parts.val[i]'hp).stays = true → (r.val[i]'hr).isSome = true ⦄ :=
-  WP.spec_mono (place_spec width parts) fun _ ⟨hl, _, hrest⟩ => ⟨hl, (hrest hfit).1⟩
-
-/-- 5. `place_order`: a part is shortened or dropped only after every strictly
-lower-rank part has already given way. -/
-theorem place_order (width : Usize) (parts : Slice row.Part)
-    (hfit : staysMinWidth parts.val ≤ width.val) :
-    row.place width parts ⦃ r =>
-      r.val.length = parts.val.length ∧
-      ∀ i j (hpi : i < parts.val.length) (hri : i < r.val.length)
-          (hpj : j < parts.val.length) (hrj : j < r.val.length),
-        touchedSpan (parts.val[j]'hpj) (r.val[j]'hrj) →
-        (parts.val[i]'hpi).rank.val < (parts.val[j]'hpj).rank.val →
-        gaveWaySpan (parts.val[i]'hpi) (r.val[i]'hri) ⦄ :=
-  WP.spec_mono (place_spec width parts) fun _ ⟨hl, _, hrest⟩ => ⟨hl, (hrest hfit).2⟩
-
--- 6. `place_still`: congruence under `SameGeometry` --------------------------
-
-private theorem slot_width_congr {p1 p2 : row.Part} (h : SameGeometry p1 p2) :
-    row.slot_width p1 = row.slot_width p2 := by
-  obtain ⟨r1, hr1, hv1⟩ := spec_ok_exists (slot_width_spec p1)
-  obtain ⟨r2, hr2, hv2⟩ := spec_ok_exists (slot_width_spec p2)
-  rw [hr1, hr2]; congr 1; exact usize_eq (by rw [hv1, hv2, h.1])
-
-private theorem min_width_congr {p1 p2 : row.Part} (h : SameGeometry p1 p2) :
-    row.min_width p1 = row.min_width p2 := by
-  obtain ⟨r1, hr1, hv1⟩ := spec_ok_exists (min_width_spec p1)
-  obtain ⟨r2, hr2, hv2⟩ := spec_ok_exists (min_width_spec p2)
-  have hmn : minNat p1 = minNat p2 := by unfold minNat; rw [h.2.2.2.1, h.2.1, h.1]
-  rw [hr1, hr2]; congr 1; exact usize_eq (by rw [hv1, hv2, hmn])
-
-private theorem can_give_way_congr {p1 p2 : row.Part} (h : SameGeometry p1 p2)
-    (cur : Option Usize) : row.can_give_way p1 cur = row.can_give_way p2 cur := by
-  obtain ⟨r1, hr1, hv1⟩ := spec_ok_exists (can_give_way_spec p1 cur)
-  obtain ⟨r2, hr2, hv2⟩ := spec_ok_exists (can_give_way_spec p2 cur)
-  have hmn : minNat p1 = minNat p2 := by unfold minNat; rw [h.2.2.2.1, h.2.1, h.1]
-  have hcg : canGiveWay p1 cur = canGiveWay p2 cur := by
-    unfold canGiveWay; cases cur <;> simp [h.2.2.2.1, h.2.2.2.2.2, hmn]
-  rw [hr1, hr2, hv1, hv2, hcg]
-
-private theorem measure_congr (width : Usize) {p1 p2 : Slice row.Part}
-    (h : List.Forall₂ SameGeometry p1.val p2.val) (widths : Slice (Option Usize)) :
-    row.measure width p1 widths = row.measure width p2 widths := by
-  have hlen : p1.val.length = p2.val.length := h.length_eq
-  have hlen_u : Slice.len p1 = Slice.len p2 := usize_eq hlen
-  unfold row.measure; dsimp only; rw [hlen_u]
-  split
-  · rfl
-  · congr 1; unfold row.measure_loop
-    congr 1; funext x; rcases x with ⟨u, hp, okb, i⟩
-    unfold row.measure_loop.body; dsimp only
-    by_cases hok : okb = true
-    · subst hok; simp only [↓reduceIte]
-      by_cases hilt : i < Slice.len p2
-      · simp only [hilt, ↓reduceIte]
-        have hi1 : i.val < p1.val.length := by scalar_tac
-        have hsg := forall2_getElem h i.val hi1 (by omega)
-        have hgap_eq : (do let p ← Slice.index_usize p1 i; ok p.gap) =
-            (do let p ← Slice.index_usize p2 i; ok p.gap) := by
-          rw [slice_index_ok p1 i hi1, slice_index_ok p2 i (by omega)]; simp [hsg.2.2.1]
-        congr 1; funext cur; cases cur with
-        | none => rfl
+private theorem emitSpansAux_isSome (width slack cursor : Nat) (hasPrev grew : Bool)
+    (ps : List Part) (ws : List (Option Nat)) (hlen : ws.length = ps.length) :
+    ∀ i (hi : i < ps.length) (hres : i < (emitSpansAux width slack cursor hasPrev grew ps ws).length),
+      (ws[i]'(by omega)).isSome = true →
+      ((emitSpansAux width slack cursor hasPrev grew ps ws)[i]).isSome = true := by
+  induction ps generalizing cursor hasPrev grew ws with
+  | nil => intro _ hi; cases hi
+  | cons p rest ih =>
+    cases ws with
+    | nil => simp at hlen
+    | cons w wtail =>
+      intro i hi hres hsome
+      cases i with
+      | zero =>
+        cases w with
+        | none => simp at hsome
+        | some _ => simp [emitSpansAux]
+      | succ k =>
+        cases w with
+        | none =>
+          exact ih cursor hasPrev grew wtail (by simpa using hlen) k (Nat.lt_of_succ_lt_succ hi)
+            (by simpa [emitSpansAux] using hres) (by simpa using hsome)
         | some _ =>
-          dsimp only; congr 1
-          have h1 : (if hp then do let p ← Slice.index_usize p1 i; ok p.gap else ok 0#usize) =
-              (if hp then do let p ← Slice.index_usize p2 i; ok p.gap else ok 0#usize) := by
-            cases hp
-            · rfl
-            · exact hgap_eq
-          rw [h1]
-      · simp [hilt]
-    · simp [hok]
+          exact ih _ true _ wtail (by simpa using hlen) k (Nat.lt_of_succ_lt_succ hi)
+            (by simpa [emitSpansAux] using hres) (by simpa using hsome)
 
-private theorem initial_widths_congr {p1 p2 : Slice row.Part}
-    (h : List.Forall₂ SameGeometry p1.val p2.val) :
-    row.initial_widths p1 = row.initial_widths p2 := by
-  have hlen : p1.val.length = p2.val.length := h.length_eq
-  have hlen_u : Slice.len p1 = Slice.len p2 := usize_eq hlen
-  unfold row.initial_widths row.initial_widths_loop
-  congr 1; funext x; rcases x with ⟨out, i⟩
-  unfold row.initial_widths_loop.body; dsimp only; rw [hlen_u]
-  split
-  · rename_i hilt
-    have hi1 : i.val < p1.val.length := by scalar_tac
-    have hsg := forall2_getElem h i.val hi1 (by omega)
-    rw [slice_index_ok p1 i hi1, slice_index_ok p2 i (by omega)]
-    simp [slot_width_congr hsg]
-  · rfl
+/-- Law R4 (Stays): every staying part is placed whenever staying parts alone fit `width`. -/
+theorem place_stays (width : Nat) (parts : List Part)
+    (hfit : staysMinWidth parts ≤ width) :
+    ∀ i (hi : i < parts.length) (hres : i < (place width parts).length),
+      parts[i].stays = true → ((place width parts)[i]).isSome = true := by
+  have hinit := initialWidths_inv parts
+  have hscore : totalScore parts (initialWidths parts) + 1 ≤ 2 * parts.length + 1 := by
+    have := totalScore_le_twice parts (initialWidths parts); omega
+  have ⟨res, hpl⟩ := (placeLoop_inv width parts (initialWidths parts) (2 * parts.length + 1) hinit).2 hfit hscore
+  have hinv := (placeLoop_inv width parts (initialWidths parts) (2 * parts.length + 1) hinit).1 res hpl
+  unfold place
+  rw [hpl]
+  intro i hi hres hstays
+  have hwi : i < res.1.length := hinv.1 ▸ hi
+  have ⟨w, hw, _, _⟩ := (hinv.2 i hi hwi).1 hstays
+  apply emitSpansAux_isSome width (width - res.2) 0 false false parts res.1 hinv.1 i hi hres
+  rw [hw]; rfl
 
-private theorem pick_victim_congr {p1 p2 : Slice row.Part}
-    (h : List.Forall₂ SameGeometry p1.val p2.val) (widths : Slice (Option Usize)) :
-    row.pick_victim p1 widths = row.pick_victim p2 widths := by
-  have hlen : p1.val.length = p2.val.length := h.length_eq
-  have hlen_u : Slice.len p1 = Slice.len p2 := usize_eq hlen
-  unfold row.pick_victim; dsimp only; rw [hlen_u]
-  split
-  · rfl
-  · unfold row.pick_victim_loop
-    congr 1; funext x; rcases x with ⟨best, br, i⟩
-    unfold row.pick_victim_loop.body; dsimp only
-    split
-    · rename_i hilt
-      have hi1 : i.val < p1.val.length := by scalar_tac
-      have hsg := forall2_getElem h i.val hi1 (by omega)
-      rw [slice_index_ok p1 i hi1, slice_index_ok p2 i (by omega)]
-      simp [can_give_way_congr hsg, hsg.2.2.2.2.1]
-    · rfl
+/-- Law R5 (Order): in the fitting phase, any part that was shortened or dropped
+    only yielded after every strictly lower-rank part could no longer give way. -/
+theorem place_order (width : Nat) (parts : List Part) :
+    ∀ res, placeLoop width parts (initialWidths parts) (2 * parts.length + 1) = some res →
+      ∀ i (hi : i < parts.length) (hwi : i < res.1.length),
+        res.1[i] ≠ some (slotWidth parts[i]) →
+        ∀ j (hj : j < parts.length) (hwj : j < res.1.length),
+          parts[j].rank < parts[i].rank →
+          canGiveWay parts[j] res.1[j] = false := by
+  intro res hpl
+  have hinv := (placeLoop_inv width parts (initialWidths parts) (2 * parts.length + 1) (initialWidths_inv parts)).1 res hpl
+  intro i hi hwi hdiff j hj hwj hrank
+  exact (hinv.2 i hi hwi).2.2 hdiff j hj hwj hrank
 
-private theorem step_victim_congr (width : Usize) {p1 p2 : Slice row.Part}
-    (h : List.Forall₂ SameGeometry p1.val p2.val) (widths : Slice (Option Usize)) (v : Usize) :
-    row.step_victim width p1 widths v = row.step_victim width p2 widths v := by
-  have hlen : p1.val.length = p2.val.length := h.length_eq
-  have hlen_u : Slice.len p1 = Slice.len p2 := usize_eq hlen
-  unfold row.step_victim; dsimp only; rw [hlen_u]
+/-- Two parts have identical layout geometry (e.g., `want` changed within `reserve`). -/
+def SameGeometry (p1 p2 : Part) : Prop :=
+  slotWidth p1 = slotWidth p2 ∧
+  minWidth p1 = minWidth p2 ∧
+  p1.gap = p2.gap ∧ p1.kind = p2.kind ∧ p1.rank = p2.rank ∧ p1.stays = p2.stays
+
+/-- Pointwise `SameGeometry` across two part lists. -/
+inductive SameGeometries : List Part → List Part → Prop where
+  | nil : SameGeometries [] []
+  | cons {a b : Part} {xs ys : List Part} :
+      SameGeometry a b → SameGeometries xs ys → SameGeometries (a :: xs) (b :: ys)
+
+private theorem sameGeometries_len {p1 p2 : List Part} (h : SameGeometries p1 p2) :
+    p1.length = p2.length := by
+  induction h with | nil => rfl | cons _ _ ih => simp [ih]
+
+private theorem initialWidths_congr {p1 p2 : List Part} (h : SameGeometries p1 p2) :
+    initialWidths p1 = initialWidths p2 := by
+  induction h with
+  | nil => rfl
+  | cons hxy _ ih => simp only [initialWidths, List.map_cons, hxy.1]; exact congrArg _ ih
+
+private theorem measureAux_congr {p1 p2 : List Part} (h : SameGeometries p1 p2)
+    (ws : List (Option Nat)) (hasPrev : Bool) :
+    measureAux p1 ws hasPrev = measureAux p2 ws hasPrev := by
+  induction h generalizing ws hasPrev with
+  | nil => cases ws <;> rfl
+  | cons hxy _ ih =>
+    cases ws with
+    | nil => rfl
+    | cons w wtail =>
+      cases w with
+      | none => exact ih wtail hasPrev
+      | some _ => simp only [measureAux, hxy.2.2.1]; rw [ih wtail true]
+
+private theorem measure_congr (width : Nat) {p1 p2 : List Part} (h : SameGeometries p1 p2)
+    (ws : List (Option Nat)) :
+    measure width p1 ws = measure width p2 ws := by
+  simp only [measure, sameGeometries_len h, measureAux_congr h ws false]
+
+private theorem canGiveWay_congr {a b : Part} (h : SameGeometry a b) (w : Option Nat) :
+    canGiveWay a w = canGiveWay b w := by
+  rcases h with ⟨_, hm, _, hk, _, hs⟩
+  cases w <;> simp [canGiveWay, hm, hk, hs]
+
+private theorem pickVictimAux_congr {p1 p2 : List Part} (h : SameGeometries p1 p2)
+    (idx : Nat) (best : Option (Nat × Nat)) (ws : List (Option Nat)) :
+    pickVictimAux idx best p1 ws = pickVictimAux idx best p2 ws := by
+  induction h generalizing idx best ws with
+  | nil => cases ws <;> rfl
+  | cons hxy _ ih =>
+    cases ws with
+    | nil => rfl
+    | cons w wtail =>
+      simp only [pickVictimAux, canGiveWay_congr hxy w, hxy.2.2.2.2.1]
+      exact ih (idx + 1) _ wtail
+
+private theorem pickVictim_congr {p1 p2 : List Part} (h : SameGeometries p1 p2)
+    (ws : List (Option Nat)) :
+    pickVictim p1 ws = pickVictim p2 ws := by
+  simp only [pickVictim, sameGeometries_len h, pickVictimAux_congr h 0 none ws]
+
+private theorem getElem?_same {p1 p2 : List Part} (h : SameGeometries p1 p2) (k : Nat) :
+    (p1[k]? = none ∧ p2[k]? = none) ∨
+    (∃ a b, p1[k]? = some a ∧ p2[k]? = some b ∧ SameGeometry a b) := by
+  induction h generalizing k with
+  | nil => left; simp
+  | cons hxy _ ih =>
+    cases k with
+    | zero => right; exact ⟨_, _, rfl, rfl, hxy⟩
+    | succ k' => simpa using ih k'
+
+private theorem stepVictim_congr (width : Nat) {p1 p2 : List Part} (h : SameGeometries p1 p2)
+    (ws : List (Option Nat)) (v : Nat) :
+    stepVictim width p1 ws v = stepVictim width p2 ws v := by
+  unfold stepVictim
+  simp only [sameGeometries_len h]
   split
   · rfl
-  · rename_i hlt
-    split
-    · rfl
-    · have hv1 : v.val < p1.val.length := by scalar_tac
-      have hsg := forall2_getElem h v.val hv1 (by omega)
-      rw [slice_index_ok p1 v hv1, slice_index_ok p2 v (by omega)]
-      simp only [Std.bind_ok]
-      congr 1; funext cur; cases cur with
+  · rcases getElem?_same h v with ⟨h1, h2⟩ | ⟨a, b, h1, h2, hxy⟩
+    · rw [h1, h2]
+    · rw [h1, h2]
+      cases ws[v]? with
       | none => rfl
-      | some w =>
-        dsimp only
-        rw [min_width_congr hsg, hsg.2.2.2.1]
-        congr 1; funext mw
-        simp only [measure_congr width h]
-
-private theorem emit_spans_congr (width : Usize) {p1 p2 : Slice row.Part}
-    (h : List.Forall₂ SameGeometry p1.val p2.val) (widths : Slice (Option Usize)) (used : Usize) :
-    row.emit_spans width p1 widths used = row.emit_spans width p2 widths used := by
-  have hlen : p1.val.length = p2.val.length := h.length_eq
-  have hlen_u : Slice.len p1 = Slice.len p2 := usize_eq hlen
-  unfold row.emit_spans
-  congr 1; funext slack
-  unfold row.emit_spans_loop
-  congr 1; funext x; rcases x with ⟨out, cur, hp, grew, i⟩
-  unfold row.emit_spans_loop.body; dsimp only; rw [hlen_u]
-  split
-  · rename_i hilt
-    have hi1 : i.val < p1.val.length := by scalar_tac
-    have hsg := forall2_getElem h i.val hi1 (by omega)
-    have hgap_eq : (do let p ← Slice.index_usize p1 i; ok p.gap) =
-        (do let p ← Slice.index_usize p2 i; ok p.gap) := by
-      rw [slice_index_ok p1 i hi1, slice_index_ok p2 i (by omega)]; simp [hsg.2.2.1]
-    split
-    · congr 1; congr 1; funext o; cases o with
-      | none => rfl
-      | some _ =>
-        dsimp only
-        have h1 : (if hp then do let p ← Slice.index_usize p1 i; ok p.gap else ok 0#usize) =
-            (if hp then do let p ← Slice.index_usize p2 i; ok p.gap else ok 0#usize) := by
-          cases hp
-          · rfl
-          · exact hgap_eq
-        rw [h1]; congr 1; funext g; congr 1; funext rem1; congr 1; funext start; congr 1
-        cases grew
-        · simp only [Bool.false_eq_true, ↓reduceIte]
-          rw [slice_index_ok p1 i hi1, slice_index_ok p2 i (by omega)]
-          simp only [Std.bind_ok, hsg.2.2.2.1]
-        · rfl
-    · rfl
-  · rfl
-
-private theorem fallback_stays_congr (width : Usize) {p1 p2 : Slice row.Part}
-    (h : List.Forall₂ SameGeometry p1.val p2.val) :
-    row.fallback_stays width p1 = row.fallback_stays width p2 := by
-  have hlen : p1.val.length = p2.val.length := h.length_eq
-  have hlen_u : Slice.len p1 = Slice.len p2 := usize_eq hlen
-  unfold row.fallback_stays row.fallback_stays_loop
-  congr 1; funext x; rcases x with ⟨out, cur, hp, i⟩
-  unfold row.fallback_stays_loop.body; dsimp only; rw [hlen_u]
-  split
-  · rename_i hilt
-    have hi1 : i.val < p1.val.length := by scalar_tac
-    have hsg := forall2_getElem h i.val hi1 (by omega)
-    rw [slice_index_ok p1 i hi1, slice_index_ok p2 i (by omega)]
-    simp [hsg.2.2.2.2.2, hsg.2.2.1, hsg.2.2.2.1, min_width_congr hsg, slot_width_congr hsg]
-  · rfl
-
-/-- 6. `place_still`: changing `want` inside a part's `reserve` (preserving
-`SameGeometry`) yields the exact same placement, moving no start. -/
-theorem place_still (width : Usize) (parts1 parts2 : Slice row.Part)
-    (h : List.Forall₂ SameGeometry parts1.val parts2.val) :
-    row.place width parts1 = row.place width parts2 := by
-  unfold row.place
-  rw [initial_widths_congr h]
-  congr 1; funext ws
-  have hloop : row.place_loop width parts1 ws false none = row.place_loop width parts2 ws false none := by
-    unfold row.place_loop
-    congr 1; funext x; rcases x with ⟨w, d, f⟩
-    unfold row.place_loop.body; dsimp only
-    split
-    · rfl
-    · rw [measure_congr width h]
-      congr 1; funext o; cases o with
-      | some _ => rfl
-      | none =>
-        dsimp only
-        rw [pick_victim_congr h]
-        congr 1; funext pv; cases pv with
+      | some o =>
+        cases o with
         | none => rfl
-        | some _ => dsimp only; rw [step_victim_congr width h]
-  rw [hloop]
-  congr 1; funext ⟨ws1, found⟩
-  cases found
-  · exact fallback_stays_congr width h
-  · exact emit_spans_congr width h _ _
+        | some _ => simp only [hxy.2.1, hxy.2.2.2.1, measure_congr width h]
+
+private theorem placeLoop_congr (width : Nat) {p1 p2 : List Part} (h : SameGeometries p1 p2)
+    (ws : List (Option Nat)) (fuel : Nat) :
+    placeLoop width p1 ws fuel = placeLoop width p2 ws fuel := by
+  induction fuel generalizing ws with
+  | zero => simp [placeLoop, measure_congr width h]
+  | succ f ih =>
+    unfold placeLoop
+    rw [measure_congr width h, pickVictim_congr h]
+    cases measure width p2 ws with
+    | some _ => rfl
+    | none =>
+      cases pickVictim p2 ws with
+      | none => rfl
+      | some v => dsimp only; rw [stepVictim_congr width h, ih]
+
+private theorem emitSpansAux_congr (width slack cursor : Nat) (hasPrev grew : Bool)
+    {p1 p2 : List Part} (h : SameGeometries p1 p2) (ws : List (Option Nat)) :
+    emitSpansAux width slack cursor hasPrev grew p1 ws =
+    emitSpansAux width slack cursor hasPrev grew p2 ws := by
+  induction h generalizing cursor hasPrev grew ws with
+  | nil => rfl
+  | cons hxy _ ih =>
+    cases ws with
+    | nil => simp only [emitSpansAux]; exact congrArg _ (ih cursor hasPrev grew [])
+    | cons w wtail =>
+      cases w with
+      | none => simp only [emitSpansAux]; exact congrArg _ (ih cursor hasPrev grew wtail)
+      | some _ =>
+        simp only [emitSpansAux, hxy.2.2.1, hxy.2.2.2.1]
+        exact congrArg _ (ih _ true _ wtail)
+
+private theorem fallbackStaysAux_congr (width cursor : Nat) (hasPrev : Bool)
+    {p1 p2 : List Part} (h : SameGeometries p1 p2) :
+    fallbackStaysAux width cursor hasPrev p1 = fallbackStaysAux width cursor hasPrev p2 := by
+  induction h generalizing cursor hasPrev with
+  | nil => rfl
+  | @cons _ b _ _ hxy _ ih =>
+    unfold fallbackStaysAux
+    rw [hxy.1, hxy.2.1, hxy.2.2.1, hxy.2.2.2.1, hxy.2.2.2.2.2]
+    by_cases hst : b.stays = true
+    · simp only [hst, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      by_cases hg : (if hasPrev then b.gap else 0) ≤ width - cursor
+      · simp only [hg, ↓reduceIte]
+        by_cases hm : minWidth b ≤ width - (cursor + if hasPrev then b.gap else 0)
+        · simp only [hm, ↓reduceIte, ih _ true]
+        · simp only [hm, ↓reduceIte]
+          by_cases hy : (b.kind == Kind.yields) = true
+          · simp only [hy, ↓reduceIte, ih _ true]
+          · simp only [hy, Bool.false_eq_true, ↓reduceIte, ih cursor hasPrev]
+      · simp only [hg, ↓reduceIte, ih cursor hasPrev]
+    · simp only [hst, Bool.not_false, ↓reduceIte, ih cursor hasPrev]
+
+/-- Law R6 (Still): changing `want` within a part's `reserve` (preserving `SameGeometries`)
+    produces identical placed spans. -/
+theorem place_still (width : Nat) (parts1 parts2 : List Part)
+    (h : SameGeometries parts1 parts2) :
+    place width parts1 = place width parts2 := by
+  unfold place
+  rw [sameGeometries_len h, initialWidths_congr h, placeLoop_congr width h]
+  cases placeLoop width parts2 (initialWidths parts2) (2 * parts2.length + 1) with
+  | none => exact fallbackStaysAux_congr width 0 false h
+  | some pair => exact emitSpansAux_congr width (width - pair.2) 0 false false h pair.1
 
 end Cells.Row

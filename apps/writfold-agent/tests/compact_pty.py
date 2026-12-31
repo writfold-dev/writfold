@@ -164,7 +164,7 @@ def asked(count):
 
 
 start('one', f'--run {RUN} --session s-cut')
-until_bar('one', 'esc esc rewind')
+until_bar('one', 'ESC×2 rewind')
 line('one', '/compact')
 until('one', 'nothing to drop yet')
 if REQUESTS:

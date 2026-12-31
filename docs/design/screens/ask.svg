@@ -5,16 +5,16 @@
 <rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#23262E"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> unit is satisfied on this change.</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#D4A366">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Ask</tspan><tspan x="60.0" fill="#E5E7EC">(Which default should the loader fall back to?)</tspan></text>
-<text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#F05D3B">main asks · 1 of 1</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#F05D3B">main asks · 1 of 1</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">Which default should the loader fall back to?</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#F5F6F9"> 5 ms everywhere</tspan><tspan x="211.2" fill="#858B98"> · what D-014 says; tests/slow.rs gets an explicit TIMEOUT_MS</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#F5F6F9"> 5 ms everywhere</tspan><tspan x="211.2" fill="#858B98"> · what D-014 says; tests/slow.rs gets an explicit TIMEOUT_MS</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">2.</tspan><tspan x="76.8" fill="#E5E7EC"> 5 ms, and 50 ms in tests</tspan><tspan x="286.8" fill="#858B98"> · keeps the fixture as it is; adds a second constant</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">3.</tspan><tspan x="76.8" fill="#E5E7EC"> Leave 50 ms</tspan><tspan x="177.6" fill="#858B98"> · and record a decision that replaces D-014</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">4.</tspan><tspan x="76.8" fill="#E5E7EC"> type an answer</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="824.4" fill="#505562">demo</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">scripted mock model</tspan><tspan x="202.8" fill="#505562"> · </tspan><tspan x="228.0" fill="#858B98">auto</tspan><tspan x="261.6" fill="#505562"> · </tspan><tspan x="286.8" fill="#858B98">2 agents</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» waiting for the operator</tspan><tspan x="261.6" fill="#858B98"> · ↑↓ move · enter confirm · 1-4 choose · esc dismiss</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan></text>
+<text y="231" xml:space="preserve"><tspan x="824.4" fill="#858B98">demo</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">scripted mock model</tspan><tspan x="211.2" fill="#4EC07A">AUTO</tspan><tspan x="244.8" fill="#858B98">  2 agents</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#858B98">waiting for the operator</tspan><tspan x="236.4" fill="#858B98">   ↑↓ move   enter confirm   1-4 choose   esc dismiss</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="34.8" fill="#4EC07A">●</tspan><tspan x="51.6" fill="#F5F6F9" font-weight="700">main</tspan><tspan x="169.2" fill="#D4A366">waiting for the operator</tspan><tspan x="715.2" fill="#858B98">14s</tspan><tspan x="740.4" fill="#505562"> · </tspan><tspan x="765.6" fill="#858B98">4.1k tokens</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="51.6" fill="#4EC07A">✓</tspan><tspan x="68.4" fill="#858B98">reviewer</tspan><tspan x="169.2" fill="#858B98">done</tspan><tspan x="656.4" fill="#858B98">1/20</tspan><tspan x="690.0" fill="#505562"> · </tspan><tspan x="715.2" fill="#858B98"> 9s</tspan><tspan x="740.4" fill="#505562"> · </tspan><tspan x="765.6" fill="#858B98">1.2k tokens</tspan></text>
 </g>

@@ -3,7 +3,7 @@
 
   confirm   asks before every change
   auto      asks beyond the work tree                                    ● now
-❯ flow      asks to leave the sandbox                                 not here
+▸ flow      asks to leave the sandbox                                 not here
   open      no sandbox                                                not here
 
   In flow        now                                  set by
@@ -27,4 +27,4 @@
 
 
 
-  esc back       ↑↓ move                                   mode · flow
+  ESC back       ↑↓ move                                   mode · flow

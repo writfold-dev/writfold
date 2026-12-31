@@ -187,7 +187,7 @@ def told(body):
 start('--session', 's-at')
 
 keys('Explain @retr')
-wait('the list shows the file', shows('❯ src/net/retry.rs'))
+wait('the list shows the file', shows('▸ src/net/retry.rs'))
 tmux('send-keys', 'Enter')
 wait('the pick stands in the prompt', shows('Explain @src/net/retry.rs'))
 if REQUESTS:
@@ -218,7 +218,7 @@ if attached(request, 'README.md') != 2:
     fail('Esc closed the list, which must not change what acts (#1686)')
 
 keys('open @key')
-wait('the list shows the denied file', shows('❯ secret/key.txt'))
+wait('the list shows the denied file', shows('▸ secret/key.txt'))
 tmux('send-keys', 'Tab')
 wait('the pick stands', shows('open @secret/key.txt'))
 request = sent('a denied file is sent with its refusal')
@@ -244,10 +244,10 @@ def last_attached():
 
 
 keys('list @net')
-wait('the folder is a row', shows('❯ src/net/'))
+wait('the folder is a row', shows('▸ src/net/'))
 wait('Tab is said to go in', shows('tab go in'))
 tmux('send-keys', 'Tab')
-wait('the list is inside', shows('❯ src/net/retry.rs'))
+wait('the list is inside', shows('▸ src/net/retry.rs'))
 wait('Tab is said to complete', shows('tab complete'))
 print('\n'.join(foot_rows()))
 keys(' ')
@@ -257,7 +257,7 @@ if 'names under src/net/' not in item or 'retry.rs' not in item or 'RETRY_SENTIN
     fail(f'the folder did not give its names alone: {item}')
 
 keys('and @many')
-wait('the large folder is a row', shows('❯ many/'))
+wait('the large folder is a row', shows('▸ many/'))
 tmux('send-keys', 'Enter')
 wait('Enter picks the folder', shows('and @many/'))
 sent('a large folder is sent')
@@ -266,7 +266,7 @@ if 'names under many/' not in item or 'coverage=partial' not in item or 'MANY_SE
     fail(f'a long listing is not partial: {item}')
 
 keys('what is in @secret')
-wait('the denied folder is a row', shows('❯ secret/'))
+wait('the denied folder is a row', shows('▸ secret/'))
 tmux('send-keys', 'Enter')
 wait('the pick stands', shows('what is in @secret/'))
 sent('a denied folder is sent with its refusal')
@@ -311,7 +311,7 @@ keys('take your time')
 tmux('send-keys', 'Enter')
 wait('the slow turn runs', lambda rows: not SLOW.is_set())
 keys('then @retr')
-wait('the list opens over a turn', shows('❯ src/net/retry.rs'))
+wait('the list opens over a turn', shows('▸ src/net/retry.rs'))
 tmux('send-keys', 'Enter')
 wait('the pick stands', shows('then @src/net/retry.rs'))
 tmux('send-keys', 'Enter')
@@ -369,8 +369,8 @@ for width in (80, 60):
     tmux('resize-window', '-x', str(width))
     time.sleep(1)
     keys('why @retry')
-    wait('the list opens', shows('❯ src/net/retry.rs'))
-    frame(width, 'the list', ['❯ why @retry', '  files · enter picks · esc closes', '❯ src/net/retry.rs'])
+    wait('the list opens', shows('▸ src/net/retry.rs'))
+    frame(width, 'the list', ['❯ why @retry', '  files · enter picks · esc closes', '▸ src/net/retry.rs'])
     tmux('send-keys', 'Enter')
     wait('the pick stands', shows('why @src/net/retry.rs'))
     time.sleep(0.5)

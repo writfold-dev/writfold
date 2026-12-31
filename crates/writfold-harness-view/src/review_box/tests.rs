@@ -34,7 +34,7 @@ fn it_shows_every_line_and_starts_on_keeping() {
     for n in 1..=5 {
         assert!(shown.contains(&format!("line {n}")), "{shown}");
     }
-    assert!(shown.contains("▸ 2. No, keep the draft"), "{shown}");
+    assert!(shown.contains("▸ [2] No, keep the draft"), "{shown}");
     assert!(!shown.contains('\u{1b}'), "{shown}");
     assert_eq!(review.key(&Key::Enter), Some(Choice::Keep));
     assert_eq!(review.key(&Key::Esc), Some(Choice::Keep));
@@ -68,7 +68,7 @@ fn posting_waits_for_the_last_line() {
     review.key(&Key::Up);
     let shown = text(&mut review, 22);
     assert!(shown.contains("rows 1-6 of 30"), "{shown}");
-    assert!(shown.contains("▸ 1. Yes"), "{shown}");
+    assert!(shown.contains("▸ [1] Yes"), "{shown}");
     for _ in 0..4 {
         review.key(&Key::PageDown);
         text(&mut review, 22);
@@ -82,7 +82,7 @@ fn posting_waits_for_the_last_line() {
 fn a_draft_that_cannot_be_posted_has_no_first_option() {
     let mut review = review(2, false);
     let shown = text(&mut review, 60);
-    assert!(shown.contains("▸ 1. No, keep the draft"), "{shown}");
+    assert!(shown.contains("▸ [1] No, keep the draft"), "{shown}");
     assert!(!shown.contains("Yes"), "{shown}");
     assert_eq!(review.key(&Key::Yes), None);
     assert_eq!(review.key(&Key::Enter), Some(Choice::Keep));

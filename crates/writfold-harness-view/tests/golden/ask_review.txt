@@ -33,11 +33,11 @@ B|❯ push it
  :fffdddddddddddddddddddddddddddddddd
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F|│  ▸ 1  Submit        send these 3 answers
- :fffaadddSSSSSSSSSSSSSS
- |│    2  Keep editing  back to the first request
- :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- |└─ esc back, nothing sent   enter sends 3 answers   ←→ request   ↑↓ move
+F|│  ▸ [1] SUBMIT        send these 3 answers
+ :fffaaddddSSSSSSSSSSSSSS
+ |│    [2] KEEP EDITING  back to the first request
+ :fffaaddddSSSSSSSSSSSSSSddddddddddddddddddddddddd
+ |└─ ESC back, nothing sent   ENTER sends 3 answers   ←→ request   ↑↓ move
  :fff   ddddddddddddddddddd        dddddddddddddddd     dddddddd     ddddd
 == pager (3 rows)
 B|❯ push it
@@ -81,11 +81,11 @@ B|❯ push it
  :fffdddddddddddddddddddddddddddddddd
  |├───────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F|│  ▸ 1  Submit        send these 3 answers
- :fffaadddSSSSSSSSSSSSSS
- |│    2  Keep editing  back to the first request
- :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- |└─ esc back, nothing sent   enter sends 3 answers
+F|│  ▸ [1] SUBMIT        send these 3 answers
+ :fffaaddddSSSSSSSSSSSSSS
+ |│    [2] KEEP EDITING  back to the first request
+ :fffaaddddSSSSSSSSSSSSSSddddddddddddddddddddddddd
+ |└─ ESC back, nothing sent   ENTER sends 3 answers
  :fff   ddddddddddddddddddd        dddddddddddddddd
 == pager (3 rows)
 B|❯ push it
@@ -129,11 +129,11 @@ B|> push it
  :fffdddddddddddddddddddddddddddddddd
  |+---------------------------------------------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-F||  > 1  Submit        send these 3 answers
- :fffaadddSSSSSSSSSSSSSS
- ||    2  Keep editing  back to the first request
- :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- |+- esc back, nothing sent   enter sends 3 answers   left/right request   up/down move
+F||  > [1] SUBMIT        send these 3 answers
+ :fffaaddddSSSSSSSSSSSSSS
+ ||    [2] KEEP EDITING  back to the first request
+ :fffaaddddSSSSSSSSSSSSSSddddddddddddddddddddddddd
+ |+- ESC back, nothing sent   ENTER sends 3 answers   left/right request   up/down move
  :fff   ddddddddddddddddddd        dddddddddddddddd             dddddddd          ddddd
 == pager (3 rows)
 B|> push it

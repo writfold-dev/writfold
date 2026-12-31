@@ -174,7 +174,7 @@ def asked(count):
 
 
 start('one', f'--run {RUN} --session first')
-until_bar('one', 'esc esc rewind')
+until_bar('one', 'ESC×2 rewind')
 line('one', '/resume')
 until('one', 'no earlier session in this work tree')
 tmux('send-keys', '-t', 'one', 'C-c')
@@ -182,7 +182,7 @@ time.sleep(0.4)
 line('one', 'Check the first thing.')
 until('one', 'Café is open.')
 time.sleep(1)
-until_bar('one', 'esc esc rewind')
+until_bar('one', 'ESC×2 rewind')
 print('ok   a first session, with none before it')
 
 second = subprocess.run(['sh', '-c', command(f'--run {RUN} --resume first')], cwd=KB,

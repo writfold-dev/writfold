@@ -110,7 +110,10 @@ impl GoalBox {
         let width = room.width.saturating_sub(3).max(1);
         let push = |out: &mut Painted, line: Line| out.lines.push(cells::fit_line(line, room));
         let blank = |out: &mut Painted| push(out, Line::new(Tone::Faint, "│"));
-        push(&mut out, Line::new(Tone::Faint, "┌─   GOAL"));
+        push(
+            &mut out,
+            Line::parts(&[(Tone::Faint, "┌─ "), (Tone::TabOpen, " GOAL ")]),
+        );
         blank(&mut out);
         push(
             &mut out,
@@ -126,11 +129,17 @@ impl GoalBox {
             paint_goal_rows(&mut out, &self.stated, self.already_passed, room, width);
         }
         let bound_text = match &self.editing_requests {
-            Some(buf) => format!("requests: {buf}_  (enter keeps · esc cancels)"),
+            Some(buf) => format!("requests: {buf}_  (ENTER keeps · ESC cancels)"),
             None => Stated::bound_for(self.stated.granted()),
         };
-        paint_row(&mut out, "bound", Tone::Plain, &bound_text, room, width);
-        blank(&mut out);
+        paint_row(&mut out, "BOUND", Tone::Plain, &bound_text, room, width);
+        push(
+            &mut out,
+            Line::new(
+                Tone::Faint,
+                format!("├{}", "─".repeat(room.width.saturating_sub(1))),
+            ),
+        );
         push(
             &mut out,
             Line::parts(&[
@@ -138,7 +147,6 @@ impl GoalBox {
                 (Tone::Dim, "What the agent may do does not change."),
             ]),
         );
-        blank(&mut out);
         if !holds {
             push(&mut out, keyboard::row(room));
             return out;
@@ -156,17 +164,18 @@ impl GoalBox {
         if self.typing {
             return Line::parts(&[
                 (Tone::Faint, "└─ "),
-                (Tone::Dim, "typing does not approve: ↑ first · esc no goal"),
+                (Tone::Dim, "typing does not approve: ↑ first · ESC no goal"),
             ]);
         }
         Line::parts(&[
             (Tone::Faint, "└─ "),
-            (Tone::Plain, "esc"),
+            (Tone::Plain, "ESC"),
             (Tone::Dim, " no goal   "),
-            (Tone::Plain, "r"),
-            (Tone::Dim, " another number   "),
-            (Tone::Plain, "enter"),
+            (Tone::Plain, "ENTER"),
             (Tone::Dim, enter),
+            (Tone::Dim, "   "),
+            (Tone::Plain, "r"),
+            (Tone::Dim, " another number"),
         ])
     }
 }
@@ -189,22 +198,22 @@ fn paint_plan_rows(out: &mut Painted, plan: &PlanOfferView, room: Room, width: u
     if plan.moved {
         paint_row(
             out,
-            "notice",
+            "NOTICE",
             Tone::Warn,
             "the plan moved while this was open",
             room,
             width,
         );
     }
-    paint_row(out, "plan", Tone::Plain, &plan.plan_line, room, width);
+    paint_row(out, "PLAN", Tone::Plain, &plan.plan_line, room, width);
     let reached = if plan.by_host {
         "when every step closes with its checks"
     } else {
         "when you say so: this plan already has exceptions or a repin"
     };
-    paint_row(out, "reached", Tone::Plain, reached, room, width);
+    paint_row(out, "REACHED", Tone::Plain, reached, room, width);
     if !plan.checks_line.is_empty() {
-        paint_row(out, "checks", Tone::Plain, &plan.checks_line, room, width);
+        paint_row(out, "CHECKS", Tone::Plain, &plan.checks_line, room, width);
     }
     if !plan.bare_open.is_empty() {
         let text = format!(
@@ -212,7 +221,7 @@ fn paint_plan_rows(out: &mut Painted, plan: &PlanOfferView, room: Room, width: u
             plan.bare_open.len(),
             plan.bare_open.join(", ")
         );
-        paint_row(out, "no check", Tone::Warn, &text, room, width);
+        paint_row(out, "NO CHECK", Tone::Warn, &text, room, width);
     }
     if !plan.bare_done.is_empty() {
         let text = format!(
@@ -232,17 +241,17 @@ fn paint_goal_rows(
     width: usize,
 ) {
     if !stated.words.is_empty() {
-        paint_row(out, "goal", Tone::Plain, &stated.words, room, width);
+        paint_row(out, "GOAL", Tone::Plain, &stated.words, room, width);
     }
     let (reached, command) = stated.reached();
-    paint_row(out, "reached", Tone::Plain, &reached, room, width);
+    paint_row(out, "REACHED", Tone::Plain, &reached, room, width);
     if let Some(command) = command {
         paint_row(out, "", Tone::Strong, &format!("$ {command}"), room, width);
     }
     if already_passed {
         paint_row(
             out,
-            "note",
+            "NOTE",
             Tone::Dim,
             "this check has already passed and must pass again after now",
             room,

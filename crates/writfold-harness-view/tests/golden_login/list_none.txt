@@ -2,7 +2,7 @@
   Login
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ○ not signed in
+  ▸ Alpha        ○ not signed in
     your Alpha plan, or an API key
 
     Beta Code    ○ not signed in
@@ -22,12 +22,12 @@
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                                    login
 ######## 80
   Login
 ────────────────────────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ○ not signed in
+  ▸ Alpha        ○ not signed in
     your Alpha plan, or an API key
 
     Beta Code    ○ not signed in
@@ -47,12 +47,12 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · x signs out · esc back
+  ESC back   ↑↓ move   ENTER or a click opens   x signs out                login
 ######## 60
   Login
 ────────────────────────────────────────────────────────────
 
-  ❯ Alpha        ○ not signed in
+  ▸ Alpha        ○ not signed in
     your Alpha plan, or an API key
 
     Beta Code    ○ not signed in
@@ -72,4 +72,4 @@ login · ↑↓ move · enter or a click opens · x signs out · esc back
 
 
 
-login · ↑↓ move · enter or a click opens · esc back
+  ESC back   ↑↓ move   ENTER or a click opens          login

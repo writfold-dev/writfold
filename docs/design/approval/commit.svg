@@ -4,7 +4,7 @@
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <rect x="43.2" y="18" width="159.6" height="22" fill="#F05D3B"/>
 <rect x="12.0" y="370" width="852.0" height="22" rx="4" fill="#23262E"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! main · commit  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ! main · commit  </tspan><tspan x="782.4" fill="#858B98">1 request</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F5F6F9" font-weight="700">main wants to make a commit on fix/timeout-default</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
@@ -15,17 +15,17 @@
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">files    </tspan><tspan x="118.8" fill="#E5E7EC">src/config.rs    </tspan><tspan x="261.6" fill="#4EC07A">+1</tspan><tspan x="286.8" fill="#F4586A">−1</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="118.8" fill="#E5E7EC">tests/slow.rs    </tspan><tspan x="261.6" fill="#4EC07A">+2</tspan><tspan x="286.8" fill="#F4586A">−1</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">reaches  </tspan><tspan x="118.8" fill="#E5E7EC">this repository only; nothing leaves this machine</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">REACHES  </tspan><tspan x="118.8" fill="#E5E7EC">this repository only; nothing leaves this machine</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">hooks    </tspan><tspan x="118.8" fill="#858B98">not run: pre-commit</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">without  </tspan><tspan x="118.8" fill="#E5E7EC">the changes stay in the work tree, uncommitted</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#4EC07A">Yes     </tspan><tspan x="152.4" fill="#858B98">make this commit, once</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">2</tspan><tspan x="85.2" fill="#F4586A">No      </tspan><tspan x="152.4" fill="#F5F6F9">do not commit</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">3</tspan><tspan x="85.2" fill="#F5F6F9" font-weight="700">Other   </tspan><tspan x="152.4" fill="#858B98">do not commit, and say what to do instead</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">WITHOUT  </tspan><tspan x="118.8" fill="#E5E7EC">the changes stay in the work tree, uncommitted</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">├───────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[1]</tspan><tspan x="93.6" fill="#4EC07A">YES     </tspan><tspan x="160.8" fill="#858B98">make this commit, once</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">[2]</tspan><tspan x="93.6" fill="#F4586A">NO      </tspan><tspan x="160.8" fill="#F5F6F9">do not commit</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">[3]</tspan><tspan x="93.6" fill="#F5F6F9" font-weight="700">OTHER   </tspan><tspan x="160.8" fill="#858B98">do not commit, and say what to do instead</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#EAB642">Wider than this commit</tspan><tspan x="228.0" fill="#858B98"> · until the session ends · sent only with Yes</tspan></text>
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">4</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">This branch   </tspan><tspan x="236.4" fill="#858B98">every commit on fix/timeout-default</tspan></text>
 <text y="495" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="517" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · enter sends No · y yes · n no · o other · ctrl+o diff · esc no</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · enter sends No · y yes · n no · o other · ctrl+o diff · esc no</tspan></text>
 </g>
 </svg>

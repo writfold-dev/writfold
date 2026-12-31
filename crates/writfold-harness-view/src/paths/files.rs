@@ -284,7 +284,7 @@ fn draw(rows: &[Row], at: Option<usize>, letters: &str, more: usize, room: Room)
         .map(|(index, row)| {
             let marks = rank::marks(&row.label, letters);
             let (path, marks) = cut(&row.label, &marks, budget, room);
-            let mut line = Line::new(Tone::Accent, if Some(index) == at { "❯ " } else { "  " });
+            let mut line = Line::new(Tone::Accent, if Some(index) == at { "▸ " } else { "  " });
             marked(&mut line, &path, &marks);
             if right_shown && !row.right.is_empty() {
                 let wide = cells(&path, room.measure);

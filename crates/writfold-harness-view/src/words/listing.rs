@@ -60,10 +60,19 @@ impl Listing {
         });
         let (found, _) = rank::rank_fields(skills, &self.letters, Source::Skills);
         (found.into_iter())
-            .map(|def| Row {
-                id: def.id.clone(),
-                marks: rank::marks(&def.id, &self.letters),
-                ..declared::row("", def, loaded.contains(&def.id))
+            .map(|def| {
+                let is_loaded = loaded.contains(&def.id);
+                let label = if is_loaded {
+                    format!("/{} · loaded", def.id)
+                } else {
+                    format!("/{}", def.id)
+                };
+                Row {
+                    id: def.id.clone(),
+                    label,
+                    marks: rank::shifted_marks(&def.id, &self.letters, 1),
+                    ..declared::row("", def, is_loaded)
+                }
             })
             .collect()
     }

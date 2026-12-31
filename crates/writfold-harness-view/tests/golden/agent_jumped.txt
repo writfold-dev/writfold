@@ -20,8 +20,8 @@ B|❯ go
  |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail       1–2 of 2
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd       dddddddd
+ |  ESC back       ↑↓ scroll   TAB next agent   ^T next child   m mail           1–2 of 2
+ :     ddddd         ddddddd      ddddddddddd     ddddddddddd    ddddd           dddddddd
  |  ● main          RUN   writing
  :aaggSSSS          mmmmmmddddddd
 F|▸   ● tester      RUN   writing                                                   1/20 · 3.2k tokens
@@ -57,7 +57,7 @@ B|❯ go
  |  
  |  AUTO
  :  gggg
- |  esc back       ↑↓ scroll                1–2 of 2
+ |  ESC back       ↑↓ scroll                1–2 of 2
  :     ddddd         ddddddd                dddddddd
  |  ● main          RUN   writing
  :aaggSSSS          mmmmmmddddddd
@@ -94,8 +94,8 @@ B|> go
  |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back       up/down scroll   tab next agent   ctrl+t next child           1-2 of 2
- :     ddddd              ddddddd      ddddddddddd         ddddddddddd           dddddddd
+ |  ESC back       up/down scroll   TAB next agent   ^T next child   m mail      1-2 of 2
+ :     ddddd              ddddddd      ddddddddddd     ddddddddddd    ddddd      dddddddd
  |  * main          RUN   writing
  :aaggSSSS          mmmmmmddddddd
 F|>   * tester      RUN   writing                                                   1/20 - 3.2k tokens

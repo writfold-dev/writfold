@@ -183,7 +183,7 @@ pub(super) struct Besides<'a> {
 pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room) -> Form_ {
     let exit = news.exit.then(|| {
         vec![vec![
-            (Tone::Plain, "ctrl+c".to_owned()),
+            (Tone::Plain, "^C".to_owned()),
             (Tone::Dim, " again to exit".to_owned()),
         ]]
     });
@@ -194,12 +194,12 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
             lines => format!("{lines} lines"),
         };
         let said = (Tone::Good, format!("✓ pasted {counted}"));
-        let how = (Tone::Dim, "  ← then tab to see it".to_owned());
+        let how = (Tone::Dim, "  ← then TAB to see it".to_owned());
         vec![vec![said.clone(), how], vec![said]]
     });
     let removed = news.removed.map(|number| {
         let said = (Tone::Plain, format!("removed paste {number}"));
-        let how = (Tone::Dim, "  ctrl+y undoes".to_owned());
+        let how = (Tone::Dim, "  ^Y undoes".to_owned());
         vec![vec![said.clone(), how], vec![said]]
     });
     let paths = (news.paths > 0).then(|| {

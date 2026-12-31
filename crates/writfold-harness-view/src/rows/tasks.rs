@@ -43,10 +43,10 @@ fn comma(n: u64) -> String {
 
 fn task_glyph(task: &TaskRow) -> (&'static str, Tone, &'static str, Tone) {
     match task.ended {
-        None if task.marked => ("○ ", Tone::Host, "WAIT  ", Tone::Host),
+        None if task.marked => ("○ ", Tone::Amber, "WAIT  ", Tone::Amber),
         None => ("○ ", Tone::Dim, "BG    ", Tone::Dim),
         Some(How::Exit { code: 0, .. } | How::Stopped(_)) => {
-            ("● ", Tone::Plain, "DONE  ", Tone::Good)
+            ("✓ ", Tone::Good, "DONE  ", Tone::Good)
         }
         Some(_) => ("✗ ", Tone::Bad, "FAIL  ", Tone::Bad),
     }

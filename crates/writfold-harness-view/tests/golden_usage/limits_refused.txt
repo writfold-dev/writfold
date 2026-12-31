@@ -1,5 +1,5 @@
 ######## 100x22
-  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+  Usage     ▸ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -20,9 +20,9 @@
   gpt-6.1                    2.1M    1%        ▪
                                          Sun   ·
 
-  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page                         rows 1–19 of 27
+  ESC back       ←→ tab   ↑↓ scroll   PGUP PGDN a page                         rows 1–19 of 27
 ######## 60x22
-  Usage     ❯ Overview     Session     Models
+  Usage     ▸ Overview     Session     Models
 ────────────────────────────────────────────────────────────
 
   What is left
@@ -43,7 +43,7 @@
 
   Fri
         ▪
-  esc back       ←→ tab   ↑↓ scroll       rows 1–19 of 38
+  ESC back       ←→ tab   ↑↓ scroll       rows 1–19 of 38
 ######## 100x22 ascii
   Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -66,9 +66,9 @@
   gpt-6.1                    2.1M    1%        #
                                          Sun   -
 
-  esc back       left/right tab   up/down scroll   pgup pgdn a page            rows 1-19 of 27
+  ESC back       left/right tab   up/down scroll   PGUP PGDN a page            rows 1-19 of 27
 ######## 90x14
-  Usage     ❯ Overview     Session     Models         gpt-6.3-astra · Using ChatGPT plan
+  Usage     ▸ Overview     Session     Models         gpt-6.3-astra · Using ChatGPT plan
 ──────────────────────────────────────────────────────────────────────────────────────────
 
   What is left
@@ -81,9 +81,9 @@
   Today       7 requests answered  2.2M tokens
 
   Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
-  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page               rows 1–11 of 33
+  ESC back       ←→ tab   ↑↓ scroll   PGUP PGDN a page               rows 1–11 of 33
 ######## 40x22
-  Usage   ❯ Overview   Session   Models
+  Usage   ▸ Overview   Session   Models
 ────────────────────────────────────────
 
   What is left
@@ -104,4 +104,4 @@
   Wed
 
   Fri
-  esc back            rows 1–19 of 46
+  ESC back            rows 1–19 of 46

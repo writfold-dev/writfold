@@ -5,7 +5,7 @@
 <rect x="12.0" y="216" width="852.0" height="22" rx="4" fill="#23262E"/>
 <path d="M18 293.0h17M253 293.0H858" stroke="#2A2D36"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#858B98">$ writfold-agent</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#EAB642">! this project declares tool roots</tspan><tspan x="706.8" fill="#858B98">first session here</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#EAB642">! this project declares tool roots</tspan><tspan x="706.8" fill="#858B98">first session here</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">.writfold/harness.toml · run.tools · digest 81c4…22e0</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">read-only inside every sandboxed command:</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">      ~/.cargo/bin   ~/.rustup   ~/.cargo/registry   ~/.cargo/git</tspan></text>
@@ -13,9 +13,9 @@
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#E5E7EC">hidden inside them: credentials.toml, .npmrc, .netrc, auth.json</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#858B98">· nothing else of your home folder appears</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#F5F6F9"> Accept this list</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">1.</tspan><tspan x="76.8" fill="#F5F6F9"> Accept this list</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="60.0" fill="#858B98">2.</tspan><tspan x="76.8" fill="#E5E7EC"> Not now: commands run without it</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · 1–2 pick · enter confirm · esc not now</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · 1–2 pick · enter confirm · esc not now</tspan></text>
 <text x="43.2" y="297" fill="#858B98" font-style="italic">then, in any session here</text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#4EC07A">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Run</tspan><tspan x="60.0" fill="#E5E7EC">(cargo test -p harbor timeout)</tspan></text>
 <path d="M38.2 328v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>

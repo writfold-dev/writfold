@@ -81,7 +81,7 @@ fn row(seen: &Seen<'_>, from: usize, to: usize) -> Row {
     let steps = seen.plan.steps.get(from..=to).unwrap_or_default();
     let item = Item::Fold(from);
     let mark = if seen.cursor == Some(item) {
-        "❯ "
+        "▸ "
     } else {
         "  "
     };

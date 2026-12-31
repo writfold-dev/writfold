@@ -298,11 +298,16 @@ fn refuse(why: &str) -> u8 {
 
 /// One dim line on stderr, so nothing is chosen silently.
 fn say(text: &str) {
-    let dim = env::var_os("NO_COLOR").is_none() && io::stderr().is_terminal();
-    if dim {
-        last_word::say(format_args!("\x1b[2m{text}\x1b[0m"));
-    } else {
+    if !io::stderr().is_terminal() {
         last_word::say(text);
+        return;
+    }
+    let theme = crate::theme::Theme::detect();
+    let dim = theme.tone(writfold_harness_view::line::Tone::Dim);
+    if dim.is_empty() {
+        last_word::say(text);
+    } else {
+        last_word::say(format_args!("{dim}{text}\x1b[0m"));
     }
 }
 

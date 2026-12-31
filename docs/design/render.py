@@ -32,8 +32,8 @@ LIGHT = {'bg': '#FAFAFB', 'line': '#D8DCE3', 'fg': '#16181D', 'hi': '#16181D'}
 # The tones of the light table (palette.md, "A light terminal"; #1433, #1900): every word tone has
 # >= 4.5:1 on white, paired with native Cotton Paper fills and tabs below.
 PAPER = {
-    'dim': '#5C6370', 'f': '#979EAB', 'ac': '#C83918', 'am': '#9A5B14',
-    'ok': '#1E7A45', 'err': '#CA2036', 'warn': '#946400', 'ho': '#3557C7',
+    'dim': '#5C6370', 'f': '#979EAB', 'ac': '#BD3212', 'am': '#925510',
+    'ok': '#18713E', 'err': '#CA2036', 'warn': '#865A00', 'ho': '#3557C7',
     'add': '#134B2B', 'del': '#821525', 'on': '#16181D',
     'code': '#1A6D82', 'h1': '#E8C4B8', 'h2': '#DC8A72', 'h3': '#CE5432',
 }
@@ -48,7 +48,7 @@ TAB = {
     'leaf': ('#181A1F', '#F5F6F9', True), 'open': ('#EAB642', '#131417', True),
 }
 PAPER_TAB = {
-    'here': ('#C83918', '#FFFFFF', True), 'danger': ('#CA2036', '#FFFFFF', True),
+    'here': ('#BD3212', '#FFFFFF', True), 'danger': ('#CA2036', '#FFFFFF', True),
     'wait': ('#E6E9F0', '#16181D', False),
     'yes': ('#DCF1E5', '#134B2B', False), 'no': ('#FCE6E9', '#821525', False),
     'leaf': ('#E6E9F0', '#16181D', True), 'open': ('#EAB642', '#16181D', True),
@@ -66,13 +66,13 @@ BASE = {'p': '', 'c': '', 'w': '', 'a': '', 'h': '', 'r': 'err', 'y': 'warn', 'd
 MARK = {'c': 'ok', 'w': 'am', 'r': 'err', 'h': 'ho'}
 # A word of a prompt that acts, written `{/review}` in a source.
 ACTS = re.compile(r'\{([/@][^{}\s]+)\}')
-GUTTER = re.compile(r'^\s*(?:(?:[⎿●◆✗❯·○?+*>x]|\|_|<>) )?')
+GUTTER = re.compile(r'^\s*(?:(?:[⎿●◆✗❯▸·○?+*>x]|\|_|<>) )?')
 CHILD = re.compile(r'^\w+ │ ')
 HEAD = re.compile(r'^(●|◆|\*|<>) (\w+)(\([^)]*\))(.*)$')
-AGENT = re.compile(r'^(❯?)(\s*)([●○✓✗]) (\S+)(\s+)(.*?)(✉ .*)?$')
-OPTION = re.compile(r'^(❯| ) (\d\.(?: \[[x ]\])?) (.*?)(  +.*| · .*)?$')
+AGENT = re.compile(r'^([▸❯]?)(\s*)([●○✓✗]) (\S+)(\s+)(.*?)(✉ .*)?$')
+OPTION = re.compile(r'^([▸❯]| ) (\[?\d[\].](?: \[[x ]\])?) (.*?)(  +.*| · .*)?$')
 TO = re.compile(r'❯ (To \S+(?: ✉)?) │ ?(.*)')
-LIST = re.compile(r'^(❯|-| ) (.*?)(  +.*)?$')
+LIST = re.compile(r'^([▸❯]|-| ) (.*?)(  +.*)?$')
 GLYPH = {'●': 'ok', '○': 'f', '✓': 'ok', '✗': 'err'}
 
 
@@ -115,8 +115,8 @@ def first_row(tone, row):
         return 'u', f'{i("dim", body[0])}{e(body[1:])}'
     if tone == 'p' and (m := TO.match(body)):
         return '', f'{i("ac", "❯")} {i("am", m[1])}{i("f", " │ ")}{e(m[2])}'
-    if tone == 'p' and body[:2] in ('● ', '* ', '❯ ', '> '):
-        words = ACTS.sub(lambda m: i('ho', m[1]), e(body[1:]))
+    if tone == 'p' and body[:2] in ('▸ ', '● ', '* ', '❯ ', '> '):
+        words = ACTS.sub(lambda m: i('ac' if m[1].startswith('/') else 'ho', m[1]), e(body[1:]))
         return '', f'{pad}{i("ac", body[0])}{words}'
     return base, e(row)
 
@@ -136,38 +136,42 @@ def paint(tone, text, width):
 
 
 def status(tone, text, width):
-    """A row of the status box (`o` where, `s` what, `t` doing) in the tones `status.rs` gives its fields."""
+    """A row of the frameless status line (`o` where, `s` what, `t` keys) in Direction C tones."""
     left, _, right = text.partition('{>}')
     fields = left.split(' · ')
     moved = 'policy moved' in left
     if tone == 'o':
-        segs = [('f', '╭─')]
+        segs = [('', '  ')]
         for n, field in enumerate(f for f in fields if f):
-            segs.append(('f', ' · ' if n else ' '))
+            segs.append(('', '  ' if n else ''))
             warns = field in ('not a repository', 'your home folder, not a project')
             segs.append(('warn' if warns else 'fg' if n == 0 else 'dim', field))
     elif tone == 's':
-        segs = [('f', '│  ')]
+        segs = [('', '  ')]
         for n, field in enumerate(fields):
             if n:
-                segs.append(('f', ' · '))
+                segs.append(('', '  '))
             if n == 0:
-                segs.append(('ac', field))
+                segs.append(('hi', field))
             elif field.startswith('ctx ') and field.endswith('%-'):
-                segs.append(('', field[:-1]))
+                segs.append(('', 'CTX ' + field[4:-1]))
             elif field.startswith('ctx ') and field.endswith('%'):
-                segs += [('', field + ' '), ('meter:' + field[4:-1], ' ' * 8)]
+                segs += [('', 'CTX ' + field[4:] + ' '), ('meter:' + field[4:-1], ' ' * 8)]
             elif field.startswith('owes') or 'uncertain' in field or field.endswith('%'):
                 segs.append(('warn', field))
+            elif field == 'confirm':
+                segs.append(('ho', 'CONFIRM'))
+            elif field == 'auto':
+                segs.append(('ok', 'AUTO'))
             else:
-                segs.append(('ac' if field == 'confirm' else '', field))
+                segs.append(('', field))
     else:
-        segs = [('f', '╰─ '), ('warn' if 'owed' in fields[0] else 'ac', '» ' + fields[0])]
+        segs = [('', '  '), ('warn' if 'owed' in fields[0] else 'dim', fields[0])]
         if fields[1:]:
-            segs.append(('dim', ' · ' + ' · '.join(fields[1:])))
+            segs.append(('dim', '   ' + '   '.join(fields[1:])))
     used = sum(len(t) for _, t in segs)
     if right:
-        segs += [('', ' ' * max(2, width - used - len(right))), ('f', right)]
+        segs += [('', ' ' * max(2, width - used - len(right))), ('dim', right)]
     out, room = '', width
     for cls, t in segs:
         if len(t) > room:
@@ -181,33 +185,37 @@ def status(tone, text, width):
 
 def box(text, width=WIDTH):
     edge, body = text[:1], text[2:]
+    if edge == '├':
+        return '', i('f', '├─' + '─' * (width - 2))
     if len(body) + 3 > width:
         raise SystemExit(f'a box row is over {width} cells: {text!r}')
-    if edge == '╭':
+    if edge in ('┌', '╭'):
         title, _, right = body.partition('{>}')
         gap = ' ' * (width - 3 - len(title) - len(right))
-        return '', f'{i("f", "╭─ ")}{i("warn" if title[:1] == "!" else "ac", title)}{gap}{i("dim", right)}'
-    if edge == '╰':
-        return '', i('f', '╰─ ') + i('dim', body)
+        return '', f'{i("f", "┌─ ")}{i("warn" if title[:1] == "!" else "ac", title)}{gap}{i("dim", right)}'
+    if edge in ('└', '╰'):
+        return '', i('f', '└─ ') + i('dim', body)
     if m := OPTION.match(body):
         focus, number, label, says = m.groups()
-        row = f'{i("ac", focus)} {i("dim", number)} {e(label)}{i("dim", says or "")}'
-        return ('sel' if focus == '❯' else ''), i('f', '│  ') + row
+        focused = focus in ('▸', '❯')
+        row = f'{i("ac", "▸") if focused else " "} {i("dim", number)} {e(label)}{i("dim", says or "")}'
+        return ('sel' if focused else ''), i('f', '│  ') + row
     if body[:2] == '$ ':
         return '', f'{i("f", "│  ")}{i("dim", "$")} <b>{e(body[2:])}</b>'
     return '', i('f', '│  ') + (i('dim', body) if body[:2] == '· ' else e(body))
 
 
 def listrow(text, width):
-    """A row of the list under the prompt: `❯` the focused one, `-` one that cannot be picked."""
+    """A row of the list under the prompt: `▸` the focused one, `-` one that cannot be picked."""
     if len(text) > width:
         raise SystemExit(f'a list row is over {width} cells: {text!r}')
     mark, label, rest = LIST.match(text).groups()
     rest = rest or ''
     if mark == '-':
         return '', '  ' + i('dim', label + rest)
+    focused = mark in ('▸', '❯')
     label = i('ac', label) if label[:1] == '/' else e(label)
-    return ('sel' if mark == '❯' else ''), f'{i("ac", mark) if mark == "❯" else " "} {label}{i("dim", rest)}'
+    return ('sel' if focused else ''), f'{i("ac", "▸") if focused else " "} {label}{i("dim", rest)}'
 
 
 CELLS = re.compile(r'([▰▪▁▃▅▇]+)|([▱▫]+)')
@@ -240,8 +248,8 @@ def marked(text, width):
     if body and not body.strip('─ '):
         return '', pad + i('f', body)
     head = ''
-    if body[:2] == '● ':
-        head, body = i('ac', '●') + ' ', body[2:]
+    if body[:2] in ('▸ ', '● '):
+        head, body = i('ac', body[0]) + ' ', body[2:]
     out, at = '', 0
     for m in MARKS.finditer(body):
         out += e(body[at:m.start()]) + (f'<b>{e(m[1])}</b>' if m[1] else i('f', '`'))

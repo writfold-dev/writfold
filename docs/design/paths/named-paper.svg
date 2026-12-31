@@ -5,13 +5,13 @@
 <path d="M18 29.0h840" stroke="#D8DCE3"/>
 <path d="M18 73.0h840" stroke="#D8DCE3"/>
 <rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#E4E8F0"/>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#C83918">❯</tspan><tspan x="26.4" fill="#16181D"> go over the retry change with </tspan><tspan x="286.8" fill="#3557C7">/review</tspan><tspan x="345.6" fill="#16181D"> and say what is /st</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#BD3212">❯</tspan><tspan x="26.4" fill="#16181D"> go over the retry change with </tspan><tspan x="286.8" fill="#BD3212">/review</tspan><tspan x="345.6" fill="#16181D"> and say what is /st</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#5C6370">  skills · enter picks · esc closes</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#C83918">❯</tspan><tspan x="26.4" fill="#16181D"> style</tspan><tspan x="76.8" fill="#5C6370">            .writfold/skills/style.toml           77c0…12be</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#BD3212">▸</tspan><tspan x="26.4" fill="#16181D"> style</tspan><tspan x="76.8" fill="#5C6370">            .writfold/skills/style.toml           77c0…12be</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#16181D">  latest-status</tspan><tspan x="144.0" fill="#5C6370">    .writfold/skills/latest-status.toml   5be1…c20a</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#5C6370">  /status          at the start of a prompt</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#979EAB">╭─</tspan><tspan x="43.2" fill="#16181D">~/work/harbor</tspan><tspan x="152.4" fill="#979EAB"> · </tspan><tspan x="177.6" fill="#5C6370">fix/timeout-default</tspan><tspan x="337.2" fill="#979EAB"> · </tspan><tspan x="362.4" fill="#5C6370">2 changed</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#979EAB">│  </tspan><tspan x="43.2" fill="#C83918">gpt-6.3-astra</tspan><tspan x="152.4" fill="#979EAB"> · </tspan><tspan x="177.6" fill="#5C6370">Using ChatGPT plan</tspan><tspan x="328.8" fill="#979EAB"> · </tspan><tspan x="354.0" fill="#5C6370">auto</tspan><tspan x="387.6" fill="#979EAB"> · </tspan><tspan x="412.8" fill="#5C6370">ctx 4% </tspan><tspan x="471.6" fill="#9A5B14">▪</tspan><tspan x="480.0" fill="#979EAB">▫▫▫▫▫▫▫</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#979EAB">╰─ </tspan><tspan x="43.2" fill="#C83918">» idle</tspan><tspan x="93.6" fill="#5C6370"> · esc close · enter pick · ↑↓ move · tab complete</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#16181D">~/work/harbor</tspan><tspan x="160.8" fill="#5C6370">fix/timeout-default</tspan><tspan x="337.2" fill="#5C6370">2 changed</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#16181D">gpt-6.3-astra</tspan><tspan x="144.0" fill="#5C6370">  Using ChatGPT plan  </tspan><tspan x="328.8" fill="#18713E">AUTO</tspan><tspan x="362.4" fill="#5C6370">  CTX 4% </tspan><tspan x="438.0" fill="#925510">▪</tspan><tspan x="446.4" fill="#979EAB">▫▫▫▫▫▫▫</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#5C6370">idle</tspan><tspan x="68.4" fill="#5C6370">   esc close   enter pick   ↑↓ move   tab complete</tspan></text>
 </g>
 </svg>

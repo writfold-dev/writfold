@@ -183,7 +183,7 @@ def words(items):
 
 
 start('one', f'--run {RUN} --session s-talk')
-until_bar('one', 'esc esc rewind')
+until_bar('one', 'ESC×2 rewind')
 KIND += [CALL, TEXT]
 line('one', 'First.')
 until('one', 'Thinking… (')

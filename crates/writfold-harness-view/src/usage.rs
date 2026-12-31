@@ -266,7 +266,7 @@ fn tab_row(on: Tab, about: &About, room: Room) -> Line {
                 line.push(Tone::Plain, &" ".repeat(gap));
             }
             if tab == on {
-                line.push(Tone::Accent, "❯ ");
+                line.push(Tone::Accent, "▸ ");
                 line.push(Tone::Strong, tab.name());
             } else {
                 line.push(Tone::Plain, "  ");

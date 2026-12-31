@@ -4,12 +4,12 @@
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <rect x="43.2" y="18" width="117.6" height="22" fill="#F05D3B"/>
 <rect x="12.0" y="128" width="516.0" height="22" rx="4" fill="#23262E"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ? Optional  </tspan><tspan x="404.4" fill="#858B98">nothing ticked</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#505562">┌─ </tspan><tspan x="43.2" fill="#131417" font-weight="700">  ? Optional  </tspan><tspan x="404.4" fill="#858B98">nothing ticked</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F5F6F9" font-weight="700">Writfold is installed. Add anything else?</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">None of these is needed to start.</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">Claude Code plugin</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">▸</tspan><tspan x="60.0" fill="#858B98">1</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">Claude Code plugin</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="26.4" fill="#E5E7EC">           hooks and skills, so Claude Code works under</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="26.4" fill="#E5E7EC">           a project&#x27;s rules</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">2</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">The crawler</tspan></text>
@@ -24,6 +24,6 @@
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">writes  </tspan><tspan x="110.4" fill="#E5E7EC">Claude Code&#x27;s own records under ~/.claude;</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="110.4" fill="#E5E7EC">this installer writes nothing there</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · space or 1–3 tick · enter adds nothing</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · space or 1–3 tick · enter adds nothing</tspan></text>
 </g>
 </svg>

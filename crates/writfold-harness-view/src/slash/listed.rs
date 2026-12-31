@@ -92,11 +92,19 @@ fn skill_rows(declared: &Declared, loaded: &BTreeSet<String>, letters: &str) -> 
     let (ranked, _) = rank::rank_fields(items, letters, Source::Skills);
     ranked
         .into_iter()
-        .map(|def| Row {
-            id: format!("/{} ", def.id),
-            label: format!("/{}", def.id),
-            marks: rank::shifted_marks(&def.id, letters, 1),
-            ..declared::row("", def, loaded.contains(&def.id))
+        .map(|def| {
+            let is_loaded = loaded.contains(&def.id);
+            let label = if is_loaded {
+                format!("/{} · loaded", def.id)
+            } else {
+                format!("/{}", def.id)
+            };
+            Row {
+                id: format!("/{} ", def.id),
+                label,
+                marks: rank::shifted_marks(&def.id, letters, 1),
+                ..declared::row("", def, is_loaded)
+            }
         })
         .collect()
 }

@@ -18,8 +18,8 @@
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">    1  Restore the 5 ms default in src/config.rs</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">    2  Does an explicit override still win?</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">    3  Add a test for the override</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="807.6" fill="#505562">s-shot</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">auto</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» done</tspan><tspan x="93.6" fill="#858B98"> · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="807.6" fill="#858B98">s-shot</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9">gpt-6.3-astra</tspan><tspan x="160.8" fill="#4EC07A">AUTO</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#858B98">done</tspan><tspan x="68.4" fill="#858B98">   esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode</tspan></text>
 </g>
 </svg>
