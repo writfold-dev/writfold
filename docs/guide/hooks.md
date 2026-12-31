@@ -670,8 +670,8 @@ A guard that did not run looks like a guard that passed. `writfold kb guard self
 
 ```text
 $ writfold kb guard selftest --hooks plugins/writfold/hooks/hooks.json
-site session-start        ok       writfold 0.7.0-dev.8 posture=open rules=7 problems=0
-site pre-tool-use         ok       writfold 0.7.0-dev.8 posture=open rules=7 problems=0
+site session-start        ok       writfold 0.7.0-dev.9 posture=open rules=7 problems=0
+site pre-tool-use         ok       writfold 0.7.0-dev.9 posture=open rules=7 problems=0
 site stop                 MISSING  not registered in plugins/writfold/hooks/hooks.json
 rule forge                UNSEEN   scopes tool mcp__forge__*; the PreToolUse matcher does not show mcp__forge__x
 next: fix the registration or reinstall the plugin, then run writfold kb guard selftest again

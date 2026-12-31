@@ -3279,7 +3279,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "writfold"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "clap",
  "rustix 1.1.4",
@@ -3292,7 +3292,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-agent"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "allocation-counter",
  "clap",
@@ -3328,7 +3328,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-app"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "clap",
  "serde",
@@ -3338,15 +3338,15 @@ dependencies = [
 
 [[package]]
 name = "writfold-cells"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 
 [[package]]
 name = "writfold-core"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 
 [[package]]
 name = "writfold-crawl"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "clap",
  "serde",
@@ -3359,14 +3359,14 @@ dependencies = [
 
 [[package]]
 name = "writfold-domain"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "tauten",
 ]
 
 [[package]]
 name = "writfold-fetch"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "rustls",
  "tauten",
@@ -3396,7 +3396,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-index"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "rusqlite",
  "serde_json",
@@ -3412,7 +3412,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-kb"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "loom",
  "regex",
@@ -3432,7 +3432,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-records"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -3445,7 +3445,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-runtime"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "gix-hash",
  "gix-index",
@@ -3460,7 +3460,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-sources"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -3477,7 +3477,7 @@ version = "0.1.0-dev.0"
 
 [[package]]
 name = "writfold-xtask"
-version = "0.7.0-dev.8"
+version = "0.7.0-dev.9"
 dependencies = [
  "proc-macro2",
  "serde_json",
