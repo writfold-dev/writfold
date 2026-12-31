@@ -166,7 +166,10 @@ pub fn ticket(session: &Session<'_>, t: &Ticket) -> Result<Plan> {
     let path = format!("ktlo/{year}/{lower}-{}.md", slug(&title));
     let (assets, prs) = (list(&t.assets), list(&t.prs));
     let summary = t.summary.as_deref().map(str::trim).unwrap_or_default();
-    let fields = [
+    let author = crate::author::Stamp::for_workspace(session.ws);
+    let author_line =
+        (author.witness != writfold_core::author::Witness::None).then(|| author.format_line());
+    let mut fields = vec![
         ("ticket", Some(id.as_str())),
         ("title", Some(title.as_str())),
         ("assets", Some(assets.as_str())),
@@ -177,6 +180,9 @@ pub fn ticket(session: &Session<'_>, t: &Ticket) -> Result<Plan> {
         ("updated", Some(date.as_str())),
         ("promoted_to", Some("")),
     ];
+    if let Some(line) = &author_line {
+        fields.push(("author", Some(line.as_str())));
+    }
     let sections = [
         ("Symptom", ""),
         ("Evidence", ""),
@@ -234,13 +240,19 @@ pub fn decision(session: &Session<'_>, d: &Decision) -> Result<Plan> {
         ("target_source", target.as_str()),
         ("schema_version", "1"),
     ];
-    let fields: Vec<(&str, Option<&str>)> = DECISION_KEYS
+    let author = crate::author::Stamp::for_workspace(session.ws);
+    let author_line =
+        (author.witness != writfold_core::author::Witness::None).then(|| author.format_line());
+    let mut fields: Vec<(&str, Option<&str>)> = DECISION_KEYS
         .iter()
         .map(|key| {
             let value = given.iter().find(|(k, _)| k == key).map_or("", |(_, v)| *v);
             (*key, Some(value))
         })
         .collect();
+    if let Some(line) = &author_line {
+        fields.push(("author", Some(line.as_str())));
+    }
     let bytes = rendered(&fields, &body(d, &date, &bullets), &title)?;
     let files = vec![
         ("proposal.md".to_owned(), bytes),

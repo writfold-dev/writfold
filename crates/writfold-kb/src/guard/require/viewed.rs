@@ -25,7 +25,8 @@ fn covered(require: &Require) -> bool {
         | Require::StepMet
         | Require::StepSettled
         | Require::PlanFresh
-        | Require::DeliveryReady(_) => true,
+        | Require::DeliveryReady(_)
+        | Require::RecordSettled(_) => true,
     }
 }
 
@@ -107,6 +108,7 @@ mod tests {
             Require::StepSettled,
             Require::PlanFresh,
             Require::DeliveryReady(None),
+            Require::RecordSettled("HBR-101".into()),
         ];
         assert!(all.iter().all(covered));
     }

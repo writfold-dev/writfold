@@ -4,7 +4,9 @@
 mod compose;
 mod flows;
 mod helpers;
+mod learn;
 mod sealed;
+mod settled;
 
 use helpers::TestResult;
 
@@ -46,4 +48,20 @@ fn flow_cycle_deadlock_and_subject_undo_lint_diagnostics() -> TestResult {
 #[test]
 fn deliver_code_write_reopens_change_checks_and_named_next_step_is_allowed() -> TestResult {
     compose::test_deliver_write_reopens_checks_and_next_step_is_allowed()
+}
+
+#[test]
+fn starter_learn_flow_replaces_retired_builtins_and_is_editable() -> TestResult {
+    learn::test_starter_learn_flow_and_retired_builtins()
+}
+
+#[test]
+fn model_findings_never_settle_flow_requirements_and_moved_subject_stales_settled() -> TestResult {
+    settled::test_findings_never_settle_and_moved_subject_stales_settled()
+}
+
+#[test]
+fn reflection_proposes_flow_change_leaving_active_flow_unchanged_until_operator_accepts()
+-> TestResult {
+    learn::test_reflection_proposes_flow_change_until_operator_accepts()
 }

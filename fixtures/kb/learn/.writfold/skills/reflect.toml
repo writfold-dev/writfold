@@ -1,0 +1,4 @@
+# Starter skill for the `reflected` step of `flow learn`. Edit or delete freely.
+schema = "writfold-skill/1"
+id = "reflect"
+instructions_file = ".writfold/skills/reflect.md"

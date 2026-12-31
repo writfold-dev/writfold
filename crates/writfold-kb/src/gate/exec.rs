@@ -93,6 +93,12 @@ pub fn execute(
     if let Some(candidate) = places.candidate {
         vars.push(("WRITFOLD_CANDIDATE", candidate.display().to_string()));
     }
+    if let Some(kb) = places.kb {
+        vars.push(("WRITFOLD_KB", kb.display().to_string()));
+    }
+    if let Some(run) = places.run {
+        vars.push(("WRITFOLD_RUN", run.to_owned()));
+    }
     let mut command = match guard {
         None => open(&program, args, &dir, &vars, places),
         Some(guard) => match sandboxed(guard, (&program, args), (top, &dir), &vars, places) {
@@ -148,6 +154,7 @@ pub fn run(
     top: &Path,
     artifacts: &Path,
     (record, base): (Option<&str>, Option<&str>),
+    (kb, run): (Option<&Path>, Option<&str>),
     guard: Option<&Guard<'_>>,
 ) -> Evaluation {
     let places = Places {
@@ -157,6 +164,8 @@ pub fn run(
         source: None,
         base,
         record,
+        kb,
+        run,
     };
     execute(
         &d.id,
@@ -182,6 +191,8 @@ pub fn run_on_candidate(
         source: Some(source),
         base: None,
         record: None,
+        kb: Some(root),
+        run: None,
     };
     execute(
         &d.id,

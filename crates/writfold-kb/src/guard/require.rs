@@ -28,6 +28,7 @@ mod published;
 mod records;
 mod saw;
 mod scope;
+mod settled;
 mod step;
 mod viewed;
 mod whole;
@@ -98,6 +99,7 @@ fn fact_kind(require: &Require) -> FactKind {
         Require::Never => FactKind::Never,
         Require::Prepared(_) => FactKind::Prepared,
         Require::DeliveryReady(_) => FactKind::DeliveryReady,
+        Require::RecordSettled(_) => FactKind::RecordSettled,
     }
 }
 
@@ -131,6 +133,8 @@ struct Facts {
     /// Whether the subject is a declared repository (#248); `None` until a
     /// rule's `repos` asks.
     declared: Option<Fact>,
+    /// `record.settled:<id>` verdicts keyed by record ID (#1888).
+    settled_records: std::collections::BTreeMap<String, Owed>,
 }
 
 /// Where a group of matched rules is judged: a directory, or a command
@@ -364,6 +368,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         declared: None,
         prepared: None,
         delivery: None,
+        settled_records: std::collections::BTreeMap::new(),
     };
     records::read(session, &mut facts, wants);
     if rules.iter().any(|r| scope::asks_declared(&r.repos))
@@ -404,7 +409,26 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
     if wants(|q| matches!(q, Require::StepMet | Require::StepSettled)) {
         facts.step = Some(step_at(session, &facts, place));
     }
+    gather_settled(session, place, rules, &mut facts);
     facts
+}
+
+fn gather_settled(session: &Session<'_>, place: &Place, rules: &[&Rule], facts: &mut Facts) {
+    let at = match place {
+        Place::At(cwd) => cwd.as_path(),
+        Place::Unknown(_) => session.ws.root.as_path(),
+    };
+    for rule in rules {
+        for req in &rule.require {
+            if let Require::RecordSettled(id) = req
+                && !facts.settled_records.contains_key(id)
+            {
+                facts
+                    .settled_records
+                    .insert(id.clone(), settled::judge(session, at, id));
+            }
+        }
+    }
 }
 
 /// `step.met` and `step.settled` where a group is judged: unknown at a

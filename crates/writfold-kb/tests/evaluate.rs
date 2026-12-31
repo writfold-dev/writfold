@@ -31,9 +31,12 @@ fn golden(name: &str, text: &str) -> TestResult {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/golden")
         .join(name);
-    // Receipt and statement names end in a random suffix.
+    // Receipt and statement names end in a random suffix; mechanical gate
+    // duration varies by a few milliseconds.
     let re = regex::Regex::new(r"-(\d{8}T\d{6}Z)-[0-9a-f]{6}")?;
+    let ms = regex::Regex::new(r"\((pass|fail) in \d+ ms\)")?;
     let marked = support::stable_parent(text)?.replace(RUN, "<RUN>");
+    let marked = ms.replace_all(&marked, "($1 in <MS> ms)");
     let actual = re.replace_all(&marked, "-$1-XXXXXX").replace("<RUN>", RUN);
     if std::env::var_os("WRITFOLD_KB_BLESS").is_some() {
         std::fs::write(&file, actual)?;

@@ -172,7 +172,7 @@ fn done_run_record_gate_uses_its_own_window() -> TestResult {
     let w = world(&[])?;
     put(
         &w.kb.join(".writfold/gates/backfilled.toml"),
-        "schema = \"writfold-gate/1\"\nid = \"backfilled\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"research.backfilled\"]\n",
+        "schema = \"writfold-gate/1\"\nid = \"backfilled\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"window.cited\"]\n",
     )?;
     template(&w, "\"first: backfilled\", \"second: backfilled\"")?;
     plan(&w, "set")?;

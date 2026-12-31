@@ -47,6 +47,11 @@ pub(super) fn run_checked(
     {
         return Ok(ran);
     }
+    let kb_env = if definition.origin == def::Origin::Kb {
+        (Some(ws.root.as_path()), Some(t.rec.id.as_str()))
+    } else {
+        (None, None)
+    };
     let evaluation = exec::run(
         definition,
         &subject.top,
@@ -55,6 +60,7 @@ pub(super) fn run_checked(
             t.record.map(|(_, a)| a.id.as_str()),
             t.base.map(|b| b.commit.as_str()),
         ),
+        kb_env,
         guard.map(|g| g.holding(before.submodules())).as_ref(),
     );
     let after = observe(git, ws, subject, patterns)?;
@@ -135,6 +141,11 @@ fn run_isolated(
                 return Ok(None);
             }
             let held = guard.take().map(|g| g.holding(iso_before.submodules()));
+            let kb_env = if definition.origin == def::Origin::Kb {
+                (Some(tree_dir), Some(t.rec.id.as_str()))
+            } else {
+                (None, None)
+            };
             let evaluation = exec::run(
                 definition,
                 &iso_subject.top,
@@ -143,6 +154,7 @@ fn run_isolated(
                     t.record.map(|(_, a)| a.id.as_str()),
                     t.base.map(|b| b.commit.as_str()),
                 ),
+                kb_env,
                 held.as_ref(),
             );
             let iso_after = observe(git, ws, &iso_subject, patterns)?;

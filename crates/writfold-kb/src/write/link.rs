@@ -96,7 +96,8 @@ pub fn link(session: &Session<'_>, l: &Link) -> Result<Plan> {
         .as_deref()
         .map(str::trim)
         .unwrap_or_default();
-    let bytes = object(&[
+    let author = crate::author::Stamp::for_workspace(session.ws);
+    let mut fields = vec![
         ("schema_version", Json::Int(1)),
         ("id", Json::Text(stem.clone())),
         ("type", Json::Text(rel.clone())),
@@ -105,7 +106,11 @@ pub fn link(session: &Session<'_>, l: &Link) -> Result<Plan> {
         ("status", Json::Text(status.clone())),
         ("evidence", Json::List(l.evidence.clone())),
         ("applicability", Json::Text(applicability.to_owned())),
-    ]);
+    ];
+    if author.witness != writfold_core::author::Witness::None {
+        fields.push(("author", Json::Text(author.format_line())));
+    }
+    let bytes = object(&fields);
     admit::admit(
         session,
         &admit::pending(

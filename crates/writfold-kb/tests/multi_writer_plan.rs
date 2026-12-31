@@ -13,7 +13,7 @@ use writfold_kb::write::Write;
 use writfold_kb::write::run::{Checkpoint, NewRun};
 
 const FLAG_GATE: &str = "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"sh\", \"-c\", \"test -e .flag\"]\ntimeout_seconds = 30\nscope = [\"src/**\"]\n";
-const REC_GATE: &str = "schema = \"writfold-gate/1\"\nid = \"backfill\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"research.backfilled\"]\n";
+const REC_GATE: &str = "schema = \"writfold-gate/1\"\nid = \"backfill\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"window.cited\"]\n";
 const PLAN_TWO: &str = "schema = \"writfold-plan/1\"\nname = \"work\"\ndescription = \"two steps\"\nsteps = [\"check: unit\", \"finish:\"]\n";
 const PLAN_REC: &str = "schema = \"writfold-plan/1\"\nname = \"work\"\ndescription = \"run-record\"\nsteps = [\"research: backfill\", \"implement: backfill\"]\n";
 

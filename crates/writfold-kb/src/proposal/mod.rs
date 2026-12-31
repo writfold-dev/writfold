@@ -22,6 +22,8 @@
 pub mod alias;
 mod alias_accept;
 pub mod codec;
+pub mod flow;
+mod flow_accept;
 mod inbox;
 pub mod lint;
 pub mod records;
@@ -39,6 +41,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 pub use alias::ProposeAlias;
+pub use flow::ProposeFlow;
 pub use inbox::{inbox, rows};
 pub use records::{ACT_SCHEMA, ActRecord, SETTLED_SCHEMA, Settlement};
 pub use store::{MARKER, Stores, TRACKED_DIR};

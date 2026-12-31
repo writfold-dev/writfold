@@ -405,7 +405,11 @@ fn proposed(proposal: &ProposalVerb) -> Offer<'_> {
             "`--tracked` writes under .writfold/, whose files the session pinned at its start",
             "leave `--tracked` out; the proposal is queued locally",
         ),
-        ProposalVerb::Propose(_) | ProposalVerb::Alias(_) => Hold::Writes,
+        ProposalVerb::Flow(p) if p.store == Some(Store::Tracked) => kept(
+            "`--tracked` writes under .writfold/, whose files the session pinned at its start",
+            "leave `--tracked` out; the flow proposal is queued locally",
+        ),
+        ProposalVerb::Propose(_) | ProposalVerb::Alias(_) | ProposalVerb::Flow(_) => Hold::Writes,
         ProposalVerb::List | ProposalVerb::Show { .. } => Hold::Reads,
         ProposalVerb::Accept { .. } | ProposalVerb::Drop { .. } => kept(
             "review of the queue is a person's",

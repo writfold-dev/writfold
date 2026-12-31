@@ -42,6 +42,7 @@ fn owes(ws: &Workspace, cwd: &Path, q: &Require) -> String {
         Require::DeliveryReady(Some(mode)) => format!("delivery ready ({mode})"),
         Require::Prepared(profile) => format!("an invocation prepared from {profile}"),
         Require::Gate(id) => format!("the gate {id} met"),
+        Require::RecordSettled(id) => format!("the settled record {id}"),
         Require::Never => "nothing: it is always refused".into(),
         Require::Saw(kind, pattern, qual) => {
             let skill = (format!("{kind:?}") == "Skill").then_some(pattern.as_str());

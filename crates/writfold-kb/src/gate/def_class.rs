@@ -247,11 +247,18 @@ pub(super) fn require(c: &mut Check<'_>, class: &str) -> Option<Vec<String>> {
     let items = c.need_list(
         "require",
         "a run-record gate",
-        "require = [\"run.reflected\"]",
+        "require = [\"window.cited\"]",
     )?;
     let known = crate::plan::records::REQUIREMENTS;
+    let retired = crate::plan::records::RETIRED;
     for (n, item) in items.iter().enumerate() {
-        if !known.contains(&item.str()) {
+        if retired.contains(&item.str()) {
+            let why = format!("built-in requirement {:?} is retired", item.str());
+            let d = c.error("value.unknown", Some(item.span), why);
+            d.label("retired built-in requirement");
+            d.help(crate::plan::records::retired_help(item.str()));
+            ok = false;
+        } else if !known.contains(&item.str()) {
             let why = format!("unknown requirement {:?}", item.str());
             c.unknown_value(
                 item.span,

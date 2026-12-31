@@ -16,7 +16,7 @@
 | Gate | `.writfold/gates/*.toml` (`writfold-gate/1`): `vocabulary` and `decommission` run a command, `reflected` judges the run's records, `ticketed` declares `premises = ["HBR-7"]` (section 6b) | you |
 | Evidence | receipts `runs/RUN/gates/*.json` (`writfold-gate-receipt/1`), and `writfold_change` on a record that crossed a gated edge | `gate run`, `status --set` |
 | Reliance on a declaration | a `kind=vocab` citation token in a checkpoint entry | `cite make --kind vocab` |
-| Reflection | checkpoint entries `reflection:` and `no proposal:` in `runs/RUN/checkpoint.md`, judged by the `run.reflected` check | you or an agent, with `checkpoint` |
+| Reflection | checkpoint entries `reflection:` and `no proposal:` in `runs/RUN/checkpoint.md`, judged by an ordinary `reflected` gate | you or an agent, with `checkpoint` |
 | Improvement | a Git change to a vocabulary file, on a branch, merged after its diff is read | you, in Git |
 
 The tool in this journey is `writfold kb` and nothing else; a gate runs a command and records how it exited. No skill ran. The bundled [`writfold:evaluate`](skills.md) skill writes the same kind of reflection entries, and what a declaration or a receipt shows is only that the entry or the command exists, never that a tool was used well or a skill was followed.

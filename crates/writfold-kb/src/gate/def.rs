@@ -64,8 +64,8 @@ pub struct Definition {
     pub origin: Origin,
     pub judges: Judges,
     pub instructions: Option<Instructions>,
-    /// A run-record gate's built-in requirements (`research.backfilled`,
-    /// `run.reflected`); empty for every other class.
+    /// A run-record gate's built-in window requirements (`window.cited`); empty
+    /// for every other class.
     pub require: Vec<String>,
     /// Files named through `{gate}/…` in `argv`, with their digests.
     pub files: Vec<(String, String)>,

@@ -23,6 +23,8 @@ pub enum ProposalVerb {
     Propose(Box<Propose>),
     /// `propose alias TARGET --phrase P` (#22).
     Alias(Box<super::ProposeAlias>),
+    /// `propose flow ID --from FILE [--reason TEXT]` (#1888).
+    Flow(Box<super::ProposeFlow>),
     List,
     Show {
         id: String,

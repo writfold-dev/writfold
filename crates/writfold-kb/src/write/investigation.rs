@@ -66,7 +66,10 @@ pub fn plan(session: &Session<'_>, i: &Investigation) -> Result<Plan> {
     let (tickets, alerts) = (list(&tickets), list(&i.alerts));
     let (assets, signatures) = (list(&i.assets), list(&i.signatures));
     let summary = i.summary.as_deref().map(str::trim).unwrap_or_default();
-    let fields = [
+    let author = crate::author::Stamp::for_workspace(session.ws);
+    let author_line =
+        (author.witness != writfold_core::author::Witness::None).then(|| author.format_line());
+    let mut fields = vec![
         ("id", Some(id.as_str())),
         ("title", Some(title.as_str())),
         ("trigger", Some(trigger.as_str())),
@@ -79,6 +82,9 @@ pub fn plan(session: &Session<'_>, i: &Investigation) -> Result<Plan> {
         ("updated", Some(date.as_str())),
         ("summary", Some(summary)),
     ];
+    if let Some(line) = &author_line {
+        fields.push(("author", Some(line.as_str())));
+    }
     let question = i.question.as_deref().map(str::trim).unwrap_or_default();
     let sections: Vec<(&str, &str)> = SECTIONS
         .iter()

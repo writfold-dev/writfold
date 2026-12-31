@@ -148,7 +148,7 @@ fn a_checklist_definition_takes_items_and_no_command() -> Result<(), String> {
         ("version = 1", "version = 1\nargv = [\"true\"]"),
         ("version = 1", "version = 1\ntimeout_seconds = 5"),
         ("version = 1", "version = 1\nsubject = \"candidate\""),
-        ("version = 1", "version = 1\nrequire = [\"run.reflected\"]"),
+        ("version = 1", "version = 1\nrequire = [\"window.cited\"]"),
         (
             "items = [\"errors: errors are handled\", \"perf: no new allocation\"]\n",
             "",
@@ -183,5 +183,16 @@ fn ages_as_names_a_kind_on_repository_command_gates_and_joins_the_digest() -> Re
     let candidate = "schema = \"writfold-gate/1\"\nid = \"lang\"\nversion = 1\nclass = \"mechanical\"\nsubject = \"candidate\"\nargv = [\"sh\", \"{candidate}\"]\ntimeout_seconds = 10\nages_as = \"ci\"\n";
     let refused = read(candidate, "lang", nowhere);
     assert!(refused.is_err_and(|e| e.contains("not taken by candidate gates")));
+    // Retired built-in requirements (#1888) are refused with guidance to `--example learn`.
+    for retired in ["research.backfilled", "run.reflected"] {
+        let legacy = format!(
+            "schema = \"writfold-gate/1\"\nid = \"legacy\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"{retired}\"]\n"
+        );
+        let err = read(&legacy, "legacy", nowhere).err().unwrap_or_default();
+        assert!(
+            err.contains("retired") && err.contains("--example learn"),
+            "{retired}: {err}"
+        );
+    }
     Ok(())
 }

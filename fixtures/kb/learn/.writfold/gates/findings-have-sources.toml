@@ -1,0 +1,10 @@
+# Starter gate for `flow learn` (`grown` step). Edit or delete freely.
+schema = "writfold-gate/1"
+id = "findings-have-sources"
+version = 1
+class = "mechanical"
+argv = ["sh", "{gate}/findings-have-sources.sh"]
+workdir = "."
+timeout_seconds = 60
+scope = ["src/**", "services/**", "crates/**", "apps/**", "lib/**"]
+description = "the run recorded sourced findings (or an explicit no findings)"

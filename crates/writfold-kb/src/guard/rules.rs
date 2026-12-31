@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 21] = [
+pub const REQUIREMENTS: [&str; 22] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
@@ -28,6 +28,7 @@ pub const REQUIREMENTS: [&str; 21] = [
     "delivery.ready",
     "delivery.ready:<mode>",
     "gate:<id>",
+    "record.settled:<id>",
     "step.met",
     "step.settled",
     "plan.fresh",

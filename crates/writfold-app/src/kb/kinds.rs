@@ -73,11 +73,11 @@ pub static RECORD: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
         .collect()
 });
 
-/// [`PROPOSE`] and `propose alias`'s `--phrase` (#22), refused for every
-/// other kind.
+/// [`PROPOSE`] plus `propose alias`'s `--phrase` (#22) and `propose flow`'s
+/// `--from` / `--reason` (#1888), refused for every other kind.
 pub static PROPOSE_ALIAS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
     let mut all = PROPOSE.clone();
-    all.push("phrase");
+    all.extend(["phrase", "from", "reason"]);
     all
 });
 

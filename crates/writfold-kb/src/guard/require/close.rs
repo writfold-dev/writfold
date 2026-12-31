@@ -40,6 +40,7 @@ pub(crate) fn for_run(
         declared: None,
         prepared: None,
         delivery: None,
+        settled_records: std::collections::BTreeMap::new(),
     };
     if requires
         .iter()

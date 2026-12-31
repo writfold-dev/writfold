@@ -1,0 +1,10 @@
+# Starter gate for `flow learn` (`reflected` step). Edit or delete freely.
+schema = "writfold-gate/1"
+id = "reflection-written"
+version = 1
+class = "mechanical"
+argv = ["sh", "{gate}/reflection-written.sh"]
+workdir = "."
+timeout_seconds = 60
+scope = ["src/**", "services/**", "crates/**", "apps/**", "lib/**"]
+description = "the run holds a reflection entry and a proposal or an explicit none"

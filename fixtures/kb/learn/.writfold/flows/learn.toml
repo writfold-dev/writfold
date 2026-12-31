@@ -1,0 +1,20 @@
+# Starter flow: growing the knowledge base and reflecting on a run.
+# These files are ordinary definitions you can edit or delete.
+schema = "writfold-flow/1"
+id = "learn"
+title = "What stays from this task"
+words = ["learn", "reflect"]
+steps = ["grown", "reflected"]
+
+[[step]]
+id = "grown"
+skill = "grow-kb"
+gates = ["findings-have-sources"]
+writes = ["runs/**", ".writfold/proposals/**"]
+
+[[step]]
+id = "reflected"
+skill = "reflect"
+gates = ["reflection-written"]
+owes = ["grown"]
+writes = ["runs/**", ".writfold/proposals/**"]

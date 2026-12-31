@@ -102,8 +102,11 @@ cat > .writfold/gates/reflected.toml <<'TOML'
 schema = "writfold-gate/1"
 id = "reflected"
 version = 1
-class = "run-record"
-require = ["run.reflected"]
+class = "mechanical"
+argv = ["sh", "-c", "TMP=$(mktemp); trap 'rm -f \"$TMP\"' EXIT; for f in \"$WRITFOLD_KB\"/runs/*/*/checkpoint.md \"$WRITFOLD_KB\"/runs/*/*/checkpoints/*.md \"$WRITFOLD_KB\"/runs/*/checkpoint.md \"$WRITFOLD_KB\"/runs/*/checkpoints/*.md; do [ -f \"$f\" ] && cat \"$f\" >> \"$TMP\"; done; grep -Eiq '^[[:space:]]*reflection:' \"$TMP\" && grep -Eiq '^[[:space:]]*no proposal' \"$TMP\""]
+workdir = "."
+timeout_seconds = 60
+scope = ["inventory/**"]
 description = "the run holds a reflection entry and a proposal or an explicit none"
 TOML
 cat > .writfold/plans/retire.toml <<'TOML'

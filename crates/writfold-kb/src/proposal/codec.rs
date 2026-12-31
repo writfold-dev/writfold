@@ -40,6 +40,7 @@ pub fn allowed_keys(kind: &str) -> Option<&'static [&'static str]> {
             "summary",
             "question",
         ]),
+        super::flow::KIND => Some(&["flow", "path", "content", "base_digest", "reason"]),
         _ => None,
     }
 }
@@ -197,6 +198,7 @@ pub fn summary(kind: &str, args: &Map<String, Value>) -> String {
         "decision" => format!("decision: {}", get("title")),
         "investigation" => format!("investigation: {}", get("title")),
         super::alias::KIND => super::alias::summary(args),
+        super::flow::KIND => super::flow::summary(args),
         _ => format!("link {} {} → {}", get("type"), get("from"), get("to")),
     }
 }

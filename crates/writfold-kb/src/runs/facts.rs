@@ -82,6 +82,7 @@ pub enum FactKind {
     Never,
     Prepared,
     DeliveryReady,
+    RecordSettled,
 }
 
 /// KB-relative path prefixes (and special markers) each fact family is derived
@@ -128,6 +129,19 @@ pub fn derived_paths(kind: FactKind) -> &'static [&'static str] {
             ".writfold/agents/",
             ".writfold/sources/",
             ".writfold/vocabulary/",
+            "",
+        ],
+        FactKind::RecordSettled => &[
+            "runs/",
+            ".writfold/gates/",
+            ".writfold/kept-acceptances.json",
+            "inventory/",
+            "proposals/",
+            "ktlo/",
+            "investigations/",
+            "signatures/",
+            "runbooks/",
+            "corrections/",
             "",
         ],
     }

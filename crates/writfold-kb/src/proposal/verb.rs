@@ -41,6 +41,10 @@ pub fn execute(
             answer = super::alias::propose(&session, &stores, p, probe)?;
             ("propose-alias", vec![p.target.clone(), p.phrase.clone()])
         }
+        ProposalVerb::Flow(p) => {
+            answer = super::flow::propose(&session, &stores, p, &request.cwd, probe, now)?;
+            ("propose-flow", vec![p.flow.clone()])
+        }
         ProposalVerb::List => {
             let all = stores.pending();
             answer.rows = all.iter().map(inbox::row).collect();
@@ -69,6 +73,8 @@ fn show(stores: &Stores, id: &str) -> Result<Answer> {
     if let Some(found) = stores.find(id)? {
         if found.proposal.kind == super::alias::KIND {
             answer.rows.push(super::alias::row(&found));
+        } else if found.proposal.kind == super::flow::KIND {
+            answer.rows.push(super::flow::row(&found));
         } else {
             let mut row = inbox::row(&found);
             row.more.push(More {
@@ -153,7 +159,7 @@ fn existing(stores: &Stores, id: &str) -> Result<Pending> {
     })
 }
 
-fn commit_rel(ws: &Workspace, verb: &str, rels: &[String]) -> Result<()> {
+pub(super) fn commit_rel(ws: &Workspace, verb: &str, rels: &[String]) -> Result<()> {
     if rels.is_empty() {
         return Ok(());
     }
@@ -168,7 +174,7 @@ fn commit_rel(ws: &Workspace, verb: &str, rels: &[String]) -> Result<()> {
     crate::write::commit::made(ws, verb, &ops)
 }
 
-fn write_queued(
+pub(super) fn write_queued(
     session: &Session<'_>,
     stores: &Stores,
     store: Store,
@@ -290,7 +296,7 @@ fn validate_write(session: &Session<'_>, write: &Write) -> Result<()> {
     }
 }
 
-fn resolve_run(session: &Session<'_>, run: Option<&str>) -> Result<Option<String>> {
+pub(super) fn resolve_run(session: &Session<'_>, run: Option<&str>) -> Result<Option<String>> {
     match run {
         Some(named) => Ok(Some(write::run::target(session, Some(named))?.id)),
         None => Ok(
@@ -353,6 +359,9 @@ fn accept(
     now: i64,
 ) -> Result<Output> {
     let found = existing(stores, id)?;
+    if found.proposal.kind == super::flow::KIND {
+        return super::flow_accept::accept(ws, tool, request, probe, stores, &found, now);
+    }
     let stamp = Stamp::for_workspace(ws);
     let policy = kb_policy(&ws.root);
     check_accept(

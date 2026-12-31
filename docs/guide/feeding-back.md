@@ -308,11 +308,16 @@ writfold kb runs --idle 14d --plan --json |
 
 Then review the change with `git diff` in the KB and commit it.
 
-## Checking that write-back happened
+## Growing the KB and reflecting as ordinary flows
 
-Two run-record checks ([gates](gates.md#run-record-checks)) judge the run's own records, and a plan step can owe them ([run-graph](run-graph.md)):
+Growing the knowledge base and reflecting on a run are ordinary flows, not built-in step requirements (`research.backfilled` and `run.reflected` are retired). `writfold kb init --example learn` writes starter files you can edit or delete:
 
-- **`research.backfilled`**: since the step began, a KB record was written or changed, or a checkpoint entry holds a citation token.
-- **`run.reflected`**: a checkpoint entry starts with `reflection:`, and the run has a pending proposal, a KB record written in the step (an accepted proposal), or a line starting `no proposal`.
+- **`.writfold/flows/learn.toml`**: two steps — `grown` (skill `grow-kb`, gate `findings-have-sources`) and `reflected` (skill `reflect`, gate `reflection-written`), writing only under `runs/` and `.writfold/proposals/` so `learn` never undoes earlier code checks.
+- **`findings-have-sources`**: an editable mechanical gate passing when the run holds sourced claims (citations to existing files) or an explicit `no findings` line.
+- **`reflection-written`**: an editable mechanical gate passing when the run holds a `reflection:` checkpoint entry and either a proposal (record or flow change) or an explicit `no proposal` line.
 
-They show that something was written, not that it is good; pair each with an attested gate whose instructions say what a good backfill or reflection covers. A required template ([run-graph](run-graph.md#required-steps), `.writfold/plans/required.toml`) is spliced into every new plan, so these steps are owed without the agent choosing a plan that names them; `fixtures/kb/required-steps` is a worked example. The [`writfold:evaluate`](skills.md#the-bundled-skill-writfoldevaluate) skill is the wrap-up that fills them: a `reflection:` entry, up to three cited proposals or a `no proposal:` line, the reflect step's gates and `plan advance`.
+Findings written by a model (`author: model` — whether through `record`, `propose`, or `proposals accept` by another model session) stay claims until verified by a mechanical gate receipt (`gate run <gate> --record <id>`) or settled by an operator (`author: operator` or kept). They never meet a flow's `record.settled:<id>` requirement, and any settled record goes stale as soon as its cited subject bytes move.
+
+A reflection can propose a change to a flow with `writfold kb propose flow <id> --from <file> [--reason <text>] [--run <run>]`: the proposal waits in `proposals/` without altering `.writfold/flows/<id>.toml`, and only an operator can accept it with `writfold kb proposals accept <id>`.
+
+For a plan step that wants a generic per-step window check, `class = "run-record"` offers `require = ["window.cited"]` ([gates](gates.md#run-record-checks)). The [`writfold:evaluate`](skills.md#the-bundled-skill-writfoldevaluate) skill walks the reflection loop over a plan.

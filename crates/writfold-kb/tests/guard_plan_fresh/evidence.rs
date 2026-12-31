@@ -55,7 +55,7 @@ fn only_done_steps_in_live_rounds_count() -> TestResult {
 #[test]
 fn a_run_record_gate_keeps_its_closed_window() -> TestResult {
     let w = guarded()?;
-    let backfill = "schema = \"writfold-gate/1\"\nid = \"backfill\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"research.backfilled\"]\n";
+    let backfill = "schema = \"writfold-gate/1\"\nid = \"backfill\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"window.cited\"]\n";
     definition(&w, "backfill", backfill)?;
     set(&w, &["read: backfill", "later: backfill"])?;
     edit(&w)?;

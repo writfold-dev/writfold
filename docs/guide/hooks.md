@@ -487,7 +487,7 @@ writfold kb delta --since-mark "$session" >/dev/null 2>&1; code=$?
 jq -n '{decision: "block", reason: "Nothing was written to the KB this session: record what you found (writfold kb record, checkpoint or propose), or say why not."}'
 ```
 
-As with the gate recipe above, it honours `stop_hook_active` and lets the turn end on exit 3, so a session without a mark is never wedged. Another harness calls `writfold kb delta --mark NAME` at its own start. The per-run form of the question is already a gate: a `run-record` gate with `research.backfilled` ([gates](gates.md#run-record-checks)).
+As with the gate recipe above, it honours `stop_hook_active` and lets the turn end on exit 3, so a session without a mark is never wedged. Another harness calls `writfold kb delta --mark NAME` at its own start. The per-run form of the question is an ordinary gate (`findings-have-sources` from `writfold kb init --example learn`) or a `run-record` gate with `window.cited` ([gates](gates.md#run-record-checks)).
 
 ### Definitions with errors
 

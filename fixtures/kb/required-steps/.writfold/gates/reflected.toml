@@ -1,10 +1,13 @@
-# A run-record check: a checkpoint entry starts "reflection:", and the run
-# has a proposal, an accepted one, or a line starting "no proposal". It
-# shows that a reflection was written, not that it is good: the attested
-# gate `reflection` carries what a good one covers.
+# An ordinary gate: a checkpoint entry starts "reflection:", and the run
+# has a proposal or a line starting "no proposal". It shows that a reflection
+# was written, not that it is good: the attested gate `reflection` carries
+# what a good one covers.
 schema = "writfold-gate/1"
 id = "reflected"
 version = 1
-class = "run-record"
-require = ["run.reflected"]
+class = "mechanical"
+argv = ["sh", "{gate}/reflected.sh"]
+workdir = "."
+timeout_seconds = 60
+scope = ["src/**"]
 description = "the run holds a reflection entry and a proposal or an explicit none"

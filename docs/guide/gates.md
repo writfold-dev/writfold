@@ -372,7 +372,7 @@ accept = ["satisfied"]
 
 ## Run-record checks
 
-A gate of class `run-record` runs no command: `gate run` judges the run's own records against the built-in requirements its `require` list names, and records a receipt like any other (exit status 0 for met, 1 for not met, with the reason as a note).
+A gate of class `run-record` runs no command: `gate run` judges the run's own records against the built-in window requirements its `require` list names, and records a receipt like any other (exit status 0 for met, 1 for not met, with the reason as a note).
 
 ```toml
 # .writfold/gates/backfilled.toml
@@ -380,14 +380,15 @@ schema = "writfold-gate/1"
 id = "backfilled"
 version = 1
 class = "run-record"
-require = ["research.backfilled"]    # research.backfilled | run.reflected
-description = "the research step wrote something back to the KB"
+require = ["window.cited"]
+description = "the step wrote a cited note or changed a KB record"
 ```
 
-- **`research.backfilled`**: since the step began, the KB's files outside `runs/` changed (a record was written or edited) or a checkpoint entry holds a citation token.
-- **`run.reflected`**: a checkpoint entry starts with `reflection:`, and the run has a pending proposal, a KB record written in the step (an accepted proposal), or a line starting `no proposal`.
+- **`window.cited`**: since the step began, the KB's files outside `runs/` changed (a record was written or edited) or a checkpoint entry in the step window holds a citation token.
 
-A run-record gate takes no `scope`, `subject`, `argv`, `workdir` or `timeout_seconds`. Its receipt binds the run-record digest of the window it judged: the current plan step's, from the event that began the step to now (the whole run when the run has no plan). Any change to the run's records in that window (a new checkpoint entry, a retrieval receipt, a KB file) makes it `stale`; once the step is done, its window is closed and the receipt keeps standing. `gate waive` sets one aside like any check; `gate attest` is refused, and `gate verify` answers `unverifiable` (there is no commit to re-run it at).
+The step-specific `research.backfilled` and `run.reflected` requirements are retired: growing the knowledge base and reflecting on a run are ordinary starter files (`writfold kb init --example learn`) with editable skills (`grow-kb`, `reflect`) and ordinary mechanical gates (`findings-have-sources`, `reflection-written`) that a person can change or delete.
+
+A run-record gate takes no `scope`, `subject`, `argv`, `workdir` or `timeout_seconds`. Its receipt binds the run-record digest of the window it judged: the current plan step's, from the event that began the step to now (the whole run when the run has no plan). Any change to the run's records in that window (a new checkpoint entry, a KB file) makes it `stale`; once the step is done, its window is closed and the receipt keeps standing. `gate waive` sets one aside like any check; `gate attest` is refused, and `gate verify` answers `unverifiable` (there is no commit to re-run it at).
 
 These checks show that something was written, not that it is good. Pair one with an attested gate whose instructions say what a good backfill or reflection covers: the check shows the record exists, the statement that someone read it against the guideline.
 

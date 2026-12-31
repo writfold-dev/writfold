@@ -164,7 +164,7 @@ fn bad_arguments_are_refused_before_anything_is_written() -> TestResult {
 #[test]
 fn propose_and_accept_write_the_bytes_record_writes() -> TestResult {
     let direct = world(&[])?;
-    direct.run(&direct.request(record(call())))?;
+    direct.run(&direct.operator_request(record(call())))?;
     let w = world(&[])?;
     let propose = Verb::Proposal(ProposalVerb::Propose(Box::new(Propose {
         write: Write::Investigation(call()),

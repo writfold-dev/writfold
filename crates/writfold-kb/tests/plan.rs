@@ -21,8 +21,9 @@ const RUN: &str = "run-20261101T090000Z-a1b2c3";
 const UNIT: &str = "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"grep\", \"-q\", \"append\", \"src/ledger.rs\"]\ntimeout_seconds = 30\nscope = [\"src/ledger.rs\"]\n";
 const LINT: &str = "schema = \"writfold-gate/1\"\nid = \"lint\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 30\nscope = [\"src/**\"]\n";
 const REVIEW: &str = "schema = \"writfold-gate/1\"\nid = \"review\"\nversion = 1\nclass = \"attested\"\nscope = [\"src/**\"]\n";
-const BACKFILLED: &str = "schema = \"writfold-gate/1\"\nid = \"backfilled\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"research.backfilled\"]\n";
-const REFLECTED: &str = "schema = \"writfold-gate/1\"\nid = \"reflected\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"run.reflected\"]\n";
+const BACKFILLED: &str = "schema = \"writfold-gate/1\"\nid = \"backfilled\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"window.cited\"]\n";
+const REFLECTED: &str = "schema = \"writfold-gate/1\"\nid = \"reflected\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"sh\", \"{gate}/reflected.sh\"]\ntimeout_seconds = 30\nscope = [\"src/**\"]\n";
+const REFLECTED_SH: &str = "#!/bin/sh\nset -eu\nTMP=$(mktemp)\ntrap 'rm -f \"$TMP\"' EXIT\n[ -f \"$WRITFOLD_KB/runs/$WRITFOLD_RUN/checkpoint.md\" ] && cat \"$WRITFOLD_KB/runs/$WRITFOLD_RUN/checkpoint.md\" >> \"$TMP\"\nfor f in \"$WRITFOLD_KB/runs/$WRITFOLD_RUN\"/checkpoints/*.md; do [ -f \"$f\" ] && cat \"$f\" >> \"$TMP\"; done\ngrep -Eiq '^[[:space:]]*reflection:' \"$TMP\" && grep -Eiq '^[[:space:]]*no proposal' \"$TMP\"\n";
 pub const CHANGE: &str = "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\n  \"research: backfilled\",\n  \"implement: unit\",\n  \"review: review\",\n  \"reflect: reflected\",\n]\n";
 
 fn stable(text: &str) -> String {
@@ -71,6 +72,7 @@ pub fn define(w: &World) -> TestResult {
     ] {
         put(&w.kb.join(format!(".writfold/gates/{id}.toml")), text)?;
     }
+    put(&w.kb.join(".writfold/gates/reflected.sh"), REFLECTED_SH)?;
     put(&w.kb.join(".writfold/plans/change.toml"), CHANGE)
 }
 
@@ -246,7 +248,7 @@ fn finish(w: &World) -> TestResult {
     call(w, Verb::Gate(say))?;
     assert_eq!(plan(w, "advance")?.1, 0);
     let (text, exit) = gate(w, "reflected")?;
-    assert!(exit == 2 && text.contains("reflection:"), "{text}");
+    assert!(exit == 2 && text.contains("[failed]"), "{text}");
     note(
         w,
         "Reflection: the plan's steps were the right size.\nNo proposal: nothing to change.",

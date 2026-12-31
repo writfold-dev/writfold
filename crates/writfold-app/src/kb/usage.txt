@@ -51,7 +51,7 @@ verbs:
   export [--run ID] [--project P] [--repo DIR]
                                    one JSON document (writfold-export/2) of the --json answers a
                                    viewer needs, each with its command and exit; render it any way
-  init [DIR] [--example research-policy|delivery|agent|vocabulary|strict] [--dry-run]
+  init [DIR] [--example research-policy|delivery|agent|vocabulary|strict|learn] [--dry-run]
                                    make DIR (default: here) a KB: inventory/assets/.gitkeep, and with
                                    --example an editable example policy; create-new only, never commits
   migrate [--dry-run]              migrate an existing KB once (.writfold/kb.toml, local worktree
@@ -154,6 +154,9 @@ proposals (record calls not yet made, in a local untracked queue; at most 10 per
                                    (the default when .writfold/proposals/.tracked exists)
   propose alias TARGET --phrase P  a lookup miss you report: P is looked up again; queued locally
                                    only when TARGET is not in its first five rows (exit 2 otherwise)
+  propose flow ID --from FILE [--reason TEXT] [--session S] [--run ID] [--tracked|--local]
+                                   propose a change to .writfold/flows/ID.toml; leaves the active
+                                   flow unchanged until an operator runs proposals accept
   proposals [list] | proposals show|accept|drop <id>
                                    accept replays it through record (refused on a stale citation)
 

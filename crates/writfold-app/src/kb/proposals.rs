@@ -72,8 +72,12 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
 pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result<Verb, String>> {
     let verb = match (name, positional) {
         ("propose", [kind, rest @ ..]) if kind == "alias" => super::propose_alias::verb(common, rest),
+        ("propose", [kind, rest @ ..]) if kind == "flow" => super::propose_flow::verb(common, rest),
         ("propose", [_, ..]) if get(common, "phrase").is_some() => {
             Err("--phrase goes with propose alias".into())
+        }
+        ("propose", [_, ..]) if get(common, "from").is_some() || get(common, "reason").is_some() => {
+            Err("--from and --reason go with propose flow".into())
         }
         ("propose", [kind, rest @ ..]) => (super::kinds::check("propose", kind, common))
             .and_then(|()| store(common))
@@ -90,7 +94,7 @@ pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result
                 })
             }),
         ("propose", []) => {
-            Err("usage: propose ticket|decision|link|investigation … (as record) | propose alias TARGET --phrase PHRASE".into())
+            Err("usage: propose ticket|decision|link|investigation … (as record) | propose alias TARGET --phrase PHRASE | propose flow ID --from FILE [--reason TEXT]".into())
         }
         ("proposals", [] | [_]) => {
             let sub = positional.first().map_or("list", String::as_str);

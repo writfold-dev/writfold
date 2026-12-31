@@ -148,7 +148,23 @@ fn check_call(obj: &Map<String, Value>, id: &str, legacy: bool, sink: &mut Sink<
             "id does not match call digest".into(),
         );
     }
-    if let Err(e) = codec::decode(kind, args) {
+    if kind == super::flow::KIND {
+        let flow = args.get("flow").and_then(Value::as_str).unwrap_or_default();
+        let path = args.get("path").and_then(Value::as_str).unwrap_or_default();
+        let content = args
+            .get("content")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if path != format!("{}/{flow}.toml", super::flow::FLOW_DIR) {
+            sink.error(
+                "proposal.call",
+                None,
+                format!("flow proposal path {path:?} does not match flow {flow:?}"),
+            );
+        } else if let Err(e) = super::flow::validate_flow_toml(flow, content, path) {
+            sink.error("proposal.call", None, format!("invalid flow proposal: {e}"));
+        }
+    } else if let Err(e) = codec::decode(kind, args) {
         sink.error("proposal.call", None, format!("invalid call: {e}"));
     }
     for (key, val) in args {

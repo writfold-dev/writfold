@@ -318,6 +318,8 @@ fn rerun(
         // The base commit the receipt recorded, not today's resolution.
         base: r.base.as_ref().map(|b| b.commit.as_str()),
         record: r.record.as_ref().map(|a| a.id.as_str()),
+        kb: (r.origin != "repo").then_some(ws.root.as_path()),
+        run: (r.origin != "repo").then_some(r.run.as_str()),
     };
     let guard = guard_of(ws, r, starting).map(|g| g.holding(before.submodules()));
     let e = exec::execute(

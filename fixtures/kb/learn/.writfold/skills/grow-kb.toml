@@ -1,0 +1,4 @@
+# Starter skill for the `grown` step of `flow learn`. Edit or delete freely.
+schema = "writfold-skill/1"
+id = "grow-kb"
+instructions_file = ".writfold/skills/grow-kb.md"

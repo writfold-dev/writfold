@@ -19,7 +19,7 @@ fn configured(steps: &str) -> TestResult<World> {
     put(
         &w,
         ".writfold/gates/backfill.toml",
-        "schema = \"writfold-gate/1\"\nid = \"backfill\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"research.backfilled\"]\n",
+        "schema = \"writfold-gate/1\"\nid = \"backfill\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"window.cited\"]\n",
     )?;
     put(
         &w,

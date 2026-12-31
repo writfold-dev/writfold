@@ -2,10 +2,10 @@
 rfc: "2026-12-27-followed-flows"
 title: "Flows that were followed: skill, gate and flow, and three calculi with one bridge"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-31
 issue: "https://github.com/writfold-dev/writfold/issues/1880"
 milestone: "Harness: backlog"
 supersedes: []
@@ -347,7 +347,7 @@ building.
 | 3 | [#1885](https://github.com/writfold-dev/writfold/issues/1885) | Guidelines with `applies_to`, live for each file | M | no | yes |
 | 4 | [#1886](https://github.com/writfold-dev/writfold/issues/1886) | Flows in flows, host steps, the lint against deadlock and subject undo | M | no | in part |
 | 5 | [#1887](https://github.com/writfold-dev/writfold/issues/1887) | The calculus of flows and the bridge in `proofs/` | L | **yes** | |
-| 6 | [#1888](https://github.com/writfold-dev/writfold/issues/1888) | Growing the KB and reflection as ordinary flows; built-in `run.reflected` retired | M | no | yes |
+| 6 | [#1888](https://github.com/writfold-dev/writfold/issues/1888) | Growing the KB and reflection as ordinary flows; built-in `run.reflected` / `research.backfilled` retired (`writfold kb init --example learn`, `record.settled:<id>`, `propose flow`) — built | M | no | yes |
 | — | [#1889](https://github.com/writfold-dev/writfold/issues/1889) | Sealed gates an agent cannot edit, with a measured mutant-catch rate (experiment first) | M | experiment: no | in part |
 
 Steps 0, 1, the first slice of 2, 3, 4 and 6 compile to or compose what
@@ -430,3 +430,16 @@ its records stay.
   stays a gate).
 - 2026-12-27: accepted under the owner's standing policy (the owner
   accepts RFCs by default and reviews afterwards), for [#1880](https://github.com/writfold-dev/writfold/issues/1880).
+- 2026-12-31: implemented step 6 ([#1888](https://github.com/writfold-dev/writfold/issues/1888)):
+  retired built-in `run.reflected` and `research.backfilled` step
+  requirements (refused with guidance pointing to `--example learn`,
+  leaving `window.cited` as the generic step-window check); added the
+  editable starter `learn` flow (`writfold kb init --example learn`:
+  `learn.toml`, `grow-kb` and `reflect` skills, `findings-have-sources`
+  and `reflection-written` mechanical gates); stamped `author` on
+  witnessed KB writes and added `record.settled:<id>` enforcing
+  `loop_proves_no_claim` and `moved_subject_stales_settled` (only
+  operator-settled/kept records or fresh passing mechanical gate receipts
+  at matching cited bytes meet it); and added `writfold kb propose flow`
+  so reflections propose flow changes through `proposals/` without
+  altering `.writfold/flows/` until an operator accepts them.

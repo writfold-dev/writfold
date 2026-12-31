@@ -4,11 +4,11 @@ step fix#2/reproduce [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/spl
 step fix#2/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
 step reflect#3/reflect [later] gates: reflected, reflection @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
 plan incomplete step 1/4 open; 4 steps: 0 passed @runs/run-20261101T090000Z-a1b2c3/plan/
-# note: recorded runs/run-20261101T090000Z-a1b2c3/policy/pin-1-77c0a45f.json
+# note: recorded runs/run-20261101T090000Z-a1b2c3/policy/pin-1-62d05d9e.json
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/splice-research.1.json
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json
 # note: recorded runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
-# coverage=complete records=32/32 shown=5 omitted=0 steps=4 done=0 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:e98300bdfcf58aea8c4e303280b034c48104ed2a8e553fcb0b02b573b43513cd policy=same summary=incomplete kb=54a623d3fba3+dirty:4 index=refreshed:4 cursor=none q=e6ba4c4b79f1
+# coverage=complete records=32/32 shown=5 omitted=0 steps=4 done=0 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:9fbd85380dfc2c052c33e4089eefe1d90c2f168c62d4d29317d4b69c80774813 policy=same summary=incomplete kb=595e8213ab07+dirty:4 index=refreshed:4 cursor=none q=e6ba4c4b79f1
 # exit=0

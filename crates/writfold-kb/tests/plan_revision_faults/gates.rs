@@ -47,7 +47,7 @@ fn records() -> TestResult<World> {
 id = "{id}"
 version = 1
 class = "run-record"
-require = ["research.backfilled"]
+require = ["window.cited"]
 "#
             ),
         )?;

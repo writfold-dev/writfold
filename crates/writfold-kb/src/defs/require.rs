@@ -114,6 +114,10 @@ pub enum Require {
     /// when one is named) is ready (#475): met only when the run's
     /// candidates were all read, unmet by one that is not ready.
     DeliveryReady(Option<String>),
+    /// A KB record must stand as settled (gate-verified receipt or
+    /// operator-settled / kept) at matching cited subject bytes (#1888,
+    /// `FlowCalculus.settled`). Model findings never meet this requirement.
+    RecordSettled(String),
 }
 
 impl Require {
@@ -134,6 +138,7 @@ impl Require {
             Require::StepSettled => "step.settled".into(),
             Require::PlanFresh => "plan.fresh".into(),
             Require::Gate(id) => format!("gate:{id}"),
+            Require::RecordSettled(id) => format!("record.settled:{id}"),
             Require::Saw(kind, pattern, SawQual::Whole) => {
                 format!("saw:{}.whole:{pattern}", kind.name())
             }
@@ -168,6 +173,16 @@ impl Require {
                 .strip_prefix("invocation.prepared:")
                 .filter(|p| crate::write::is_slug(p))
                 .map(|p| Require::Prepared(p.to_owned())),
+            _ if text.starts_with("record.settled:") => text
+                .strip_prefix("record.settled:")
+                .filter(|id| {
+                    !id.is_empty()
+                        && id.bytes().all(|b| {
+                            b.is_ascii_alphanumeric()
+                                || matches!(b, b'-' | b'_' | b'.' | b'/' | b':')
+                        })
+                })
+                .map(|id| Require::RecordSettled(id.to_owned())),
             _ => text
                 .strip_prefix("gate:")
                 .filter(|id| crate::write::is_slug(id))

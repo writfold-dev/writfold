@@ -55,6 +55,9 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
             "this rule always takes its action (require = [\"never\"])".into(),
         ),
         Require::GatesMet => gates::met(facts),
+        Require::RecordSettled(id) => facts.settled_records.get(id).cloned().unwrap_or_else(|| {
+            Owed::of(Fact::Unknown, format!("record.settled:{id} was not judged"))
+        }),
         Require::Gate(id) => match &facts.gates {
             None => Owed::of(
                 gate_fact(Looked::No, false, false),

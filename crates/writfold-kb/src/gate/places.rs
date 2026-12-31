@@ -43,6 +43,10 @@ pub struct Places<'a> {
     /// The record a `gate run --record` is about, handed to the command as
     /// `WRITFOLD_RECORD` (#317).
     pub record: Option<&'a str>,
+    /// The KB root, handed to repository gate commands as `WRITFOLD_KB`.
+    pub kb: Option<&'a Path>,
+    /// The current run ID, handed to repository gate commands as `WRITFOLD_RUN`.
+    pub run: Option<&'a str>,
 }
 
 /// One placeholder found in an argument: its text and byte offset.
@@ -227,6 +231,8 @@ mod tests {
             source: None,
             base: Some("91c2d0a41f3e"),
             record: None,
+            kb: None,
+            run: None,
         };
         let argv = vec![
             "{gate}/a.sh".to_owned(),

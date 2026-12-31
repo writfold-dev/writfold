@@ -21,12 +21,31 @@ use crate::session::Session;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-/// The built-in requirements a `require` list may name.
-pub const REQUIREMENTS: [&str; 2] = ["research.backfilled", "run.reflected"];
+/// The built-in window requirements a `run-record` gate's `require` list may
+/// name (#1888: step-specific `research.backfilled` and `run.reflected` are
+/// retired in favour of the starter `learn` flow and its editable gates).
+pub const REQUIREMENTS: [&str; 1] = ["window.cited"];
 
-/// Refuse an unknown or repeated requirement.
+/// Retired step-specific built-in requirements (#1888).
+pub const RETIRED: [&str; 2] = ["research.backfilled", "run.reflected"];
+
+/// Guidance shown when a gate file names a retired built-in requirement.
+pub fn retired_help(name: &str) -> String {
+    match name {
+        "research.backfilled" => "replace with the starter `learn` flow (`writfold kb init --example learn`) and its `findings-have-sources` gate, or use `window.cited` for a generic step-window check".to_owned(),
+        _ => "replace with the starter `learn` flow (`writfold kb init --example learn`) and its `reflection-written` gate".to_owned(),
+    }
+}
+
+/// Refuse an unknown, retired, or repeated requirement.
 pub fn known(require: &[String]) -> std::result::Result<(), String> {
     for (n, name) in require.iter().enumerate() {
+        if RETIRED.contains(&name.as_str()) {
+            return Err(format!(
+                "built-in requirement {name:?} is retired: {}",
+                retired_help(name)
+            ));
+        }
         if !REQUIREMENTS.contains(&name.as_str()) {
             return Err(format!(
                 "require {name:?} is not a built-in requirement ({})",
@@ -155,12 +174,6 @@ pub struct Verdict {
     pub findings: Vec<String>,
 }
 
-fn starts(line: &str, word: &str) -> bool {
-    line.trim_start()
-        .get(..word.len())
-        .is_some_and(|head| head.eq_ignore_ascii_case(word))
-}
-
 /// The run-record digest of a window: `saw`-based when `saw` is present
 /// (#1775), else legacy [`digest`].
 pub fn digest_for(
@@ -248,26 +261,18 @@ pub fn evaluate_for(
     let Some(sw) = saw else {
         return evaluate(require, begin, end, records);
     };
-    let (prior, in_window, kb_changed) = select_saw(sw, &end.kb, records);
-    let mut all_upto: Vec<&str> = prior;
-    all_upto.extend(in_window.iter().copied());
-    evaluate_entries(require, &in_window, &all_upto, kb_changed, end.proposals)
+    let (_prior, in_window, kb_changed) = select_saw(sw, &end.kb, records);
+    evaluate_entries(require, &in_window, kb_changed)
 }
 
-fn evaluate_entries(
-    require: &[String],
-    in_window: &[&str],
-    all_upto: &[&str],
-    kb_changed: bool,
-    proposals: u64,
-) -> Verdict {
+fn evaluate_entries(require: &[String], in_window: &[&str], kb_changed: bool) -> Verdict {
     let mut verdict = Verdict {
         pass: true,
         ..Verdict::default()
     };
     for name in require {
         let (met, evidence, missing) = match name.as_str() {
-            "research.backfilled" => {
+            "window.cited" => {
                 let cited = in_window
                     .iter()
                     .filter(|e| {
@@ -280,24 +285,17 @@ fn evaluate_entries(
                 (
                     n > 0,
                     n,
-                    "research.backfilled: since the step began, no KB record changed and no checkpoint holds a citation".to_owned(),
+                    "window.cited: since the step began, no KB record changed and no checkpoint holds a citation".to_owned(),
                 )
             }
-            _ => {
-                let reflected = all_upto.iter().filter(|e| starts(e, "reflection:")).count();
-                let answered = proposals > 0
-                    || kb_changed
-                    || all_upto
-                        .iter()
-                        .any(|e| e.lines().any(|l| starts(l, "no proposal")));
-                let missing = match (reflected > 0, answered) {
-                    (false, _) => "run.reflected: no checkpoint entry starts with \"reflection:\"",
-                    (true, _) => {
-                        "run.reflected: no proposal (pending, or accepted as a KB record in this step), and no line saying \"no proposal\""
-                    }
-                };
-                (reflected > 0 && answered, reflected, missing.to_owned())
-            }
+            other => (
+                false,
+                0,
+                format!(
+                    "unknown or retired requirement {other:?}: {}",
+                    retired_help(other)
+                ),
+            ),
         };
         verdict.evidence += evidence;
         if !met {
@@ -317,48 +315,9 @@ pub fn evaluate(
 ) -> Verdict {
     let upto_end = &records.entries[..upto(end.entries).min(records.entries.len())];
     let from = begin.map_or(0, |b| upto(b.entries)).min(upto_end.len());
-    let mut verdict = Verdict {
-        pass: true,
-        ..Verdict::default()
-    };
-    for name in require {
-        let (met, evidence, missing) = match name.as_str() {
-            "research.backfilled" => {
-                let cited = upto_end[from..]
-                    .iter()
-                    .filter(|e| {
-                        crate::parse::cite::tokens(e)
-                            .iter()
-                            .any(|c| !c.illustrative)
-                    })
-                    .count();
-                let kb = usize::from(begin.is_some_and(|b| b.kb != end.kb));
-                let n = cited + kb;
-                (n > 0, n, "research.backfilled: since the step began, no KB record changed and no checkpoint holds a citation".to_owned())
-            }
-            _ => {
-                let reflected = upto_end.iter().filter(|e| starts(e, "reflection:")).count();
-                let answered = end.proposals > 0
-                    || begin.is_some_and(|b| b.kb != end.kb)
-                    || upto_end
-                        .iter()
-                        .any(|e| e.lines().any(|l| starts(l, "no proposal")));
-                let missing = match (reflected > 0, answered) {
-                    (false, _) => "run.reflected: no checkpoint entry starts with \"reflection:\"",
-                    (true, _) => {
-                        "run.reflected: no proposal (pending, or accepted as a KB record in this step), and no line saying \"no proposal\""
-                    }
-                };
-                (reflected > 0 && answered, reflected, missing.to_owned())
-            }
-        };
-        verdict.evidence += evidence;
-        if !met {
-            verdict.pass = false;
-            verdict.findings.push(missing);
-        }
-    }
-    verdict
+    let in_window: Vec<&str> = upto_end[from..].iter().map(String::as_str).collect();
+    let kb_changed = begin.is_some_and(|b| b.kb != end.kb);
+    evaluate_entries(require, &in_window, kb_changed)
 }
 
 #[cfg(test)]
@@ -377,48 +336,32 @@ mod tests {
     }
 
     #[test]
-    fn requirements_pass_and_fail() {
+    fn requirements_pass_and_fail_and_retired_ones_refuse() {
         let need = |n: &str| vec![n.to_owned()];
-        assert!(known(&need("research.backfilled")).is_ok());
+        assert!(known(&need("window.cited")).is_ok());
+        assert!(
+            known(&need("research.backfilled"))
+                .is_err_and(|e| e.contains("retired") && e.contains("--example learn"))
+        );
+        assert!(
+            known(&need("run.reflected"))
+                .is_err_and(|e| e.contains("retired") && e.contains("--example learn"))
+        );
         assert!(known(&need("vibes")).is_err());
-        assert!(known(&[need("run.reflected"), need("run.reflected")].concat()).is_err());
+        assert!(known(&[need("window.cited"), need("window.cited")].concat()).is_err());
         let mut r = records(&["started"]);
         let begin = r.baseline();
         r.entries.push("looked around".into());
         let end = r.baseline();
-        assert!(!evaluate(&need("research.backfilled"), Some(&begin), &end, &r).pass);
+        assert!(!evaluate(&need("window.cited"), Some(&begin), &end, &r).pass);
         r.entries.push("read ⟦cite kind=src path=a.c⟧".into());
-        assert!(
-            evaluate(
-                &need("research.backfilled"),
-                Some(&begin),
-                &r.baseline(),
-                &r
-            )
-            .pass
-        );
+        assert!(evaluate(&need("window.cited"), Some(&begin), &r.baseline(), &r).pass);
         let mut kb = end.clone();
         kb.kb = "sha256:11".into();
-        assert!(evaluate(&need("research.backfilled"), Some(&begin), &kb, &r).pass);
+        assert!(evaluate(&need("window.cited"), Some(&begin), &kb, &r).pass);
         // A citation from before the step does not count for it.
         let before = r.baseline();
-        assert!(!evaluate(&need("research.backfilled"), Some(&before), &before, &r).pass);
-        let reflect = need("run.reflected");
-        assert!(!evaluate(&reflect, None, &r.baseline(), &r).pass);
-        r.entries.push("Reflection: the plan was too coarse".into());
-        let half = evaluate(&reflect, None, &r.baseline(), &r);
-        assert!(!half.pass && half.findings[0].contains("no proposal"));
-        // A pending proposal of the run answers it; so does a KB record
-        // written in the step (an accepted proposal).
-        let mut proposed = r.clone();
-        proposed.proposals = 1;
-        assert!(evaluate(&reflect, None, &proposed.baseline(), &proposed).pass);
-        let mut accepted = r.baseline();
-        accepted.kb = "sha256:22".into();
-        assert!(evaluate(&reflect, Some(&r.baseline()), &accepted, &r).pass);
-        r.entries
-            .push("reflection: fine\nNo proposal: nothing to change".into());
-        assert!(evaluate(&reflect, None, &r.baseline(), &r).pass);
+        assert!(!evaluate(&need("window.cited"), Some(&before), &before, &r).pass);
     }
 
     #[test]

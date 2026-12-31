@@ -1,4 +1,4 @@
-//! `kb init [DIR] [--example research-policy|delivery|agent|vocabulary|strict] [--dry-run]`: the shortest
+//! `kb init [DIR] [--example research-policy|delivery|agent|vocabulary|strict|learn] [--dry-run]`: the shortest
 //! path from an ordinary directory to a KB. The one `kb` verb that needs
 //! no KB. It creates `inventory/assets/.gitkeep` (the directory every verb
 //! looks for) and, with `--example`, an editable example policy. Every
@@ -131,13 +131,40 @@ const STRICT: [(&str, &str); 8] = [
     strict!(".writfold/guards/no-self-not-applicable.toml"),
 ];
 
+/// One file of the starter `learn` flow example (#1888), at the same path in
+/// the new KB.
+macro_rules! learn {
+    ($path:literal) => {
+        (
+            $path,
+            include_str!(concat!("../../../fixtures/kb/learn/", $path)),
+        )
+    };
+}
+
+/// What `init` writes with `--example learn`: the starter `flow learn` with its
+/// two skills (`grow-kb`, `reflect`) and two gates (`findings-have-sources`,
+/// `reflection-written`), all ordinary files to edit or delete.
+const LEARN: [(&str, &str); 9] = [
+    learn!(".writfold/flows/learn.toml"),
+    learn!(".writfold/skills/grow-kb.toml"),
+    learn!(".writfold/skills/grow-kb.md"),
+    learn!(".writfold/skills/reflect.toml"),
+    learn!(".writfold/skills/reflect.md"),
+    learn!(".writfold/gates/findings-have-sources.toml"),
+    learn!(".writfold/gates/findings-have-sources.sh"),
+    learn!(".writfold/gates/reflection-written.toml"),
+    learn!(".writfold/gates/reflection-written.sh"),
+];
+
 /// The examples `--example` names.
-pub const EXAMPLES: [&str; 5] = [
+pub const EXAMPLES: [&str; 6] = [
     "research-policy",
     "delivery",
     "agent",
     "vocabulary",
     "strict",
+    "learn",
 ];
 
 /// `kb init`'s arguments.
@@ -158,6 +185,7 @@ fn plan(example: Option<&str>) -> Result<Vec<(&'static str, &'static str)>> {
         Some("agent") => files.extend(AGENT),
         Some("vocabulary") => files.extend(VOCABULARY),
         Some("strict") => files.extend(STRICT),
+        Some("learn") => files.extend(LEARN),
         Some(other) => {
             return Err(KbError::Usage(format!(
                 "unknown example {other}; known: {}",
@@ -291,6 +319,7 @@ fn notes(init: &Init, commits: Vec<String>) -> Vec<String> {
     match init.example.as_deref() {
         Some("delivery") => notes.push("the delivery modes, deny lists, guard routes and plan are an example: these files are yours to edit or delete, and the built-in modes are unchanged".to_owned()),
         Some("vocabulary") => notes.push("the kinds, relations and lifecycle are an example: these files are yours to edit or delete; delete the directory and nothing is judged again".to_owned()),
+        Some("learn") => notes.push("the learn flow, skills and gates are an example: these files are yours to edit or delete, and Writfold reads only what they say".to_owned()),
         Some(_) => notes.push("the research policy is an example: these files are yours to edit or delete, and Writfold reads only what they say".to_owned()),
         None => {}
     }
