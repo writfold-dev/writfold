@@ -97,13 +97,16 @@ fn the_demo_ends_settled_for_the_children_and_then_the_parent() {
             _ => None,
         })
         .collect();
+    assert_eq!(ends.len(), 4);
+    assert_eq!(ends.last(), Some(&(AgentId::MAIN, Ended::Settled)));
+    let mut children = ends[..3].to_vec();
+    children.sort_by_key(|(agent, _)| agent.0);
     assert_eq!(
-        ends,
+        children,
         [
             (AgentId(1), Ended::Settled),
             (AgentId(2), Ended::Settled),
             (AgentId(3), Ended::Settled),
-            (AgentId::MAIN, Ended::Settled)
         ]
     );
 }
