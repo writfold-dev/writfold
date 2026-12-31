@@ -7925,3 +7925,490 @@ promises = "Any `Pool` run projects to a `StepsE` run for agent `i` whose journa
 law = "Calculus.Term.others_keep"
 why = "the driver's link is its own issue (#1735)"
 promises = "Under the world rely `∀ w v, E w v → v c = w c` and scope disjointness of other agents (`apart`), `Others` preserves cell `c`; combines with `pool_projects` and `frame_beside`."
+
+# --- Unified cell change admission and post-stop standing (#1737) ---
+
+[[local]]
+type = "native.change.cell.Rule"
+why = "closed list of rewrite rules for one cell write (Put, Splice, Delete, Move, Append), not a KB sort; changeRuleOf preserves all five"
+
+[[local]]
+type = "native.change.cell.CellWant"
+why = "unified preimage requirement of one cell write across files, refs, and records, not a KB sort; changeCellWantOf preserves all four"
+
+[[local]]
+type = "native.change.cell.CellStanding"
+why = "store reader standing for one unified cell write, not a KB sort; changeCellStandingOf preserves all four"
+
+[[local]]
+type = "native.change.cell.CellRefusal"
+why = "refusal reason for one unified cell write, not a KB sort; changeCellRefusalOf preserves all seven"
+
+[[local]]
+type = "native.change.cell.CellAdmit"
+why = "admission verdict for one unified cell write, not a KB sort; changeCellAdmitOf preserves both variants"
+
+[[local]]
+type = "native.change.cell.CellOutcome"
+why = "startup recovery observation of one cell (expected, actual, is_ancestor, readable), not a KB sort; changeCellOutcomeOf preserves all four fields"
+
+[[out]]
+function = "native.change.cell.admit_absent"
+why = "absent-cell branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements"
+
+[[out]]
+function = "native.change.cell.admit_stands_whole"
+why = "whole-view branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements"
+
+[[out]]
+function = "native.change.cell.admit_stands_named"
+why = "named-view branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements"
+
+[[out]]
+function = "native.change.cell.admit_stands"
+why = "standing-cell branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements"
+
+[[link]]
+function = "native.change.cell.admit_cell"
+runs = false
+issue = 1737
+implements = "Calculus.Change.admitCell"
+theorem = "Writfold.Core.Conform.change_admit_cell_implements"
+laws = [
+  "Calculus.Change.admit_cell_requires_scope",
+  "Calculus.Change.admit_cell_unknown_refused",
+  "Calculus.Change.admit_cell_digest_exact",
+  "Calculus.Change.admit_cell_whole_needs_whole",
+]
+
+[[link]]
+function = "native.change.cell.stands_after"
+runs = false
+issue = 1737
+implements = "Calculus.Change.standsAfter"
+theorem = "Writfold.Core.Conform.change_stands_after_implements"
+laws = [
+  "Calculus.Change.stands_after_writes_nothing",
+  "Calculus.Change.stands_after_exact",
+]
+
+[[law_out]]
+law = "Calculus.Change.change_cas"
+why = "abstract cell-store CAS law over Calculus.Term.Changes (#1737); Rust callers migrate in Wave 2"
+promises = "Every cell written by an admitted change held its declared preimage in the prior world."
+
+[[law_out]]
+law = "Calculus.Change.change_exact"
+why = "abstract cell-store exactness law over Calculus.Term.Changes (#1737)"
+promises = "After an admitted change every written cell holds its declared postimage."
+
+[[law_out]]
+law = "Calculus.Change.change_frame"
+why = "abstract cell-store frame law over Calculus.Term.Changes (#1737)"
+promises = "No cell unnamed by an admitted change moves."
+
+[[law_out]]
+law = "Calculus.Change.change_sound"
+why = "abstract cell-store soundness law over Calculus.Term.Changes (#1737)"
+promises = "An admitted change touches no cell outside the held scope."
+
+[[law_out]]
+law = "Calculus.Change.change_determined"
+why = "abstract cell-store determinism law over Calculus.Term.Changes (#1737)"
+promises = "The world after an admitted change is uniquely determined by the prior world and write list."
+
+[[law_out]]
+law = "Calculus.Change.change_complete"
+why = "abstract cell-store completeness law over Calculus.Term.Changes (#1737)"
+promises = "Any finite change within held cells is realized by a single Changes list."
+
+[[law_out]]
+law = "Calculus.Change.rewrite_cas"
+why = "abstract rule-carrying rewrite CAS law over Calculus.Term.Rewrites (#1737)"
+promises = "Every cell rewritten by a rule satisfied its want predicate in the prior world."
+
+[[law_out]]
+law = "Calculus.Change.rewrite_exact"
+why = "abstract rule-carrying rewrite exactness law over Calculus.Term.Rewrites (#1737)"
+promises = "Every rewritten cell holds its rule applied to the prior value."
+
+[[law_out]]
+law = "Calculus.Change.rewrite_determined"
+why = "abstract rule-carrying rewrite determinism law over Calculus.Term.Rewrites (#1737)"
+promises = "The world after a rewrite is fixed by the prior world and rule list."
+
+[[law_out]]
+law = "Calculus.Change.changes_iff_rewrites"
+why = "equivalence between constant-value Changes and constant-rule Rewrites (#1737)"
+promises = "A value change is the constant-rule special case of Rewrites."
+
+[[law_out]]
+law = "Calculus.Change.splice_is_change"
+why = "store bridge showing a file splice is a one-cell Rewrites (#1737)"
+promises = "A single-file splice is an instance of Rewrites that leaves every other cell untouched."
+
+[[law_out]]
+law = "Calculus.Change.create_is_change"
+why = "store bridge showing a create is a one-cell Changes over absent (#1737)"
+promises = "Creating a file or record is a one-cell Changes requiring absence."
+
+[[law_out]]
+law = "Calculus.Change.commit_is_change"
+why = "store bridge showing a Git ref commit is a one-cell Changes over the planned tip (#1737)"
+promises = "Moving a ref from its planned base to a built commit is a one-cell Changes."
+
+[[law_out]]
+law = "Calculus.Change.adopt_is_change"
+why = "store bridge showing child adoption is a multi-cell Changes over base preimages (#1737)"
+promises = "Adopting distinct child-changed files whose preimages match base is a multi-cell Changes."
+
+[[law_out]]
+law = "Calculus.Change.undo_is_a_change"
+why = "undo law showing reversing every written cell is a valid Changes restoring the prior world (#1737)"
+promises = "Reversing each written cell's pre and post on the post-change world restores the prior world."
+
+# --- Verdict stamp re-check before performer start (#1741) ---
+
+[[local]]
+type = "native.verdict.VerdictAction"
+why = "start-vs-rejudge decision at performer start, not a KB sort; nativeVerdictActionOf preserves both variants"
+
+[[local]]
+type = "native.verdict.ReadStamp"
+why = "pair of cell identities at judgement and at start, not a KB sort; nativeReadStampOf preserves both fields"
+
+[[link]]
+function = "native.verdict.cell_unchanged"
+runs = false
+issue = 1741
+implements = "Calculus.Verdict.cellUnchanged"
+theorem = "Writfold.Core.Conform.native_verdict_cell_unchanged_implements"
+laws = ["Calculus.Verdict.cell_unchanged_iff"]
+
+[[link]]
+function = "native.verdict.all_unchanged"
+runs = false
+issue = 1741
+implements = "Calculus.Verdict.allUnchanged"
+theorem = "Writfold.Core.Conform.native_verdict_all_unchanged_implements"
+laws = ["Calculus.Verdict.all_unchanged_iff"]
+
+[[link]]
+function = "native.verdict.recheck"
+runs = false
+issue = 1741
+implements = "Calculus.Verdict.recheck"
+theorem = "Writfold.Core.Conform.native_verdict_recheck_implements"
+laws = [
+  "Calculus.Verdict.start_only_while_unchanged",
+  "Calculus.Verdict.changed_triggers_rejudge",
+]
+
+[[default_out]]
+theorem = "Calculus.Verdict.start_only_while_unchanged"
+why = "start-vs-rejudge verdict stamp freshness check (#1741): unchanged refers to read-cell digests since judgement, not an absent schema key's default"
+
+[[link]]
+function = "native.verdict.check_stamps"
+runs = false
+issue = 1741
+implements = "Calculus.Verdict.checkStamps"
+theorem = "Writfold.Core.Conform.native_verdict_check_stamps_implements"
+laws = [
+  "Calculus.Verdict.check_stamps_start_iff",
+  "Calculus.Verdict.check_stamps_moved_rejudges",
+]
+
+[[link]]
+function = "native.verdict.approval_holds"
+runs = false
+issue = 1741
+implements = "Calculus.Verdict.approvalHolds"
+theorem = "Writfold.Core.Conform.native_verdict_approval_holds_implements"
+laws = [
+  "Calculus.Verdict.approval_holds_iff",
+  "Calculus.Verdict.revoked_voids_approval",
+  "Calculus.Verdict.moved_shown_voids_approval",
+]
+
+# --- First-order operation admission before performer IO (#1744) ---
+
+[[local]]
+type = "native.turn.op.OpKind"
+why = "first-order operation tag (Look, Change, Start, Tell) returned by a pure tool function, not a KB sort; opKindOf preserves all four"
+
+[[local]]
+type = "native.turn.op.OpRequest"
+why = "admission request carrying operation kind, scope, bound, verdict, and stamp flags, not a KB sort; opRequestOf preserves all five fields"
+
+[[local]]
+type = "native.turn.op.OpStep"
+why = "pre-performer admission outcome (Perform, Refuse, Rejudge, FaultOutOfBound), not a KB sort; opStepOf preserves all four"
+
+[[link]]
+function = "native.turn.op.judge_op"
+runs = false
+issue = 1744
+implements = "Calculus.Turn.judgeOp"
+theorem = "Writfold.Core.Conform.turn_judge_op_implements"
+laws = [
+  "Calculus.Turn.step_sound",
+  "Calculus.Turn.nothing_beyond_scope",
+  "Calculus.Turn.out_of_bound_faults",
+  "Calculus.Turn.stale_stamp_rejudges",
+  "Calculus.Turn.judge_op_iff",
+]
+
+# --- Batch independence including verdict reads (#1748) ---
+
+[[link]]
+function = "native.batch.apart"
+runs = false
+issue = 1748
+implements = "Calculus.Batch.apart"
+theorem = "Writfold.Core.Conform.batch_apart_implements"
+laws = [
+  "Calculus.Batch.apart_sym",
+  "Calculus.Batch.write_command_runs_alone",
+  "Calculus.Batch.verdict_read_blocks_parallel",
+  "Calculus.Batch.apart_commutes",
+]
+
+# --- Agents on the pool (#1842) ---
+
+[[law_out]]
+law = "Calculus.OnPool.pool_keep"
+why = "pool-level rely-guarantee law over Calculus.Term.Pool (#1842)"
+promises = "Any reflexive-transitive relation preserved by environment moves, passed lines, and refusal notes holds across any pool run."
+
+[[law_out]]
+law = "Calculus.OnPool.pool_sound"
+why = "pool-level soundness law over Calculus.Term.Pool (#1842)"
+promises = "Every line that ran in any pool interleaving passed its agent's scope and the judge in the world it ran in."
+
+[[law_out]]
+law = "Calculus.OnPool.within_every_ancestor"
+why = "pool-level tree narrowing law over Calculus.Term.Pool (#1842)"
+promises = "When every child scope is below its owner's, every ran line stays within every ancestor's scope."
+
+[[law_out]]
+law = "Calculus.OnPool.pool_frame"
+why = "pool-level frame law over Calculus.Term.Pool (#1842)"
+promises = "Any cell preserved by environment moves and unwritten/unmarked by every agent's scope stays unchanged."
+
+[[law_out]]
+law = "Calculus.OnPool.verdict_fixed"
+why = "pool-level verdict stability law over Calculus.Term.Pool (#1842)"
+promises = "A verdict asking only cells preserved by environment moves and unwritten/unmarked by all scopes never changes."
+
+[[law_out]]
+law = "Calculus.OnPool.tell_keeps_verdict"
+why = "single-line message verdict preservation law over Cells (#1842)"
+promises = "A message line writing no cell a verdict asks leaves that verdict unchanged."
+
+[[law_out]]
+law = "Calculus.OnPool.pool_local"
+why = "pool-level agent locality law over Calculus.Term.Pool (#1842)"
+promises = "An agent's remaining term is determined solely by its starting term and what it was shown on its own lines."
+
+[[law_out]]
+law = "Calculus.OnPool.born_projects"
+why = "pool-level mid-run birth projection law over Calculus.Term.Pool (#1842)"
+promises = "An agent born mid-run projects to a valid StepsE run beside others from the world it was born in."
+
+[[law_out]]
+law = "Calculus.OnPool.handle_moves_forward"
+why = "pool-level handle lifecycle preservation law over Calculus.Term.Pool (#1842)"
+promises = "A handle cell moved only by lifecycle acts stays well formed and keeps its result once ended across every interleaving."
+
+[[law_out]]
+law = "Calculus.OnPool.licensed_to_pool"
+why = "projection from LicensedPool into unmodified Calculus.Term.Pool (#1842)"
+promises = "Every LicensedPool run maps into Calculus.Term.Pool, carrying all OnPool laws without modifying Calculus.Term."
+
+[[law_out]]
+law = "Calculus.OnPool.born_only_after_owner_start"
+why = "licensed birth law over LicensedPool (#1842)"
+promises = "An agent appears in LicensedPool only after a passed start line of its owner, and its handle start and birth are one event."
+
+[[law_out]]
+law = "Calculus.OnPool.licensed_within_every_ancestor"
+why = "tree narrowing carried from Pool to LicensedPool (#1842)"
+promises = "Every ran line in LicensedPool stays within every ancestor's scope."
+
+[[law_out]]
+law = "Calculus.OnPool.fuel_move_total"
+why = "single-step fuel conservation law over Purse cell (#1842)"
+promises = "Every FuelMove conserves held fuel plus spent requests relative to granted requests."
+
+[[law_out]]
+law = "Calculus.OnPool.pool_fuel_conserved"
+why = "pool-level fuel conservation law over Purse as a world cell (#1842)"
+promises = "Across any pool interleaving whose purse cell moves by FuelMove, total fuel equals granted and spent never exceeds granted."
+
+[[law_out]]
+law = "Calculus.OnPool.pool_swap_ran"
+why = "lifted diamond swap law over Calculus.Term.Pool (#1842)"
+promises = "Two adjacent independent ran lines of distinct agents execute in either order reaching the exact same final terms and world."
+
+[[law_out]]
+law = "Calculus.OnPool.pool_swap_apart"
+why = "lifted swap corollary from Apart including verdict reads (#1842)"
+promises = "Two adjacent lines of distinct agents that are Apart (including verdict reads) commute on the pool."
+
+[[law_out]]
+law = "Calculus.OnPool.tell_only_towards_refusal"
+why = "one-way message effect on witness-monotone verdicts (#1842)"
+promises = "A tell that only clears witness cells can turn a pass into a refusal and never turns a refusal into a pass."
+
+[[law_out]]
+law = "Calculus.OnPool.pool_tell_never_raises_verdict"
+why = "pool-level monotonicity of witness-clearing lines (#1842)"
+promises = "No pool run whose lines only clear witness cells ever turns a refusal into a pass."
+
+# --- Calculus of flows, four bridges, and three out-of-reach flows (#1887) ---
+
+[[law_out]]
+law = "Calculus.FlowCalculus.unknown_never_passes"
+why = "three-valued flow calculus law (#1887)"
+promises = "Unknown never admits a flow guard and maps to Calculus.Tri.unknown."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.val_admits_eq_tri"
+why = "three-valued flow calculus bridge to Calculus.Tri (#1887)"
+promises = "Flow admission agrees with Calculus.Tri.admits on every flow value."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.val_and_met_iff"
+why = "three-valued Kleene conjunction law (#1887)"
+promises = "Conjunction evaluates to met iff both operands evaluate to met."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.val_or_met_iff"
+why = "three-valued Kleene disjunction law (#1887)"
+promises = "Disjunction evaluates to met iff at least one operand evaluates to met."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.more_flows_never_admits"
+why = "monotone flow entry law over FlowTerm (#1887)"
+promises = "Conjoining another flow never lets more through than the original flow alone."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.each_met_iff"
+why = "universal quantification law over FlowTerm.each (#1887)"
+promises = "each x in U: F(x) is met iff every member of U satisfies F(x)."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.before_admits_iff"
+why = "effect guard soundness law over FlowTerm.before_ (#1887)"
+promises = "before E: F admits E iff F evaluates to met."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.when_unknown_never_passes"
+why = "unknown-condition safety law over FlowTerm.when_ (#1887)"
+promises = "when c: F never passes when condition c is unknown."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.repeat_requires_condition_met"
+why = "bounded repetition exit soundness over FlowTerm.repeatUntil (#1887)"
+promises = "at most n times until c: F is met only when condition c is met."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.non_leaving"
+why = "flow non-leaving law bridged from Calculus.FollowedFlow (#1887)"
+promises = "Only the operator may leave an active flow; a model cannot."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.guard_pass_iff"
+why = "trace guard soundness law (#1887)"
+promises = "A trace guard passes iff every owed step holds now."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.stale_never_counts"
+why = "stale-step invalidation law (#1887)"
+promises = "Moving a step's subject clears both live and durable standing."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.cut_never_turns_durable"
+why = "durable standing across context cuts (#1887)"
+promises = "A context cut leaves durable guards unchanged."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.moved_turns_durable"
+why = "subject-change invalidation of durable standing (#1887)"
+promises = "Moving a step's subject turns its durable standing to false."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.waiver_names_what_it_passes"
+why = "waiver accountability law (#1887)"
+promises = "Every obligation passing a waived guard either held or was explicitly named in the waiver."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.stratified_no_deadlock"
+why = "stratified no-deadlock and no-self-undo law (#1887)"
+promises = "When steps owe only earlier steps and no later step writes an earlier step's subject, an admitted plan reaches the effect and keeps earlier steps standing."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.next_allowed_and_nearer"
+why = "refusal progress law (#1887)"
+promises = "A refusal names a next step that is itself allowed now and strictly reduces unmet obligations."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.disjoint_children_survive_merge"
+why = "child merge evidence survival law (#1887)"
+promises = "Standing evidence of two children on disjoint file scopes survives their merge."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.spanning_gate_owed_after_merge"
+why = "spanning gate invalidation witness on merge (#1887)"
+promises = "A gate spanning both children's files is owed again after their merge."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.moved_subject_stales_settled"
+why = "KB subject-move invalidation law (#1887)"
+promises = "Editing a cited subject stales any settled KB fact citing only that subject."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.proposal_changes_no_flow"
+why = "reflection proposal isolation law (#1887)"
+promises = "Filing a flow proposal leaves the active flow untouched."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.loop_proves_no_claim"
+why = "KB loop anti-self-justification law (#1887)"
+promises = "No sequence of ungrounded model writes, replays, proposals, or subject edits creates a settled fact or alters the active flow."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.bridge_rule_read_where_used"
+why = "ontology-runtime bridge 1 (#1887)"
+promises = "A runtime verdict and a flow record atom stay unchanged while every cell and KB fact they read stays unchanged."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.bridge_checked_then_changed"
+why = "verdict-flow bridge 2 (#1887)"
+promises = "Moving any read cell triggers rejudge in Calculus.Verdict and clears durable flow standing."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.bridge_child_only_narrows"
+why = "pool-flow bridge 3 (#1887)"
+promises = "A child's ran lines stay within every ancestor's scope in Calculus.OnPool, and a child flow term admits only when scope narrowed and touched cells remain fresh."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.bridge_no_claim_proves_itself"
+why = "ontology-KB-flow bridge 4 (#1887)"
+promises = "Only receipt and statement sorts settle a record obligation; ungrounded loop actions never turn an unmet record flow obligation into met."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.out_of_reach_red_then_green"
+why = "undefinability proof for out-of-reach flow 1 (#1887)"
+promises = "Pure flow evaluation over current world and trace cannot distinguish whether a test failed before the fix; handled by a mechanical gate."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.out_of_reach_fifteen_percent_faster"
+why = "undefinability proof for out-of-reach flow 2 (#1887)"
+promises = "Pure flow evaluation over three-valued verdicts cannot measure a 15% benchmark ratio; handled by a mechanical gate."
+
+[[law_out]]
+law = "Calculus.FlowCalculus.out_of_reach_blind_reviewer"
+why = "undefinability proof for out-of-reach flow 3 (#1887)"
+promises = "Positive trace guards are monotone under extra did events, so blind-review isolation belongs to child scope narrowing rather than a flow rule."

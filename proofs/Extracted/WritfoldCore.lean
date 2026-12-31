@@ -117,6 +117,8 @@ public import Extracted.WritfoldCore.Native.Authority.Types
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget
 public import Extracted.WritfoldCore.Native.Change
+public import Extracted.WritfoldCore.Native.Change.Cell
+public import Extracted.WritfoldCore.Native.Change.Cell.Types
 public import Extracted.WritfoldCore.Native.Change.Types
 public import Extracted.WritfoldCore.Native.Commit
 public import Extracted.WritfoldCore.Native.Commit.Types
@@ -167,8 +169,12 @@ public import Extracted.WritfoldCore.Native.Task
 public import Extracted.WritfoldCore.Native.ToolRoot
 public import Extracted.WritfoldCore.Native.ToolRoot.Types
 public import Extracted.WritfoldCore.Native.Turn
+public import Extracted.WritfoldCore.Native.Turn.Op
+public import Extracted.WritfoldCore.Native.Turn.Op.Types
 public import Extracted.WritfoldCore.Native.Turn.Types
 public import Extracted.WritfoldCore.Native.Update
+public import Extracted.WritfoldCore.Native.Verdict
+public import Extracted.WritfoldCore.Native.Verdict.Types
 public import Extracted.WritfoldCore.Native.Wait
 public import Extracted.WritfoldCore.Native.Wait.Types
 public import Extracted.WritfoldCore.Native.Web

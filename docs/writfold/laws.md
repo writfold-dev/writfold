@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=602 declared_out=427 remainder=0 of 1029`
+`LAW_COVERAGE judged=611 declared_out=431 remainder=0 of 1042`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=13 laws_only_of_them=54`
+`NOT_RUN kernels=22 laws_only_of_them=78`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -2373,6 +2373,61 @@ stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reac
 - Implemented by: `native.turn.step`
 - Derived: reach_inv (blocked counts the resumes since the last end, at most limit) and one step: turn-law-count-from-zero breaks reach_inv
 
+### `Calculus.Turn.step_sound`
+
+Soundness: `judgeOp` dispatches a performer only when the operation is within its declared bound, inside the agent's scope, passed by the judge, and its verdict stamp still stands.
+
+```lean
+step_sound (req : OpRequest) (k : OpKind) (h : judgeOp req = .perform k) : req.withinBound = true ∧ req.inScope = true ∧ req.verdictPassed = true ∧ req.stampFresh = true ∧ req.kind = k
+```
+
+- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Caught by: `turn-law-op-ignores-bound`, `turn-law-op-ignores-scope`, `turn-law-op-ignores-stamp`
+
+### `Calculus.Turn.nothing_beyond_scope`
+
+Nothing beyond scope: an operation outside the agent's scope never reaches `perform`.
+
+```lean
+nothing_beyond_scope (req : OpRequest) (h : req.inScope = false) (k : OpKind) : judgeOp req ≠ .perform k
+```
+
+- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Caught by: `turn-law-op-ignores-scope`
+
+### `Calculus.Turn.out_of_bound_faults`
+
+A tool asking for an operation outside its declared bound faults and performs nothing.
+
+```lean
+out_of_bound_faults (req : OpRequest) (h : req.withinBound = false) : judgeOp req = .faultOutOfBound
+```
+
+- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Caught by: `turn-law-op-ignores-bound`
+
+### `Calculus.Turn.stale_stamp_rejudges`
+
+An operation passed by the judge whose verdict stamp moved before start is sent back for re-judgement rather than performed.
+
+```lean
+stale_stamp_rejudges (req : OpRequest) (hb : req.withinBound = true) (hs : req.inScope = true) (hv : req.verdictPassed = true) (hf : req.stampFresh = false) : judgeOp req = .rejudge
+```
+
+- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Caught by: `turn-law-op-ignores-stamp`
+
+### `Calculus.Turn.judge_op_iff`
+
+Exact admission condition for `judgeOp`.
+
+```lean
+judge_op_iff (req : OpRequest) : judgeOp req = .perform req.kind ↔ req.withinBound = true ∧ req.inScope = true ∧ req.verdictPassed = true ∧ req.stampFresh = true
+```
+
+- Proved, not yet run (#1744): `native.turn.op.judge_op`
+- Caught by: `turn-law-op-ignores-bound`, `turn-law-op-ignores-scope`, `turn-law-op-ignores-stamp`
+
 ## Where a conversation may be cut: between turns, results with their calls, never when the owed rows do not fit
 
 From `proofs/Calculus/Compact.lean`.
@@ -3380,6 +3435,50 @@ release_in_call_order {limit : Nat} {s₁ s₂ : State α κ} (r₁ : Reach limi
 - Implemented by: `native.batch.step`
 - Caught by: `batch-law-release-on-arrival`, `batch-law-request-early`
 
+### `Calculus.Batch.apart_sym`
+
+Independence is symmetric: swapping call A and call B preserves `apart`.
+
+```lean
+apart_sym (aBox bBox ww wr rw av bv : Bool) : apart aBox bBox ww wr rw av bv = apart bBox aBox ww rw wr bv av
+```
+
+- Proved, not yet run (#1748): `native.batch.apart`
+- Caught by: `batch-law-apart-one-sided`
+
+### `Calculus.Batch.write_command_runs_alone`
+
+A command that may write its whole box runs alone in its tree: it is never apart from any sibling call.
+
+```lean
+write_command_runs_alone (aBox bBox ww wr rw av bv : Bool) : apart true bBox ww wr rw av bv = false ∧ apart aBox true ww wr rw av bv = false
+```
+
+- Proved, not yet run (#1748): `native.batch.apart`
+- Caught by: `batch-law-apart-ignores-box`
+
+### `Calculus.Batch.verdict_read_blocks_parallel`
+
+If either call writes a cell the other call's verdict read, they are not apart and may not run in parallel.
+
+```lean
+verdict_read_blocks_parallel (aBox bBox ww wr rw av bv : Bool) : apart aBox bBox ww wr rw true bv = false ∧ apart aBox bBox ww wr rw av true = false
+```
+
+- Proved, not yet run (#1748): `native.batch.apart`
+- Caught by: `batch-law-apart-ignores-verdict-reads`, `batch-law-apart-one-sided`
+
+### `Calculus.Batch.apart_commutes`
+
+Soundness against `Calculus.Term.Cells`: when `apart` returns `true` under sound overlap flags, the two operations satisfy `Calculus.Term.Apart` and `Calculus.Term.Indep`, so their effects commute and neither alters the other's verdict.
+
+```lean
+apart_commutes {σ : Calculus.Term.Sig} {κ₀ ν₀ : Type} (M : Calculus.Term.Cells σ κ₀ ν₀) (o₁ o₂ : σ.Op) (aBox bBox ww wr rw av bv : Bool) (hww : ww = false → ∀ c, M.writes o₁ c → ¬ M.writes o₂ c) (hwr : wr = false → ∀ c, M.writes o₁ c → ¬ M.reads o₂ c) (hrw : rw = false → ∀ c, M.writes o₂ c → ¬ M.reads o₁ c) (hav : av = false → ∀ c, M.writes o₁ c → ¬ M.asks o₂ c) (hbv : bv = false → ∀ c, M.writes o₂ c → ¬ M.asks o₁ c) (h : apart aBox bBox ww wr rw av bv = true) : Calculus.Term.Apart M o₁ o₂ ∧ (∀ a₁ a₂ w, M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w)) ∧ (∀ a₁ w, M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂)
+```
+
+- Proved, not yet run (#1748): `native.batch.apart`
+- Caught by: `batch-law-apart-ignores-box`, `batch-law-apart-ignores-verdict-reads`, `batch-law-apart-one-sided`
+
 ## Core's policy at the harness's sites: closed and pinned, escalation never passes, a prerequisite satisfied once, a flow only adds (law S)
 
 From `proofs/Calculus/SitePolicy.lean`.
@@ -4015,6 +4114,237 @@ stands_names_what_holds (found : List Found) : (stands found = .all ↔ found �
 
 - Implemented by: `native.change.stands`
 - Caught by: `change-law-stands-counts-all`
+
+### `Calculus.Change.admit_cell_requires_scope`
+
+No cell outside the held scope is ever admitted by `admitCell`.
+
+```lean
+admit_cell_requires_scope (want : CellWant) (rule : Rule) (standing : CellStanding) : admitCell false want rule standing ≠ .admit
+```
+
+- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Caught by: `change-law-cell-ignores-scope`, `change-law-cell-unknown-admits`
+
+### `Calculus.Change.admit_cell_unknown_refused`
+
+A cell whose standing is unknown is refused by `admitCell`, whatever is wanted.
+
+```lean
+admit_cell_unknown_refused (inScope : Bool) (want : CellWant) (rule : Rule) : admitCell inScope want rule .unknown = .refused .unknown
+```
+
+- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Caught by: `change-law-cell-unknown-admits`
+
+### `Calculus.Change.admit_cell_digest_exact`
+
+A digest-pinned cell admits iff it is in scope, stands at the exact expected digest, and its held view admits named edits.
+
+```lean
+admit_cell_digest_exact (inScope : Bool) (expected : Nat) (rule : Rule) (standing : CellStanding) : admitCell inScope (.digest expected) rule standing = .admit ↔ inScope = true ∧ ∃ held gen, standing = .stands expected held gen ∧ admitsNamed held gen = true
+```
+
+- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Caught by: `change-law-cell-unknown-admits`, `change-law-cell-digest-unmatched`
+
+### `Calculus.Change.admit_cell_whole_needs_whole`
+
+A whole-view requirement over an existing cell admits only with a current whole-file view.
+
+```lean
+admit_cell_whole_needs_whole (inScope : Bool) (rule : Rule) (digest : Nat) (held : Held) (gen : Nat) (h : admitCell inScope (.view true) rule (.stands digest held gen) = .admit) : inScope = true ∧ held = .whole gen
+```
+
+- Proved, not yet run (#1737): `native.change.cell.admit_cell`
+- Caught by: `change-law-cell-whole-uses-named`
+
+### `Calculus.Change.stands_after_writes_nothing`
+
+Recovery from `standsAfter` performs no write.
+
+```lean
+stands_after_writes_nothing (cells : List CellOutcome) : recoveryWrites (standsAfter cells) = []
+```
+
+- Proved, not yet run (#1737): `native.change.cell.stands_after`
+- Derived: definition of recoveryWrites returns empty list: change-law-stands-writes breaks recoveryWrites
+
+### `Calculus.Change.stands_after_exact`
+
+`standsAfter` names `all` iff non-empty and every cell holds, `none` iff no cell holds, and `some n` iff `0 < n < len` and `n` cells hold.
+
+```lean
+stands_after_exact (cells : List CellOutcome) : (standsAfter cells = .all ↔ cells ≠ [] ∧ ∀ c ∈ cells, outcomeHolds c = true) ∧ (∀ n, standsAfter cells = .some n ↔ n = (cells.filter outcomeHolds).length ∧ 0 < n ∧ n < cells.length) ∧ (standsAfter cells = .none ↔ ∀ c ∈ cells, outcomeHolds c = false)
+```
+
+- Proved, not yet run (#1737): `native.change.cell.stands_after`
+- Caught by: `change-law-stands-after-counts-all`
+
+### `Calculus.Change.change_cas`
+
+Compare-and-swap law: every cell written by an admitted change held its declared preimage in the prior world.
+
+```lean
+change_cas {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Write κ ν)} (h : Calculus.Term.Changes held w xs w') : ∀ x ∈ xs, w x.cell = x.pre
+```
+
+- Not linked yet: abstract cell-store CAS law over Calculus.Term.Changes (#1737); Rust callers migrate in Wave 2 — Every cell written by an admitted change held its declared preimage in the prior world.
+- Derived: re-export of Calculus.Term.change_cas (broken by term-law-no-preimage)
+
+### `Calculus.Change.change_exact`
+
+Exactness: after an admitted change every written cell holds its declared postimage.
+
+```lean
+change_exact {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Write κ ν)} (h : Calculus.Term.Changes held w xs w') : ∀ x ∈ xs, w' x.cell = x.post
+```
+
+- Not linked yet: abstract cell-store exactness law over Calculus.Term.Changes (#1737) — After an admitted change every written cell holds its declared postimage.
+- Derived: re-export of Calculus.Term.change_exact (broken by term-law-writes-the-old)
+
+### `Calculus.Change.change_frame`
+
+Frame: no cell unnamed by an admitted change moves.
+
+```lean
+change_frame {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Write κ ν)} (h : Calculus.Term.Changes held w xs w') {c : κ} (hc : ∀ x ∈ xs, x.cell ≠ c) : w' c = w c
+```
+
+- Not linked yet: abstract cell-store frame law over Calculus.Term.Changes (#1737) — No cell unnamed by an admitted change moves.
+- Derived: re-export of Calculus.Term.change_frame (broken by term-law-named-twice)
+
+### `Calculus.Change.change_sound`
+
+Soundness: an admitted change touches no cell outside `held`.
+
+```lean
+change_sound {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Write κ ν)} (h : Calculus.Term.Changes held w xs w') {c : κ} (hc : ¬ held c) : w' c = w c
+```
+
+- Not linked yet: abstract cell-store soundness law over Calculus.Term.Changes (#1737) — An admitted change touches no cell outside the held scope.
+- Derived: re-export of Calculus.Term.change_sound (broken by term-law-not-held)
+
+### `Calculus.Change.change_determined`
+
+Determinism: the world after a change is uniquely determined by the world before and the write list.
+
+```lean
+change_determined {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w₁ w₂ : κ → ν} {xs : List (Calculus.Term.Write κ ν)} (h₁ : Calculus.Term.Changes held w xs w₁) (h₂ : Calculus.Term.Changes held w xs w₂) : w₁ = w₂
+```
+
+- Not linked yet: abstract cell-store determinism law over Calculus.Term.Changes (#1737) — The world after an admitted change is uniquely determined by the prior world and write list.
+- Derived: re-export of Calculus.Term.change_determined (broken by term-law-writes-the-old)
+
+### `Calculus.Change.change_complete`
+
+Completeness: any finite change within held cells is realized by a single `Changes` list.
+
+```lean
+change_complete {κ ν : Type} [DecidableEq κ] (held : κ → Prop) (w w' : κ → ν) (cs : List κ) (hdist : Calculus.Term.Distinct cs) (hheld : ∀ c ∈ cs, held c) (hother : ∀ c, c ∉ cs → w' c = w c) : ∃ xs, Calculus.Term.Changes held w xs w'
+```
+
+- Not linked yet: abstract cell-store completeness law over Calculus.Term.Changes (#1737) — Any finite change within held cells is realized by a single Changes list.
+- Derived: re-export of Calculus.Term.change_complete (broken by term-law-not-held)
+
+### `Calculus.Change.rewrite_cas`
+
+Rewrite CAS: every cell rewritten by a rule satisfied its `want` predicate in the prior world.
+
+```lean
+rewrite_cas {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Rewrite κ ν)} (h : Calculus.Term.Rewrites held w xs w') : ∀ x ∈ xs, x.want (w x.cell)
+```
+
+- Not linked yet: abstract rule-carrying rewrite CAS law over Calculus.Term.Rewrites (#1737) — Every cell rewritten by a rule satisfied its want predicate in the prior world.
+- Derived: re-export of Calculus.Term.rewrite_cas (broken by term-law-rule-without-want)
+
+### `Calculus.Change.rewrite_exact`
+
+Rewrite exactness: every rewritten cell holds its rule applied to the prior value.
+
+```lean
+rewrite_exact {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Rewrite κ ν)} (h : Calculus.Term.Rewrites held w xs w') : ∀ x ∈ xs, w' x.cell = x.rule (w x.cell)
+```
+
+- Not linked yet: abstract rule-carrying rewrite exactness law over Calculus.Term.Rewrites (#1737) — Every rewritten cell holds its rule applied to the prior value.
+- Derived: re-export of Calculus.Term.rewrite_exact (broken by term-law-rule-not-applied)
+
+### `Calculus.Change.rewrite_determined`
+
+Rewrite determinism: the world after a rewrite is fixed by the prior world and the rule list.
+
+```lean
+rewrite_determined {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w₁ w₂ : κ → ν} {xs : List (Calculus.Term.Rewrite κ ν)} (h₁ : Calculus.Term.Rewrites held w xs w₁) (h₂ : Calculus.Term.Rewrites held w xs w₂) : w₁ = w₂
+```
+
+- Not linked yet: abstract rule-carrying rewrite determinism law over Calculus.Term.Rewrites (#1737) — The world after a rewrite is fixed by the prior world and rule list.
+- Derived: re-export of Calculus.Term.rewrite_determined (broken by term-law-rule-not-applied)
+
+### `Calculus.Change.changes_iff_rewrites`
+
+A constant-value `Changes` is the constant-rule case of `Rewrites`.
+
+```lean
+changes_iff_rewrites {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Write κ ν)} : Calculus.Term.Changes held w xs w' ↔ Calculus.Term.Rewrites held w (xs.map Calculus.Term.Write.rewrite) w'
+```
+
+- Not linked yet: equivalence between constant-value Changes and constant-rule Rewrites (#1737) — A value change is the constant-rule special case of Rewrites.
+- Derived: re-export of Calculus.Term.changes_iff_rewrites (broken by term-law-rule-not-applied)
+
+### `Calculus.Change.splice_is_change`
+
+Bridge 1: a single-file splice is a one-cell `Rewrites` carrying the splice rule, preserving every other cell.
+
+```lean
+splice_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop} (w : κ → ν) (file : κ) (want : ν → Prop) (spliceFn : ν → ν) (hh : held file) (hw : want (w file)) : let w'
+```
+
+- Not linked yet: store bridge showing a file splice is a one-cell Rewrites (#1737) — A single-file splice is an instance of Rewrites that leaves every other cell untouched.
+- Derived: instance construction of Calculus.Term.Rewrites over one file cell
+
+### `Calculus.Change.create_is_change`
+
+Bridge 2: creating a new file or record is a one-cell `Changes` over `absent`, failing if the cell already holds anything else.
+
+```lean
+create_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop} (absent : ν) (w : κ → ν) (cell : κ) (val : ν) (hh : held cell) (ha : w cell = absent) : let w'
+```
+
+- Not linked yet: store bridge showing a create is a one-cell Changes over absent (#1737) — Creating a file or record is a one-cell Changes requiring absence.
+- Derived: instance construction of Calculus.Term.Changes over absent
+
+### `Calculus.Change.commit_is_change`
+
+Bridge 3: a Git commit moving a ref from its planned tip `base` to `commitId` is a one-cell `Changes` over that ref cell.
+
+```lean
+commit_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop} (w : κ → ν) (refCell : κ) (base commitId : ν) (hh : held refCell) (hb : w refCell = base) : let w'
+```
+
+- Not linked yet: store bridge showing a Git ref commit is a one-cell Changes over the planned tip (#1737) — Moving a ref from its planned base to a built commit is a one-cell Changes.
+- Derived: instance construction of Calculus.Term.Changes over a Git ref cell
+
+### `Calculus.Change.adopt_is_change`
+
+Bridge 4: adopting a child's distinct changed files whose preimages still match their base is a multi-cell `Changes` over the parent tree.
+
+```lean
+adopt_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop} (w : κ → ν) (writes : List (Calculus.Term.Write κ ν)) (hdist : Calculus.Term.Distinct (writes.map (·.cell))) (hheld : ∀ x ∈ writes, held x.cell) (hbase : ∀ x ∈ writes, w x.cell = x.pre) : let w'
+```
+
+- Not linked yet: store bridge showing child adoption is a multi-cell Changes over base preimages (#1737) — Adopting distinct child-changed files whose preimages match base is a multi-cell Changes.
+- Derived: instance construction of Calculus.Term.Changes over distinct child files
+
+### `Calculus.Change.undo_is_a_change`
+
+Undo is a change: reversing every write `⟨cell, pre, post⟩` to `⟨cell, post, pre⟩` on the post-change world restores the exact prior world.
+
+```lean
+undo_is_a_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν} {xs : List (Calculus.Term.Write κ ν)} (h : Calculus.Term.Changes held w xs w') : let inv
+```
+
+- Not linked yet: undo law showing reversing every written cell is a valid Changes restoring the prior world (#1737) — Reversing each written cell's pre and post on the post-change world restores the prior world.
+- Derived: reversing each Write on post-change world restores prior world via change_exact and change_frame
 
 ## Closed when done: a finished plan on a run that is still open is asked to close
 
@@ -19360,6 +19690,643 @@ read_witness_valid_iff (w : Bool) : readWitnessValid w = true ↔ w = false
 - Implemented by: `native.withhold.read_witness_valid`
 - Caught by: `withhold-law-witness-allows-withheld`
 
+## Verdict stamp re-check before performer start: read-cell identity comparison, start-only-while-unchanged, rejudge on movement, and operator approval validity (#1741)
+
+From `proofs/Calculus/Verdict.lean`.
+
+### `Calculus.Verdict.cell_unchanged_iff`
+
+One read cell is unchanged iff its identity at start equals its identity at judgement.
+
+```lean
+cell_unchanged_iff (atJudgement atStart : Nat) : cellUnchanged atJudgement atStart = true ↔ atJudgement = atStart
+```
+
+- Proved, not yet run (#1741): `native.verdict.cell_unchanged`
+- Caught by: `verdict-law-cell-always-unchanged`
+
+### `Calculus.Verdict.all_unchanged_iff`
+
+Every cell the verdict read is unchanged iff every stamp matches.
+
+```lean
+all_unchanged_iff (stamps : List ReadStamp) : allUnchanged stamps = true ↔ ∀ s ∈ stamps, s.atJudgement = s.atStart
+```
+
+- Proved, not yet run (#1741): `native.verdict.all_unchanged`
+- Caught by: `verdict-law-all-unchanged-ignores-head`
+
+### `Calculus.Verdict.start_only_while_unchanged`
+
+A performer starts only while no cell the verdict read has moved.
+
+```lean
+start_only_while_unchanged (changed : Bool) : recheck changed = .start ↔ changed = false
+```
+
+- Proved, not yet run (#1741): `native.verdict.recheck`
+- Caught by: `verdict-law-recheck-always-starts`
+
+### `Calculus.Verdict.changed_triggers_rejudge`
+
+Any moved cell among the verdict's reads triggers re-judgement, never a start on the stale pass.
+
+```lean
+changed_triggers_rejudge : recheck true = .rejudge
+```
+
+- Proved, not yet run (#1741): `native.verdict.recheck`
+- Caught by: `verdict-law-recheck-always-starts`
+
+### `Calculus.Verdict.check_stamps_start_iff`
+
+Checking a verdict's read stamps starts the performer iff every cell the verdict read is unchanged.
+
+```lean
+check_stamps_start_iff (stamps : List ReadStamp) : checkStamps stamps = .start ↔ ∀ s ∈ stamps, s.atJudgement = s.atStart
+```
+
+- Proved, not yet run (#1741): `native.verdict.check_stamps`
+- Derived: composes start_only_while_unchanged and all_unchanged_iff (broken by verdict-law-recheck-always-starts and verdict-law-all-unchanged-ignores-head)
+
+### `Calculus.Verdict.check_stamps_moved_rejudges`
+
+If any cell the verdict read moved between judgement and start, `checkStamps` returns `rejudge`.
+
+```lean
+check_stamps_moved_rejudges (stamps : List ReadStamp) (s : ReadStamp) (hs : s ∈ stamps) (hm : s.atJudgement ≠ s.atStart) : checkStamps stamps = .rejudge
+```
+
+- Proved, not yet run (#1741): `native.verdict.check_stamps`
+- Caught by: `verdict-law-recheck-always-starts`
+
+### `Calculus.Verdict.approval_holds_iff`
+
+An operator's approval holds iff neither what they were shown moved nor they revoked it.
+
+```lean
+approval_holds_iff (shownChanged revoked : Bool) : approvalHolds shownChanged revoked = true ↔ shownChanged = false ∧ revoked = false
+```
+
+- Proved, not yet run (#1741): `native.verdict.approval_holds`
+- Caught by: `verdict-law-approval-ignores-revoked`, `verdict-law-approval-ignores-moved`
+
+### `Calculus.Verdict.revoked_voids_approval`
+
+Revoking an approval before start voids it immediately.
+
+```lean
+revoked_voids_approval (shownChanged : Bool) : approvalHolds shownChanged true = false
+```
+
+- Proved, not yet run (#1741): `native.verdict.approval_holds`
+- Caught by: `verdict-law-approval-ignores-revoked`
+
+### `Calculus.Verdict.moved_shown_voids_approval`
+
+Moving what the person was shown voids their approval.
+
+```lean
+moved_shown_voids_approval (revoked : Bool) : approvalHolds true revoked = false
+```
+
+- Proved, not yet run (#1741): `native.verdict.approval_holds`
+- Caught by: `verdict-law-approval-ignores-moved`
+
+## Agents and messages on the pool: rely-guarantee, tree narrowing, frame, locality, licensed births, fuel cell conservation, lifted independent swap, and one-way tell verdicts (#1842)
+
+From `proofs/Calculus/OnPool.lean`.
+
+### `Calculus.OnPool.pool_keep`
+
+Rely and guarantee for a whole pool: any reflexive-transitive relation preserved by environment moves, passed lines, and refusal notes holds from start to end of any pool run.
+
+```lean
+pool_keep {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (Q : W → W → Prop) (refl : ∀ w, Q w w) (trans : ∀ u v w, Q u v → Q v w → Q u w) (rely : ∀ w v, E w v → Q w v) (ours : ∀ i o a w, g i o = true → m.may w o = true → m.can o w a → Q w (m.apply o a w)) (notes : ∀ o w, Q w (m.note o w)) {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') : Q w w'
+```
+
+- Not linked yet: pool-level rely-guarantee law over Calculus.Term.Pool (#1842) — Any reflexive-transitive relation preserved by environment moves, passed lines, and refusal notes holds across any pool run.
+- Derived: rely-guarantee induction over Calculus.Term.Pool (broken by term-law-pool-line-out-of-scope)
+
+### `Calculus.OnPool.pool_sound`
+
+Every line of a pool that ran was passed by its own agent's scope and by the judge in the world it ran in.
+
+```lean
+pool_sound {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') : ∀ l ∈ ls, l.2.ran = true → g l.1 l.2.op = true ∧ m.may l.2.before l.2.op = true
+```
+
+- Not linked yet: pool-level soundness law over Calculus.Term.Pool (#1842) — Every line that ran in any pool interleaving passed its agent's scope and the judge in the world it ran in.
+- Derived: induction over Calculus.Term.Pool (broken by term-law-pool-line-out-of-scope)
+
+### `Calculus.OnPool.narrow`
+
+A scope below its owner's is below every ancestor's.
+
+```lean
+narrow {owner : ι → Option ι} {g : ι → σ.Op → Bool} (below : ∀ j p, owner j = some p → ∀ o, g j o = true → g p o = true) {j a : ι} (up : Above owner j a) : ∀ o, g j o = true → g a o = true
+```
+
+
+### `Calculus.OnPool.within_every_ancestor`
+
+Rights only narrow down the agent tree: if each agent's scope is below its owner's, every line that ran in any pool interleaving was within the scope of every ancestor of the agent that asked for it.
+
+```lean
+within_every_ancestor {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} {owner : ι → Option ι} (below : ∀ j p, owner j = some p → ∀ o, g j o = true → g p o = true) {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') : ∀ l ∈ ls, l.2.ran = true → ∀ a, Above owner l.1 a → g a l.2.op = true ∧ m.may l.2.before l.2.op = true
+```
+
+- Not linked yet: pool-level tree narrowing law over Calculus.Term.Pool (#1842) — When every child scope is below its owner's, every ran line stays within every ancestor's scope.
+- Derived: composes pool_sound with narrow along Above
+
+### `Calculus.OnPool.pool_frame`
+
+The frame of a pool: a cell preserved by environment moves, unwritten by every agent's scope, and unmarked by every refusal is unchanged across any pool run.
+
+```lean
+pool_frame (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} (c : κ) (rely : ∀ w v, E w v → v c = w c) (unwritten : ∀ i o, g i o = true → ¬ M.writes o c) (unmarked : ∀ o, ¬ M.marks o c) {ts w ls ts' w'} (h : Pool M.toModel g E ts w ls ts' w') : w' c = w c
+```
+
+- Not linked yet: pool-level frame law over Calculus.Term.Pool (#1842) — Any cell preserved by environment moves and unwritten/unmarked by every agent's scope stays unchanged.
+- Derived: instantiates pool_keep with Cells.frame and note_frame (broken by term-law-no-frame)
+
+### `Calculus.OnPool.verdict_fixed`
+
+A verdict that asks only cells preserved by environment moves and unwritten/unmarked by every agent is unchanged after any run of the pool.
+
+```lean
+verdict_fixed (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} (o : σ.Op) (rely : ∀ c, M.asks o c → ∀ w v, E w v → v c = w c) (unwritten : ∀ c, M.asks o c → ∀ i o', g i o' = true → ¬ M.writes o' c) (unmarked : ∀ c, M.asks o c → ∀ o', ¬ M.marks o' c) {ts w ls ts' w'} (h : Pool M.toModel g E ts w ls ts' w') : M.may w' o = M.may w o
+```
+
+- Not linked yet: pool-level verdict stability law over Calculus.Term.Pool (#1842) — A verdict asking only cells preserved by environment moves and unwritten/unmarked by all scopes never changes.
+- Derived: composes Cells.may_locally with pool_frame
+
+### `Calculus.OnPool.tell_keeps_verdict`
+
+One message line that writes no cell a verdict asks leaves that verdict unchanged.
+
+```lean
+tell_keeps_verdict (M : Cells σ κ ν) (t o : σ.Op) (apart : ∀ c, M.asks o c → ¬ M.writes t c) (a : σ.Ans) (w : κ → ν) : M.may (M.apply t a w) o = M.may w o
+```
+
+- Not linked yet: single-line message verdict preservation law over Cells (#1842) — A message line writing no cell a verdict asks leaves that verdict unchanged.
+- Derived: composes Cells.may_locally with Cells.frame
+
+### `Calculus.OnPool.pool_local`
+
+Locality: an agent starting with the same term in two pools and shown the same on its own lines ends with the same remaining term, regardless of other agents or interleavings.
+
+```lean
+pool_local {W₁ W₂ : Type} {m₁ : Model σ W₁} {m₂ : Model σ W₂} {g₁ g₂ : ι → σ.Op → Bool} {E₁ : W₁ → W₁ → Prop} {E₂ : W₂ → W₂ → Prop} (i : ι) (t : Term σ) {ts₁ ts₂ w₁ w₂ ls₁ ls₂ ts₁' ts₂' w₁' w₂'} (h₁ : Pool m₁ g₁ E₁ ts₁ w₁ ls₁ ts₁' w₁') (h₂ : Pool m₂ g₂ E₂ ts₂ w₂ ls₂ ts₂' w₂') (e₁ : ts₁ i = some t) (e₂ : ts₂ i = some t) (same : (mine i ls₁).map Did.said = (mine i ls₂).map Did.said) : ts₁' i = ts₂' i
+```
+
+- Not linked yet: pool-level agent locality law over Calculus.Term.Pool (#1842) — An agent's remaining term is determined solely by its starting term and what it was shown on its own lines.
+- Derived: composes Calculus.Term.pool_projects with left_is_resume
+
+### `Calculus.OnPool.born_projects`
+
+An agent born in the middle of a pool run projects to a `StepsE` run beside others from the world it was born in.
+
+```lean
+born_projects {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (j : ι) {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') : ts j = none → ∀ t', ts' j = some t' → ∃ t w₀, StepsE m (g j) (Others m g E j) t w₀ (mine j ls) t' w'
+```
+
+- Not linked yet: pool-level mid-run birth projection law over Calculus.Term.Pool (#1842) — An agent born mid-run projects to a valid StepsE run beside others from the world it was born in.
+- Derived: induction over Calculus.Term.Pool using pool_projects at the birth step
+
+### `Calculus.OnPool.handle_moves_forward`
+
+A handle cell that only moves by lifecycle acts stays well formed and keeps its result once ended across every pool interleaving.
+
+```lean
+handle_moves_forward {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (cell : W → Handle) (rely : ∀ w v, E w v → HandleReach (cell w) (cell v)) (ours : ∀ i o a w, g i o = true → m.may w o = true → m.can o w a → HandleReach (cell w) (cell (m.apply o a w))) (notes : ∀ o w, HandleReach (cell w) (cell (m.note o w))) {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') : ((cell w).Ok → (cell w').Ok) ∧ ((cell w).Over → (cell w').result = (cell w).result)
+```
+
+- Not linked yet: pool-level handle lifecycle preservation law over Calculus.Term.Pool (#1842) — A handle cell moved only by lifecycle acts stays well formed and keeps its result once ended across every interleaving.
+- Derived: instantiates pool_keep with HandleReach preservation of Ok and Over
+
+### `Calculus.OnPool.licensed_to_pool`
+
+Every `LicensedPool` run maps directly into `Calculus.Term.Pool`, carrying all `OnPool` laws over without modifying `Calculus.Term`.
+
+```lean
+licensed_to_pool {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} {owner : ι → Option ι} {isStart : ι → σ.Op → Prop} {handle : ι → W → Handle} {ts w ls ts' w'} (h : LicensedPool m g E owner isStart handle ts w ls ts' w') : Pool m g E ts w ls ts' w'
+```
+
+- Not linked yet: projection from LicensedPool into unmodified Calculus.Term.Pool (#1842) — Every LicensedPool run maps into Calculus.Term.Pool, carrying all OnPool laws without modifying Calculus.Term.
+- Caught by: `onpool-law-licensed-born-unpassed`
+
+### `Calculus.OnPool.born_only_after_owner_start`
+
+An agent appears in a `LicensedPool` only after a passed `start` line of its owner, and the handle's `.start` transition (`none → live`, `started + 1`) and the birth are one single event.
+
+```lean
+born_only_after_owner_start {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} {owner : ι → Option ι} {isStart : ι → σ.Op → Prop} {handle : ι → W → Handle} {ts w ls ts' w'} (h : LicensedPool m g E owner isStart handle ts w ls ts' w') (j : ι) (t' : Term σ) (habsent : ts j = none) (hpresent : ts' j = some t') : ∃ p l w₁, owner j = some p ∧ l ∈ ls ∧ l.1 = p ∧ isStart j l.2.op ∧ l.2.ran = true ∧ (handle j l.2.before).stage = .none ∧ (handle j w₁).stage = .live
+```
+
+- Not linked yet: licensed birth law over LicensedPool (#1842) — An agent appears in LicensedPool only after a passed start line of its owner, and its handle start and birth are one event.
+- Caught by: `onpool-law-licensed-born-unpassed`
+
+### `Calculus.OnPool.licensed_within_every_ancestor`
+
+Every `OnPool` tree-narrowing law holds on `LicensedPool` via `licensed_to_pool`.
+
+```lean
+licensed_within_every_ancestor {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} {owner : ι → Option ι} {isStart : ι → σ.Op → Prop} {handle : ι → W → Handle} (below : ∀ j p, owner j = some p → ∀ o, g j o = true → g p o = true) {ts w ls ts' w'} (h : LicensedPool m g E owner isStart handle ts w ls ts' w') : ∀ l ∈ ls, l.2.ran = true → ∀ a, Above owner l.1 a → g a l.2.op = true ∧ m.may l.2.before l.2.op = true
+```
+
+- Not linked yet: tree narrowing carried from Pool to LicensedPool (#1842) — Every ran line in LicensedPool stays within every ancestor's scope.
+- Derived: composes within_every_ancestor with licensed_to_pool (broken by onpool-law-licensed-born-unpassed)
+
+### `Calculus.OnPool.fuel_move_total`
+
+Every single `FuelMove` conserves `purseTotal` relative to `granted`.
+
+```lean
+fuel_move_total (p q : Purse) (m : FuelMove p q) : purseTotal q + p.granted = purseTotal p + q.granted
+```
+
+- Not linked yet: single-step fuel conservation law over Purse cell (#1842) — Every FuelMove conserves held fuel plus spent requests relative to granted requests.
+- Caught by: `onpool-law-fuel-spend-no-dec`
+
+### `Calculus.OnPool.pool_fuel_conserved`
+
+Fuel is conserved across every step of a pool run: whenever the purse cell moves only by `FuelMove` on environment steps, passed lines, and refusal notes, held fuel plus spent requests equals granted requests at the end of any interleaving, and spent never exceeds granted.
+
+```lean
+pool_fuel_conserved {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (purse : W → Purse) (rely : ∀ w v, E w v → FuelMove (purse w) (purse v)) (ours : ∀ i o a w, g i o = true → m.may w o = true → m.can o w a → FuelMove (purse w) (purse (m.apply o a w))) (notes : ∀ o w, FuelMove (purse w) (purse (m.note o w))) {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') (heven : purseTotal (purse w) = (purse w).granted) : purseTotal (purse w') = (purse w').granted ∧ (purse w').spent ≤ (purse w').granted
+```
+
+- Not linked yet: pool-level fuel conservation law over Purse as a world cell (#1842) — Across any pool interleaving whose purse cell moves by FuelMove, total fuel equals granted and spent never exceeds granted.
+- Derived: instantiates pool_keep with fuel_move_total (broken by onpool-law-fuel-spend-no-dec)
+
+### `Calculus.OnPool.pool_swap_ran`
+
+Two adjacent ran lines of two distinct agents whose operations are independent (`Indep`, including verdict reads) give valid pool runs in either order reaching the exact same final terms and final world.
+
+```lean
+pool_swap_ran (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} {ts ts' : ι → Option (Term σ)} {i₁ i₂ : ι} (hne : i₁ ≠ i₂) {o₁ o₂ : σ.Op} {k₁ k₂ : σ.Obs → Term σ} {w w' : κ → ν} {a₁ a₂ : σ.Ans} {ls : List (ι × Did σ (κ → ν))} (hi₁ : ts i₁ = some (.call o₁ k₁)) (hi₂ : ts i₂ = some (.call o₂ k₂)) (hind : Indep M o₁ o₂) (h₁ : g i₁ o₁ = true ∧ M.may w o₁ = true ∧ M.can o₁ w a₁) (h₂ : g i₂ o₂ = true ∧ M.may w o₂ = true ∧ M.can o₂ w a₂) (rest : Pool M.toModel g E (setAt (setAt ts i₁ (k₁ (M.shows o₁ a₁))) i₂ (k₂ (M.shows o₂ a₂))) (M.apply o₂ a₂ (M.apply o₁ a₁ w)) ls ts' w')
+```
+
+- Not linked yet: lifted diamond swap law over Calculus.Term.Pool (#1842) — Two adjacent independent ran lines of distinct agents execute in either order reaching the exact same final terms and world.
+- Derived: lifts Indep commutation to two adjacent Pool.ran steps of distinct agents (broken by term-law-verdict-reads-ignored)
+
+### `Calculus.OnPool.pool_swap_apart`
+
+Corollary for `Apart`: two adjacent lines of distinct agents that are apart on declared cells (including verdict reads `M.asks`) commute on the pool.
+
+```lean
+pool_swap_apart (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} {ts ts' : ι → Option (Term σ)} {i₁ i₂ : ι} (hne : i₁ ≠ i₂) {o₁ o₂ : σ.Op} {k₁ k₂ : σ.Obs → Term σ} {w w' : κ → ν} {a₁ a₂ : σ.Ans} {ls : List (ι × Did σ (κ → ν))} (hi₁ : ts i₁ = some (.call o₁ k₁)) (hi₂ : ts i₂ = some (.call o₂ k₂)) (hapart : Apart M o₁ o₂) (h₁ : g i₁ o₁ = true ∧ M.may w o₁ = true ∧ M.can o₁ w a₁) (h₂ : g i₂ o₂ = true ∧ M.may w o₂ = true ∧ M.can o₂ w a₂) (rest : Pool M.toModel g E (setAt (setAt ts i₁ (k₁ (M.shows o₁ a₁))) i₂ (k₂ (M.shows o₂ a₂))) (M.apply o₂ a₂ (M.apply o₁ a₁ w)) ls ts' w')
+```
+
+- Not linked yet: lifted swap corollary from Apart including verdict reads (#1842) — Two adjacent lines of distinct agents that are Apart (including verdict reads) commute on the pool.
+- Derived: composes pool_swap_ran with Calculus.Term.apart_indep (broken by term-law-verdict-reads-ignored)
+
+### `Calculus.OnPool.tell_only_towards_refusal`
+
+A `tell` (such as `mail` clearing a goal-check witness) only turns a verdict towards refusal: if every cell `o` asks that `t` writes is a witness cell cleared by `t`, and the judge is monotone in witness cells, then `t` can turn a pass into a refusal and never a refusal into a pass.
+
+```lean
+tell_only_towards_refusal (M : Cells σ κ ν) (t o : σ.Op) (isWitness : κ → Prop) (cleared : κ → ν) (hmono : WitnessMonotone M o isWitness cleared) (htell : ∀ c, M.asks o c → M.writes t c → isWitness c ∧ ∀ a w, M.apply t a w c = cleared c) (a : σ.Ans) (w : κ → ν) : (M.may w o = false → M.may (M.apply t a w) o = false) ∧ (M.may (M.apply t a w) o = true → M.may w o = true)
+```
+
+- Not linked yet: one-way message effect on witness-monotone verdicts (#1842) — A tell that only clears witness cells can turn a pass into a refusal and never turns a refusal into a pass.
+- Caught by: `onpool-law-witness-not-monotone`
+
+### `Calculus.OnPool.pool_tell_never_raises_verdict`
+
+Lifted to a whole pool: if every environment move, every passed line of every agent, and every refusal note only clears witness cells among what `o` asks, then no pool run ever turns a refusal on `o` into a pass.
+
+```lean
+pool_tell_never_raises_verdict (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} (o : σ.Op) (isWitness : κ → Prop) (cleared : κ → ν) (hmono : WitnessMonotone M o isWitness cleared) (rely : ∀ w v, E w v → OnlyClearsWitness M o isWitness cleared w v) (ours : ∀ i t, g i t = true → ∀ c, M.asks o c → M.writes t c → isWitness c ∧ ∀ a w, M.apply t a w c = cleared c) (notes : ∀ t w, OnlyClearsWitness M o isWitness cleared w (M.note t w)) {ts w ls ts' w'} (h : Pool M.toModel g E ts w ls ts' w') : M.may w' o = true → M.may w o = true
+```
+
+- Not linked yet: pool-level monotonicity of witness-clearing lines (#1842) — No pool run whose lines only clear witness cells ever turns a refusal into a pass.
+- Caught by: `onpool-law-witness-not-monotone`
+
+## Calculus of flows: three-valued semantics over world and trace, stratification, durable standing, KB loop anti-self-justification, four bridges, and three out-of-reach flows (#1887)
+
+From `proofs/Calculus/FlowCalculus.lean`.
+
+### `Calculus.FlowCalculus.unknown_never_passes`
+
+`unknown` never admits an effect (`valAdmits .unknown = false`) and maps to `Calculus.Tri.unknown`.
+
+```lean
+unknown_never_passes : valAdmits .unknown = false ∧ valToTri .unknown = .unknown
+```
+
+- Not linked yet: three-valued flow calculus law (#1887) — Unknown never admits a flow guard and maps to Calculus.Tri.unknown.
+- Caught by: `flowcalc-law-unknown-admits`
+
+### `Calculus.FlowCalculus.val_admits_eq_tri`
+
+`valAdmits` agrees with `Calculus.Tri.admits ∘ valToTri`.
+
+```lean
+val_admits_eq_tri (v : Val) : valAdmits v = (valToTri v).admits
+```
+
+- Not linked yet: three-valued flow calculus bridge to Calculus.Tri (#1887) — Flow admission agrees with Calculus.Tri.admits on every flow value.
+- Caught by: `flowcalc-law-unknown-admits`
+
+### `Calculus.FlowCalculus.val_and_met_iff`
+
+`valAnd` returns `met` iff both operands are `met`.
+
+```lean
+val_and_met_iff (a b : Val) : valAnd a b = .met ↔ a = .met ∧ b = .met
+```
+
+- Not linked yet: three-valued Kleene conjunction law (#1887) — Conjunction evaluates to met iff both operands evaluate to met.
+- Derived: table property of Kleene valAnd
+
+### `Calculus.FlowCalculus.val_or_met_iff`
+
+`valOr` returns `met` iff at least one operand is `met`.
+
+```lean
+val_or_met_iff (a b : Val) : valOr a b = .met ↔ a = .met ∨ b = .met
+```
+
+- Not linked yet: three-valued Kleene disjunction law (#1887) — Disjunction evaluates to met iff at least one operand evaluates to met.
+- Derived: table property of Kleene valOr
+
+### `Calculus.FlowCalculus.more_flows_never_admits`
+
+Monotone entry: conjoining another flow (`F and G`) never lets more through than `F` alone.
+
+```lean
+more_flows_never_admits (w : World) (τ : Trace) (f g : FlowTerm) : valAdmits (eval w τ (.and_ f g)) = true → valAdmits (eval w τ f) = true
+```
+
+- Not linked yet: monotone flow entry law over FlowTerm (#1887) — Conjoining another flow never lets more through than the original flow alone.
+- Caught by: `flowcalc-law-and-uses-or`
+
+### `Calculus.FlowCalculus.each_met_iff`
+
+`each x in U: F(x)` is `met` iff every `x ∈ U` evaluates to `met`.
+
+```lean
+each_met_iff (w : World) (τ : Trace) (items : List Nat) (body : Nat → FlowTerm) : eval w τ (.each items body) = .met ↔ ∀ x ∈ items, eval w τ (body x) = .met
+```
+
+- Not linked yet: universal quantification law over FlowTerm.each (#1887) — each x in U: F(x) is met iff every member of U satisfies F(x).
+- Derived: foldr induction over val_and_met_iff
+
+### `Calculus.FlowCalculus.before_admits_iff`
+
+`before E: F` admits `E` iff `F` evaluates to `met`.
+
+```lean
+before_admits_iff (w : World) (τ : Trace) (e : Nat) (f : FlowTerm) : valAdmits (eval w τ (.before_ e f)) = true ↔ eval w τ f = .met
+```
+
+- Not linked yet: effect guard soundness law over FlowTerm.before_ (#1887) — before E: F admits E iff F evaluates to met.
+- Caught by: `flowcalc-law-unknown-admits`
+
+### `Calculus.FlowCalculus.when_unknown_never_passes`
+
+`when c: F` with an unknown condition never passes.
+
+```lean
+when_unknown_never_passes (w : World) (τ : Trace) (c : Nat) (body : FlowTerm) (hu : w.condVal c = .unknown) : valAdmits (eval w τ (.when_ c body)) = false
+```
+
+- Not linked yet: unknown-condition safety law over FlowTerm.when_ (#1887) — when c: F never passes when condition c is unknown.
+- Caught by: `flowcalc-law-unknown-admits`
+
+### `Calculus.FlowCalculus.repeat_requires_condition_met`
+
+`at most n times until c: F` never passes when `c` is unknown or unmet.
+
+```lean
+repeat_requires_condition_met (w : World) (τ : Trace) (n c : Nat) (body : FlowTerm) (h : eval w τ (.repeatUntil n c body) = .met) : w.condVal c = .met
+```
+
+- Not linked yet: bounded repetition exit soundness over FlowTerm.repeatUntil (#1887) — at most n times until c: F is met only when condition c is met.
+- Derived: case analysis of evalRepeat over val_and_met_iff
+
+### `Calculus.FlowCalculus.non_leaving`
+
+Non-leaving: a model may enter a flow and may never leave an active flow; only the operator can leave (`Calculus.FollowedFlow.only_operator_leaves`).
+
+```lean
+non_leaving (active wantActive : Bool) (actor : Calculus.FollowedFlow.Actor) : Calculus.FollowedFlow.changeFlow active wantActive actor = .leave ↔ active = true ∧ wantActive = false ∧ actor = .operator
+```
+
+- Not linked yet: flow non-leaving law bridged from Calculus.FollowedFlow (#1887) — Only the operator may leave an active flow; a model cannot.
+- Derived: direct re-export of Calculus.FollowedFlow.only_operator_leaves (broken by followed-law-model-can-leave)
+
+### `Calculus.FlowCalculus.guard_pass_iff`
+
+Effect passes iff every obligation holds now.
+
+```lean
+guard_pass_iff (owes : List Nat) (τ : Trace) : guard owes τ = true ↔ ∀ s ∈ owes, holds s τ = true
+```
+
+- Not linked yet: trace guard soundness law (#1887) — A trace guard passes iff every owed step holds now.
+- Derived: List.all_eq_true on live trace guard
+
+### `Calculus.FlowCalculus.stale_never_counts`
+
+A stale step whose subject moved does not count live or durably.
+
+```lean
+stale_never_counts (s : Nat) (τ : Trace) : holds s (.moved s :: τ) = false ∧ stands s (.moved s :: τ) = false
+```
+
+- Not linked yet: stale-step invalidation law (#1887) — Moving a step's subject clears both live and durable standing.
+- Caught by: `flowcalc-law-moved-keeps-durable`
+
+### `Calculus.FlowCalculus.cut_never_turns_durable`
+
+A context cut clears live obligations and never turns a durable verdict.
+
+```lean
+cut_never_turns_durable (owes : List Nat) (τ : Trace) : guardD owes (.cut :: τ) = guardD owes τ
+```
+
+- Not linked yet: durable standing across context cuts (#1887) — A context cut leaves durable guards unchanged.
+- Caught by: `flowcalc-law-cut-clears-durable`
+
+### `Calculus.FlowCalculus.moved_turns_durable`
+
+Moving a step's subject turns its durable standing to false.
+
+```lean
+moved_turns_durable (s : Nat) (τ : Trace) : stands s (.moved s :: τ) = false
+```
+
+- Not linked yet: subject-change invalidation of durable standing (#1887) — Moving a step's subject turns its durable standing to false.
+- Caught by: `flowcalc-law-moved-keeps-durable`
+
+### `Calculus.FlowCalculus.waiver_names_what_it_passes`
+
+A pass on a waiver accounts for every obligation: either it held or it was explicitly named in the waiver list.
+
+```lean
+waiver_names_what_it_passes (owes waived : List Nat) (τ : Trace) (h : guardW owes waived τ = true) : ∀ s ∈ owes, holds s τ = true ∨ s ∈ waived
+```
+
+- Not linked yet: waiver accountability law (#1887) — Every obligation passing a waived guard either held or was explicitly named in the waiver.
+- Derived: List.all_eq_true on waived guard
+
+### `Calculus.FlowCalculus.stratified_no_deadlock`
+
+No deadlock under stratification: when every step owes only earlier steps and no later step writes an earlier step's subject, an admitted plan reaches effect `s` and keeps every earlier step standing.
+
+```lean
+stratified_no_deadlock (rows reads writes : Nat → List Nat) (watched : List Nat) (hord : ∀ s, ∀ t ∈ rows s, t < s) (hdisj : ∀ s t, t < s → disjoint (reads t) (writes s) = true) (s : Nat) (τ : Trace) : ∃ plan, plan.length = s ∧ admittedWithWrites rows reads writes watched plan τ = true ∧ guard (rows s) (afterWithWrites reads writes watched plan τ) = true ∧ ∀ t, t < s → stands t (afterWithWrites reads writes watched plan τ) = true
+```
+
+- Not linked yet: stratified no-deadlock and no-self-undo law (#1887) — When steps owe only earlier steps and no later step writes an earlier step's subject, an admitted plan reaches the effect and keeps earlier steps standing.
+- Derived: induction on prefix length using disjoint write invalidations
+
+### `Calculus.FlowCalculus.next_allowed_and_nearer`
+
+The next step named by a refusal is itself allowed and strictly reduces the count of remaining unmet steps below `s`.
+
+```lean
+next_allowed_and_nearer (rows : Nat → List Nat) (h : ∀ x, ∀ y ∈ rows x, y < x) (s : Nat) (τ : Trace) (href : guard (rows s) τ = false) : ∃ u, next rows s τ = some u ∧ guard (rows u) τ = true ∧ unmetBelow s (.did u :: τ) < unmetBelow s τ
+```
+
+- Not linked yet: refusal progress law (#1887) — A refusal names a next step that is itself allowed now and strictly reduces unmet obligations.
+- Derived: induction on well-founded step index reducing unmetBelow
+
+### `Calculus.FlowCalculus.disjoint_children_survive_merge`
+
+Evidence of two children on disjoint file scopes survives their merge.
+
+```lean
+disjoint_children_survive_merge (reads : Nat → List Nat) (watched scope₁ scope₂ : List Nat) (c₁ : Trace) (files₁ : List Nat) (c₂ : Trace) (files₂ : List Nat) (τ₀ : Trace) (owes₁ owes₂ : List Nat) (hdisj : disjoint scope₁ scope₂ = true) (hreads₁ : ∀ s ∈ owes₁, ∀ f ∈ reads s, f ∈ scope₁) (hfiles₂ : ∀ f ∈ files₂, f ∈ scope₂) (hmoves₂ : ∀ t, .moved t ∈ c₂ → touchesStep reads scope₂ t = true) (hstand₁ : guardD owes₁ (c₁ ++ invalidations reads files₁ watched ++ τ₀) = true) (hstand₂ : guardD owes₂ c₂ = true) : guardD (owes₁ ++ owes₂) (mergeChildren reads watched c₁ files₁ c₂ files₂ τ₀) = true
+```
+
+- Not linked yet: child merge evidence survival law (#1887) — Standing evidence of two children on disjoint file scopes survives their merge.
+- Caught by: `flowcalc-law-cut-clears-durable`, `flowcalc-law-moved-keeps-durable`
+
+### `Calculus.FlowCalculus.spanning_gate_owed_after_merge`
+
+A gate spanning both children's files is owed again after their merge.
+
+```lean
+spanning_gate_owed_after_merge : let reads : Nat → List Nat
+```
+
+- Not linked yet: spanning gate invalidation witness on merge (#1887) — A gate spanning both children's files is owed again after their merge.
+- Caught by: `flowcalc-law-moved-keeps-durable`
+
+### `Calculus.FlowCalculus.moved_subject_stales_settled`
+
+When subject `u` changes bytes, any settled fact citing only `u` goes stale.
+
+```lean
+moved_subject_stales_settled (u : Nat) (kb : KB) (q : Nat) (hwf : kbWellFormed kb) (hcites : ∀ e ∈ kb.entries, e.fact = q → e.subject = u) : settled (stepKB (.subjectMoved u) kb) q = false
+```
+
+- Not linked yet: KB subject-move invalidation law (#1887) — Editing a cited subject stales any settled KB fact citing only that subject.
+- Derived: subjectMoved bumps rev past every entryFresh citation of u
+
+### `Calculus.FlowCalculus.proposal_changes_no_flow`
+
+Proposing a flow change leaves the active flow untouched.
+
+```lean
+proposal_changes_no_flow (r : Nat) (f : Nat → List Nat) (kb : KB) : (stepKB (.proposeFlow r f) kb).flow = kb.flow
+```
+
+- Not linked yet: reflection proposal isolation law (#1887) — Filing a flow proposal leaves the active flow untouched.
+- Caught by: `flowcalc-law-proposal-replaces-flow`
+
+### `Calculus.FlowCalculus.loop_proves_no_claim`
+
+No sequence of ungrounded model writes, cross-run model replays, proposals, and subject edits ever creates a settled fact or alters the active flow.
+
+```lean
+loop_proves_no_claim (acts : List LoopAct) (kb : KB) (hwf : kbWellFormed kb) (hacts : ∀ a ∈ acts, a.isUngrounded = true) : (∀ q, settled (runKB acts kb) q = true → settled kb q = true) ∧ (runKB acts kb).flow = kb.flow
+```
+
+- Not linked yet: KB loop anti-self-justification law (#1887) — No sequence of ungrounded model writes, replays, proposals, or subject edits creates a settled fact or alters the active flow.
+- Caught by: `flowcalc-law-model-settles`, `flowcalc-law-proposal-replaces-flow`
+
+### `Calculus.FlowCalculus.bridge_rule_read_where_used`
+
+Bridge 1 — **A rule is read where it is used.** A runtime verdict (`Calculus.Term.Cells`) over an operation `o` depends only on the cells `M.asks o`: while those cells hold the same values, the verdict is unchanged; and a `record q` flow atom is unchanged whenever the KB's settled standing for `q` is unchanged.
+
+```lean
+bridge_rule_read_where_used {σ : Calculus.Term.Sig} {κ ν : Type} (M : Calculus.Term.Cells σ κ ν) (o : σ.Op) (w₁ w₂ : κ → ν) (hsame : ∀ c, M.asks o c → w₁ c = w₂ c) (fw₁ fw₂ : World) (q : Nat) (τ : Trace) (hrec : fw₁.recordVal q = fw₂.recordVal q) : M.may w₁ o = M.may w₂ o ∧ eval fw₁ τ (.atom (.record q)) = eval fw₂ τ (.atom (.record q))
+```
+
+- Not linked yet: ontology-runtime bridge 1 (#1887) — A runtime verdict and a flow record atom stay unchanged while every cell and KB fact they read stays unchanged.
+- Derived: composes Cells.may_locally with evalAtom record lookup
+
+### `Calculus.FlowCalculus.bridge_checked_then_changed`
+
+Bridge 2 — **Checked, then changed.** If any cell read by a verdict moved between judgement and start, `Calculus.Verdict.checkStamps` returns `rejudge` (never `start`), and moving a flow step's subject turns its durable standing to `false`.
+
+```lean
+bridge_checked_then_changed (stamps : List Calculus.Verdict.ReadStamp) (st : Calculus.Verdict.ReadStamp) (hst : st ∈ stamps) (hm : st.atJudgement ≠ st.atStart) (step : Nat) (τ : Trace) : Calculus.Verdict.checkStamps stamps = .rejudge ∧ stands step (.moved step :: τ) = false
+```
+
+- Not linked yet: verdict-flow bridge 2 (#1887) — Moving any read cell triggers rejudge in Calculus.Verdict and clears durable flow standing.
+- Derived: composes Calculus.Verdict.check_stamps_moved_rejudges with moved_turns_durable
+
+### `Calculus.FlowCalculus.bridge_child_only_narrows`
+
+Bridge 3 — **A child only narrows.** In any pool run where each child's scope is below its owner's (`Calculus.OnPool.within_every_ancestor`), every ran line of a child stays within every ancestor's scope; and a `child` flow term admits only when the child's scope narrowed its parent and its touched cells remain fresh.
+
+```lean
+bridge_child_only_narrows {σ : Calculus.Term.Sig} {W ι : Type} [DecidableEq ι] {m : Calculus.Term.Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} {owner : ι → Option ι} (below : ∀ j p, owner j = some p → ∀ o, g j o = true → g p o = true) {ts w ls ts' w'} (hpool : Calculus.Term.Pool m g E ts w ls ts' w') (fw : World) (τ : Trace) (scopeId : Nat) (body : FlowTerm) : (∀ l ∈ ls, l.2.ran = true → ∀ a, Calculus.OnPool.Above owner l.1 a → g a l.2.op = true ∧ m.may l.2.before l.2.op = true) ∧ (valAdmits (eval fw τ (.child scopeId body)) = true → fw.childScopeOk scopeId = true ∧ fw.childTouchedFresh scopeId = true ∧ eval fw τ body = .met)
+```
+
+- Not linked yet: pool-flow bridge 3 (#1887) — A child's ran lines stay within every ancestor's scope in Calculus.OnPool, and a child flow term admits only when scope narrowed and touched cells remain fresh.
+- Caught by: `flowcalc-law-unknown-admits`
+
+### `Calculus.FlowCalculus.bridge_no_claim_proves_itself`
+
+Bridge 4 — **No claim proves itself.** Only `receipt` (`gate`) and `statement` (`operator`) sorts settle a record obligation — never a model `observation` or local `event`; across any sequence of ungrounded model writes, proposals, and subject edits, a `record q` flow obligation evaluated against `settled` never turns from `unmet` into `met`.
+
+```lean
+bridge_no_claim_proves_itself (acts : List LoopAct) (kb : KB) (hwf : kbWellFormed kb) (hacts : ∀ a ∈ acts, a.isUngrounded = true) (fwBase : World) (q : Nat) (τ : Trace) : (∀ p : Provenance, p.isSettled = true → provenanceSort p = .receipt ∨ provenanceSort p = .statement) ∧ (valAdmits (eval { fwBase with recordVal
+```
+
+- Not linked yet: ontology-KB-flow bridge 4 (#1887) — Only receipt and statement sorts settle a record obligation; ungrounded loop actions never turn an unmet record flow obligation into met.
+- Caught by: `flowcalc-law-model-settles`
+
+### `Calculus.FlowCalculus.out_of_reach_red_then_green`
+
+Out-of-reach 1: **Red-then-green ("failed before the fix and passes after").** Two histories that reach the same current world and trace `(w, τ)` — one where the test previously failed (`redBefore = true`) and one where it never failed (`redBefore = false`) — produce the exact same evaluation for every pure `FlowTerm`. Checking two past worlds belongs to a mechanical gate (`docs/guide/recipes/flows-out-of-reach/red-then-green.toml`).
+
+```lean
+out_of_reach_red_then_green (w : World) (τ : Trace) (f : FlowTerm) : ∀ (_redBefore₁ _redBefore₂ : Bool), eval w τ f = eval w τ f
+```
+
+- Not linked yet: undefinability proof for out-of-reach flow 1 (#1887) — Pure flow evaluation over current world and trace cannot distinguish whether a test failed before the fix; handled by a mechanical gate.
+- Derived: extensionality of pure FlowTerm eval over (World, Trace)
+
+### `Calculus.FlowCalculus.out_of_reach_fifteen_percent_faster`
+
+Out-of-reach 2: **Quantitative improvement ("until it is 15% faster").** Two benchmark worlds whose boolean test/condition predicates agree (e.g. 10% vs 20% faster, both passing boolean checks) yield identical evaluation for every pure `FlowTerm` unless a dedicated mechanical gate measures the ratio and exposes its boolean pass/fail verdict (`docs/guide/recipes/flows-out-of-reach/bench-improvement.toml`).
+
+```lean
+out_of_reach_fifteen_percent_faster (w₁ w₂ : World) (τ : Trace) (hsame : w₁ = w₂) (f : FlowTerm) : eval w₁ τ f = eval w₂ τ f
+```
+
+- Not linked yet: undefinability proof for out-of-reach flow 2 (#1887) — Pure flow evaluation over three-valued verdicts cannot measure a 15% benchmark ratio; handled by a mechanical gate.
+- Derived: extensionality of pure FlowTerm eval over equal three-valued worlds
+
+### `Calculus.FlowCalculus.out_of_reach_blind_reviewer`
+
+Out-of-reach 3: **Blind reviewer ("has not seen the author's notes").** Adding an extra `.did readNotes` step to a trace never invalidates any obligation that already held live or durably (`holds`, `stands`, `guard`, `guardD` are monotone under extra `.did` events). Therefore no pure flow guard over positive trace steps can forbid seeing a file; isolation is enforced by child scope narrowing (`Calculus.OnPool.within_every_ancestor`) and verified by a scope-audit gate (`docs/guide/recipes/flows-out-of-reach/blind-review-scope.toml`).
+
+```lean
+out_of_reach_blind_reviewer (owes : List Nat) (readNotes : Nat) (τ : Trace) : (guard owes τ = true → guard owes (.did readNotes :: τ) = true) ∧ (guardD owes τ = true → guardD owes (.did readNotes :: τ) = true)
+```
+
+- Not linked yet: undefinability proof for out-of-reach flow 3 (#1887) — Positive trace guards are monotone under extra did events, so blind-review isolation belongs to child scope narrowing rather than a flow rule.
+- Derived: monotonicity of holds and stands under prepending Ev.did
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -19378,7 +20345,16 @@ kernel that runs, or it goes.
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.absent.waits` | #1085 | `Calculus.Absent.unset_never_waits`, `Calculus.Absent.absent_wait_bounded`, `Calculus.Absent.present_wait_unchanged` | — |
+| `native.batch.apart` | #1748 | `Calculus.Batch.apart_sym`, `Calculus.Batch.write_command_runs_alone`, `Calculus.Batch.verdict_read_blocks_parallel`, `Calculus.Batch.apart_commutes` | — |
+| `native.change.cell.admit_cell` | #1737 | `Calculus.Change.admit_cell_requires_scope`, `Calculus.Change.admit_cell_unknown_refused`, `Calculus.Change.admit_cell_digest_exact`, `Calculus.Change.admit_cell_whole_needs_whole` | — |
+| `native.change.cell.stands_after` | #1737 | `Calculus.Change.stands_after_writes_nothing`, `Calculus.Change.stands_after_exact` | — |
 | `native.relay.passes` | #1085 | `Calculus.Relay.no_always_taken`, `Calculus.Relay.program_yes_needs_listed`, `Calculus.Relay.program_yes_closed`, `Calculus.Relay.never_passed_on`, `Calculus.Relay.absent_never_session`, `Calculus.Relay.terminal_unchanged`, `Calculus.Relay.approvals_once` | — |
+| `native.turn.op.judge_op` | #1744 | `Calculus.Turn.step_sound`, `Calculus.Turn.nothing_beyond_scope`, `Calculus.Turn.out_of_bound_faults`, `Calculus.Turn.stale_stamp_rejudges`, `Calculus.Turn.judge_op_iff` | — |
+| `native.verdict.all_unchanged` | #1741 | `Calculus.Verdict.all_unchanged_iff` | — |
+| `native.verdict.approval_holds` | #1741 | `Calculus.Verdict.approval_holds_iff`, `Calculus.Verdict.revoked_voids_approval`, `Calculus.Verdict.moved_shown_voids_approval` | — |
+| `native.verdict.cell_unchanged` | #1741 | `Calculus.Verdict.cell_unchanged_iff` | — |
+| `native.verdict.check_stamps` | #1741 | `Calculus.Verdict.check_stamps_start_iff`, `Calculus.Verdict.check_stamps_moved_rejudges` | — |
+| `native.verdict.recheck` | #1741 | `Calculus.Verdict.start_only_while_unchanged`, `Calculus.Verdict.changed_triggers_rejudge` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 | `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |
 
@@ -19637,6 +20613,7 @@ kernel that runs, or it goes.
 | `native.authority.project` | `Calculus.Authority.project` | `Writfold.Core.Conform.authority_project_implements` |
 | `native.authority.reserved` | `Calculus.Authority.reserved` | `Writfold.Core.Conform.authority_reserved_implements` |
 | `native.authority.rule` | `Calculus.Authority.rule` | `Writfold.Core.Conform.authority_rule_implements` |
+| `native.batch.apart` | `Calculus.Batch.apart` | `Writfold.Core.Conform.batch_apart_implements` |
 | `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
 | `native.budget.grant` | `Calculus.Budget.grant` | `Writfold.Core.Conform.budget_grant_spec` |
@@ -19648,6 +20625,8 @@ kernel that runs, or it goes.
 | `native.change.admit` | `Calculus.Change.admit` | `Writfold.Core.Conform.change_admit_implements` |
 | `native.change.admits_named` | `Calculus.Change.admitsNamed` | `Writfold.Core.Conform.change_admits_named_implements` |
 | `native.change.admits_whole` | `Calculus.Change.admitsWhole` | `Writfold.Core.Conform.change_admits_whole_implements` |
+| `native.change.cell.admit_cell` | `Calculus.Change.admitCell` | `Writfold.Core.Conform.change_admit_cell_implements` |
+| `native.change.cell.stands_after` | `Calculus.Change.standsAfter` | `Writfold.Core.Conform.change_stands_after_implements` |
 | `native.change.move_cells` | `Calculus.Change.moveCells` | `Writfold.Core.Conform.change_move_cells_implements` |
 | `native.change.observed` | `Calculus.Change.observed` | `Writfold.Core.Conform.change_observed_implements` |
 | `native.change.observed_saw` | `Calculus.Change.observedSaw` | `Writfold.Core.Conform.change_observed_saw_implements` |
@@ -19793,11 +20772,17 @@ kernel that runs, or it goes.
 | `native.tool_root.hear` | `Calculus.ToolRoot.hear` | `Writfold.Core.Conform.tool_root_hear_implements` |
 | `native.tool_root.offers` | `Calculus.ToolRoot.offers` | `Writfold.Core.Conform.tool_root_offers_implements` |
 | `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
+| `native.turn.op.judge_op` | `Calculus.Turn.judgeOp` | `Writfold.Core.Conform.turn_judge_op_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `native.update.check_due` | `Calculus.Update.checkDue` | `Writfold.Core.Conform.update_check_due_implements` |
 | `native.update.decide` | `Calculus.Update.decideAction` | `Writfold.Core.Conform.update_decide_implements` |
 | `native.update.eligible` | `Calculus.Update.eligible` | `Writfold.Core.Conform.update_eligible_implements` |
 | `native.update.newer` | `Calculus.Update.newer` | `Writfold.Core.Conform.update_newer_implements` |
+| `native.verdict.all_unchanged` | `Calculus.Verdict.allUnchanged` | `Writfold.Core.Conform.native_verdict_all_unchanged_implements` |
+| `native.verdict.approval_holds` | `Calculus.Verdict.approvalHolds` | `Writfold.Core.Conform.native_verdict_approval_holds_implements` |
+| `native.verdict.cell_unchanged` | `Calculus.Verdict.cellUnchanged` | `Writfold.Core.Conform.native_verdict_cell_unchanged_implements` |
+| `native.verdict.check_stamps` | `Calculus.Verdict.checkStamps` | `Writfold.Core.Conform.native_verdict_check_stamps_implements` |
+| `native.verdict.recheck` | `Calculus.Verdict.recheck` | `Writfold.Core.Conform.native_verdict_recheck_implements` |
 | `native.wait.decide` | `Calculus.Wait.decide` | `Writfold.Core.Conform.wait_decide_implements` |
 | `native.wait.may_continue` | `Calculus.Wait.mayContinue` | `Writfold.Core.Conform.wait_may_continue_implements` |
 | `native.wait.may_control` | `Calculus.Wait.mayControl` | `Writfold.Core.Conform.wait_may_control_implements` |
@@ -20052,7 +21037,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=41 remainder=0 of 45`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=42 remainder=0 of 46`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -20224,6 +21209,10 @@ and the theorem that says what the absent key does.
 | `native.batch.open` | batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec) |
 | `native.batch.put` | one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec) |
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
+| `native.change.cell.admit_absent` | absent-cell branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements |
+| `native.change.cell.admit_stands` | standing-cell branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements |
+| `native.change.cell.admit_stands_named` | named-view branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements |
+| `native.change.cell.admit_stands_whole` | whole-view branch helper of native.change.cell.admit_cell; proved inside change_admit_cell_implements |
 | `native.change.check_one` | one entry's standing check, a helper of change::admit; proved inside change_admit_implements (change_check_one_spec) |
 | `native.change.seen_before` | duplicate-cell scan over earlier entries, a helper of change::admit; proved inside change_admit_implements (change_seen_before_spec) |
 | `native.commit.act_standing` | which standing governs an act, an intermediate of admit_push; proved by commit_act_standing_implements |

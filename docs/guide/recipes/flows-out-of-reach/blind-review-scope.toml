@@ -1,0 +1,19 @@
+# Example gate for out-of-reach flow 3 (#1887, docs/rfcs/2026-12-27-followed-flows.md):
+# "The reviewer has not seen the author's notes."
+#
+# Positive trace standing in a pure flow is monotone under additional `did`
+# events (`Calculus.FlowCalculus.out_of_reach_blind_reviewer`), so forbidding
+# access to a path belongs to child scope narrowing (`Calculus.OnPool`) rather
+# than a flow obligation. Copy this gate to `.writfold/gates/` to verify that
+# the review child's recorded scope excluded the author's notes path and that
+# no read of those paths appears in the child's journal.
+schema = "writfold-gate/1"
+id = "blind-review-scope"
+version = 1
+class = "mechanical"
+argv = ["sh", "scripts/check-blind-review-scope.sh", "notes/**"]
+timeout_seconds = 60
+unknown_exit = [3]
+scope = ["src/**", "notes/**"]
+description = "review child scope excluded the author's notes and its journal records no read of them"
+accept = ["satisfied"]

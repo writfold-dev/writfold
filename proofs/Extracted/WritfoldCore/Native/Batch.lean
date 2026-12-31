@@ -263,4 +263,32 @@ def native.batch.step
   | native.batch.Input.Next => native.batch.next batch
   | native.batch.Input.Interrupt => native.batch.interrupt batch
 
+/-- [writfold_core::native::batch::apart]:
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 211:0-227:1
+    Visibility: public -/
+def native.batch.apart
+  (a_writes_box : Bool) (b_writes_box : Bool) (write_write : Bool)
+  (write_read : Bool) (read_write : Bool) (a_writes_b_verdict : Bool)
+  (b_writes_a_verdict : Bool) :
+  Result Bool
+  := do
+  if a_writes_box
+  then ok false
+  else
+    if b_writes_box
+    then ok false
+    else
+      if write_write
+      then ok false
+      else
+        if write_read
+        then ok false
+        else
+          if read_write
+          then ok false
+          else
+            if a_writes_b_verdict
+            then ok false
+            else ok (¬ b_writes_a_verdict)
+
 end writfold_core

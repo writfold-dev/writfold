@@ -1,5 +1,6 @@
 import Calculus.Change
 import Extracted.WritfoldCore.Native.Change
+import Extracted.WritfoldCore.Native.Change.Cell
 
 /-!
 # Multi-file change admission, recovery report, and observed view renewal
@@ -420,6 +421,243 @@ theorem change_stands_implements (found : Slice native.change.Found) :
     · rename_i hpart
       have hne : ((found.val.map changeFoundOf).filter (fun f => decide (f = .new))).length ≠
           found.val.length := by
+        rw [← hhold]; intro h; apply hpart; apply UScalar.eq_of_val_eq; simpa [Slice.len] using h
+      simp [WP.spec_ok, changeStandsOf, hne, hhold]
+
+/-! ## Unified single-cell admission and post-stop standing (#1737) -/
+
+def changeRuleOf : native.change.cell.Rule → Calculus.Change.Rule
+  | .Put => .put
+  | .Splice => .splice
+  | .Delete => .delete
+  | .Move => .move
+  | .Append => .append
+
+def changeCellWantOf : native.change.cell.CellWant → Calculus.Change.CellWant
+  | .Absent => .absent
+  | .View whole => .view whole
+  | .Bytes => .bytes
+  | .Digest d => .digest d.val
+
+def changeCellStandingOf : native.change.cell.CellStanding → Calculus.Change.CellStanding
+  | .Absent => .absent
+  | .Stands d h g => .stands d.val (changeHeldOf h) g.val
+  | .Moved => .moved
+  | .Unknown => .unknown
+
+def changeCellRefusalOf : native.change.cell.CellRefusal → Calculus.Change.CellRefusal
+  | .OutOfScope => .outOfScope
+  | .Unknown => .unknown
+  | .Exists => .exists_
+  | .Missing => .missing
+  | .Lost => .lost
+  | .Stale => .stale
+  | .NotWhole => .notWhole
+
+def changeCellAdmitOf : native.change.cell.CellAdmit → Calculus.Change.CellAdmit
+  | .Admit => .admit
+  | .Refused why => .refused (changeCellRefusalOf why)
+
+def changeCellOutcomeOf (c : native.change.cell.CellOutcome) : Calculus.Change.CellOutcome :=
+  ⟨c.expected.val, c.actual.val, c.is_ancestor, c.readable⟩
+
+/-- `native::change::cell::admit_cell` implements `Calculus.Change.admitCell`
+for every scope, want, rule, and standing. -/
+theorem change_admit_cell_implements (inScope : Bool) (want : native.change.cell.CellWant)
+    (rule : native.change.cell.Rule) (standing : native.change.cell.CellStanding) :
+    native.change.cell.admit_cell inScope want rule standing ⦃ r =>
+      changeCellAdmitOf r =
+        Calculus.Change.admitCell inScope (changeCellWantOf want) (changeRuleOf rule)
+          (changeCellStandingOf standing) ⦄ := by
+  cases standing with
+  | Unknown =>
+    simp [native.change.cell.admit_cell, changeCellStandingOf, changeCellAdmitOf,
+      changeCellRefusalOf, Calculus.Change.admitCell]
+  | Absent =>
+    cases inScope with
+    | false =>
+      simp [native.change.cell.admit_cell, changeCellStandingOf, changeCellAdmitOf,
+        changeCellRefusalOf, Calculus.Change.admitCell]
+    | true =>
+      cases want with
+      | Absent =>
+        cases rule <;> simp [native.change.cell.admit_cell, native.change.cell.admit_absent,
+          changeCellWantOf, changeRuleOf, changeCellStandingOf, changeCellAdmitOf,
+          changeCellRefusalOf, Calculus.Change.admitCell]
+      | View b =>
+        cases b <;> cases rule <;>
+          simp [native.change.cell.admit_cell, native.change.cell.admit_absent,
+            changeCellWantOf, changeRuleOf, changeCellStandingOf, changeCellAdmitOf,
+            changeCellRefusalOf, Calculus.Change.admitCell]
+      | Bytes | Digest _ =>
+        simp [native.change.cell.admit_cell, native.change.cell.admit_absent,
+          changeCellWantOf, changeCellStandingOf, changeCellAdmitOf, changeCellRefusalOf,
+          Calculus.Change.admitCell]
+  | Moved =>
+    cases inScope <;> cases want <;>
+      simp [native.change.cell.admit_cell, changeCellWantOf, changeCellStandingOf,
+        changeCellAdmitOf, changeCellRefusalOf, Calculus.Change.admitCell]
+  | Stands d h g =>
+    cases inScope with
+    | false =>
+      simp [native.change.cell.admit_cell, changeCellStandingOf, changeCellAdmitOf,
+        changeCellRefusalOf, Calculus.Change.admitCell]
+    | true =>
+      cases want with
+      | Absent =>
+        simp [native.change.cell.admit_cell, native.change.cell.admit_stands,
+          changeCellWantOf, changeCellStandingOf, changeCellAdmitOf, changeCellRefusalOf,
+          Calculus.Change.admitCell]
+      | View b =>
+        cases b with
+        | true =>
+          unfold native.change.cell.admit_cell native.change.cell.admit_stands
+            native.change.cell.admit_stands_whole Calculus.Change.admitCell
+          simp only [↓reduceIte, Bool.not_true, Bool.false_eq_true, changeCellWantOf,
+            changeCellStandingOf]
+          step with change_admits_whole_implements as ⟨okw, hokw⟩
+          cases okw with
+          | true => simp [← hokw, changeCellAdmitOf]
+          | false =>
+            simp only [← hokw, Bool.false_eq_true, ↓reduceIte]
+            cases h <;> simp [changeHeldOf, changeCellAdmitOf, changeCellRefusalOf]
+        | false =>
+          unfold native.change.cell.admit_cell native.change.cell.admit_stands
+            native.change.cell.admit_stands_named Calculus.Change.admitCell
+          simp only [↓reduceIte, Bool.not_true, Bool.false_eq_true, changeCellWantOf,
+            changeCellStandingOf]
+          step with change_admits_named_implements as ⟨okn, hokn⟩
+          cases okn with
+          | true => simp [← hokn, changeCellAdmitOf]
+          | false =>
+            simp only [← hokn, Bool.false_eq_true, ↓reduceIte]
+            cases h <;> simp [changeHeldOf, changeCellAdmitOf, changeCellRefusalOf]
+      | Bytes =>
+        unfold native.change.cell.admit_cell native.change.cell.admit_stands
+          native.change.cell.admit_stands_named Calculus.Change.admitCell
+        simp only [↓reduceIte, Bool.not_true, Bool.false_eq_true, changeCellWantOf,
+          changeCellStandingOf]
+        step with change_admits_named_implements as ⟨okn, hokn⟩
+        cases okn with
+        | true => simp [← hokn, changeCellAdmitOf]
+        | false =>
+          simp only [← hokn, Bool.false_eq_true, ↓reduceIte]
+          cases h <;> simp [changeHeldOf, changeCellAdmitOf, changeCellRefusalOf]
+      | Digest expected =>
+        unfold native.change.cell.admit_cell native.change.cell.admit_stands Calculus.Change.admitCell
+        simp only [↓reduceIte, Bool.not_true, Bool.false_eq_true, changeCellWantOf,
+          changeCellStandingOf]
+        cases h with
+        | Lost => simp [changeHeldOf, changeCellAdmitOf, changeCellRefusalOf]
+        | None | Named _ | Whole _ =>
+          simp only [changeHeldOf]
+          by_cases hd : d = expected
+          · subst hd
+            simp only [↓reduceIte, true_and]
+            step with change_admits_named_implements as ⟨okn, hokn⟩
+            simp only [changeHeldOf] at hokn
+            cases okn <;> simp [← hokn, changeCellAdmitOf, changeCellRefusalOf]
+          · have hne : d.val ≠ expected.val := fun hv => hd (UScalar.eq_of_val_eq hv)
+            simp [hd, hne, changeCellAdmitOf, changeCellRefusalOf]
+
+theorem change_stands_after_loop_spec (cells : Slice native.change.cell.CellOutcome) :
+    native.change.cell.stands_after_loop cells 0#usize 0#usize ⦃ hold =>
+      hold.val = ((cells.val.map changeCellOutcomeOf).filter Calculus.Change.outcomeHolds).length ⦄ := by
+  unfold native.change.cell.stands_after_loop
+  let cnt := fun n =>
+    (((cells.val.map changeCellOutcomeOf).take n).filter Calculus.Change.outcomeHolds).length
+  have step_take : ∀ k (h : k < cells.val.length),
+      cnt (k + 1) = cnt k + (if Calculus.Change.outcomeHolds (changeCellOutcomeOf cells.val[k]) then 1 else 0) := by
+    intro k h
+    have h' : k < (cells.val.map changeCellOutcomeOf).length := by simpa using h
+    simp only [cnt, List.take_succ_eq_append_getElem h', List.filter_append, List.length_append,
+      List.getElem_map]
+    cases hc : Calculus.Change.outcomeHolds (changeCellOutcomeOf cells.val[k]) <;> simp [hc]
+  apply loop.spec_decr_nat (fun s : Usize × Usize => cells.val.length - s.2.val)
+    (fun s : Usize × Usize => s.2.val ≤ cells.val.length ∧ s.1.val = cnt s.2.val ∧
+      s.1.val ≤ s.2.val)
+  · rintro ⟨hold, i⟩ ⟨hi, hcnt, hle⟩
+    unfold native.change.cell.stands_after_loop.body
+    dsimp only at hi hcnt hle ⊢
+    split
+    · rename_i hlt
+      have hil : i.val < cells.val.length := by scalar_tac
+      step as ⟨c, hc⟩
+      have hstep := step_take i.val hil
+      rw [← hc] at hstep
+      rcases c with ⟨exp, act, anc, rd⟩
+      cases rd with
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte]
+        step as ⟨i1, hi1⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac, by scalar_tac⟩
+        have : i1.val = i.val + 1 := by scalar_tac
+        rw [this, hstep]
+        simp [changeCellOutcomeOf, Calculus.Change.outcomeHolds, hcnt]
+      | true =>
+        simp only [↓reduceIte]
+        by_cases heq : act = exp
+        · subst heq
+          simp only [↓reduceIte]
+          step as ⟨h1, hh1⟩
+          step as ⟨i1, hi1⟩
+          refine ⟨by scalar_tac, ?_, by scalar_tac, by scalar_tac⟩
+          have : i1.val = i.val + 1 := by scalar_tac
+          rw [this, hstep]
+          simp [changeCellOutcomeOf, Calculus.Change.outcomeHolds] at *
+          scalar_tac
+        · have hne : act.val ≠ exp.val := fun hv => heq (UScalar.eq_of_val_eq hv)
+          simp only [heq, ↓reduceIte]
+          cases anc with
+          | true =>
+            simp only [↓reduceIte]
+            step as ⟨h1, hh1⟩
+            step as ⟨i1, hi1⟩
+            refine ⟨by scalar_tac, ?_, by scalar_tac, by scalar_tac⟩
+            have : i1.val = i.val + 1 := by scalar_tac
+            rw [this, hstep]
+            simp [changeCellOutcomeOf, Calculus.Change.outcomeHolds] at *
+            scalar_tac
+          | false =>
+            simp only [Bool.false_eq_true, ↓reduceIte]
+            step as ⟨i1, hi1⟩
+            refine ⟨by scalar_tac, ?_, by scalar_tac, by scalar_tac⟩
+            have : i1.val = i.val + 1 := by scalar_tac
+            rw [this, hstep]
+            simp [changeCellOutcomeOf, Calculus.Change.outcomeHolds, hne, hcnt]
+    · rename_i hge
+      have hlen : i.val = cells.val.length := by scalar_tac
+      have hall : (cells.val.map changeCellOutcomeOf).take i.val = cells.val.map changeCellOutcomeOf :=
+        List.take_of_length_le (by simp [hlen])
+      simp only [WP.spec_ok]
+      simpa only [cnt, hall] using hcnt
+  · simp [cnt]
+
+/-- `native::change::cell::stands_after` implements `Calculus.Change.standsAfter`
+for every outcome slice. -/
+theorem change_stands_after_implements (cells : Slice native.change.cell.CellOutcome) :
+    native.change.cell.stands_after cells ⦃ r =>
+      changeStandsOf r = Calculus.Change.standsAfter (cells.val.map changeCellOutcomeOf) ⦄ := by
+  unfold native.change.cell.stands_after Calculus.Change.standsAfter
+  step with change_stands_after_loop_spec as ⟨hold, hhold⟩
+  simp only [List.length_map]
+  split
+  · rename_i hz
+    have : hold.val = 0 := by simp [hz]
+    rw [hhold] at this
+    simp [WP.spec_ok, changeStandsOf, this]
+  · rename_i hnz
+    have hnz' : ((cells.val.map changeCellOutcomeOf).filter Calculus.Change.outcomeHolds).length ≠ 0 := by
+      rw [← hhold]; intro h; apply hnz; exact UScalar.eq_of_val_eq h
+    simp only [hnz', ↓reduceIte]
+    split
+    · rename_i hall
+      have : hold.val = cells.val.length := by simpa [Slice.len] using congrArg UScalar.val hall
+      rw [hhold] at this
+      simp [WP.spec_ok, changeStandsOf, this]
+    · rename_i hpart
+      have hne : ((cells.val.map changeCellOutcomeOf).filter Calculus.Change.outcomeHolds).length ≠
+          cells.val.length := by
         rw [← hhold]; intro h; apply hpart; apply UScalar.eq_of_val_eq; simpa [Slice.len] using h
       simp [WP.spec_ok, changeStandsOf, hne, hhold]
 

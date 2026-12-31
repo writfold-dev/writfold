@@ -204,5 +204,27 @@ pub fn step(batch: Batch, input: Input, limit: usize) -> (Batch, Output) {
     }
 }
 
+/// Whether two calls in one batch are independent and may run together (#1748):
+/// neither writes the whole box (a writing command runs alone in its tree),
+/// neither writes what the other reads or writes, and neither writes what the
+/// verdict on the other read.
+pub fn apart(
+    a_writes_box: bool,
+    b_writes_box: bool,
+    write_write: bool,
+    write_read: bool,
+    read_write: bool,
+    a_writes_b_verdict: bool,
+    b_writes_a_verdict: bool,
+) -> bool {
+    !a_writes_box
+        && !b_writes_box
+        && !write_write
+        && !write_read
+        && !read_write
+        && !a_writes_b_verdict
+        && !b_writes_a_verdict
+}
+
 #[cfg(test)]
 mod tests;

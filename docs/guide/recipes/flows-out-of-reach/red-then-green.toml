@@ -1,0 +1,19 @@
+# Example gate for out-of-reach flow 1 (#1887, docs/rfcs/2026-12-27-followed-flows.md):
+# "The same test failed before the fix and passes after."
+#
+# A pure flow rule reads only the current world and trace, so it cannot compare
+# two past trees (`Calculus.FlowCalculus.out_of_reach_red_then_green`).
+# Copy this gate to `.writfold/gates/` and point `argv` at a script that checks
+# out the base commit in a scratch worktree, confirms the named test fails there,
+# and confirms the same test passes on the current tree. Exit 3 when the base
+# tree cannot be built (`unknown`, never a pass).
+schema = "writfold-gate/1"
+id = "red-then-green"
+version = 1
+class = "mechanical"
+argv = ["sh", "scripts/check-red-then-green.sh"]
+timeout_seconds = 300
+unknown_exit = [3]
+scope = ["src/**", "tests/**"]
+description = "the named test fails on the base revision and passes on the current tree"
+accept = ["satisfied"]

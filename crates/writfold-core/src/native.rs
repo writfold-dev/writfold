@@ -16,6 +16,7 @@ pub mod goal;
 pub mod policy;
 pub mod read;
 pub mod turn;
+pub mod verdict;
 // Effect kernels (#455, #456, #468, #478).
 pub mod grants;
 pub mod instructions;

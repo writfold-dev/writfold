@@ -679,7 +679,7 @@ today.
 
 | Asked about | Answer |
 |---|---|
-| Time and waiting | `wait` on what was started, with an end. A timer is a process that sleeps; nothing new. Time enters as an answer of the world, never read inside a step. That something *eventually* happens is not a safety property and stays in TLA+ |
+| Time and waiting | `wait` on what was started, with an end. A timer is `wait` on the empty set with a deadline; nothing new. Time enters as an answer of the world, never read inside a step. That something *eventually* happens is not a safety property and stays in TLA+ |
 | Cancel | `stop`. A no that arrives after a start ends nothing by itself (`JudgeStamp`, the probe) |
 | Memory across a cut of the context | Cells of the records store (a checkpoint, a plan's position) and `look`. A cut changes no view ([#1584](https://github.com/writfold-dev/writfold/issues/1584)). A run resumed on **another machine** holds no view at all: its journal names worlds that are not there |
 | Asking a person | `ask` |

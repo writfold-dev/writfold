@@ -240,3 +240,15 @@ fn every_short_trace_obeys_the_laws() {
     let wide = inputs(3);
     walk(opened(3), 3, &wide);
 }
+
+#[test]
+fn apart_requires_disjoint_cells_box_and_verdict_reads() {
+    assert!(apart(false, false, false, false, false, false, false));
+    assert!(!apart(true, false, false, false, false, false, false));
+    assert!(!apart(false, true, false, false, false, false, false));
+    assert!(!apart(false, false, true, false, false, false, false));
+    assert!(!apart(false, false, false, true, false, false, false));
+    assert!(!apart(false, false, false, false, true, false, false));
+    assert!(!apart(false, false, false, false, false, true, false));
+    assert!(!apart(false, false, false, false, false, false, true));
+}

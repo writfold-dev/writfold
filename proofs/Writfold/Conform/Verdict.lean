@@ -2,6 +2,8 @@ import Writfold.Verdict
 import Writfold.Recorded
 import Writfold.Store
 import Calculus.Knowledge
+import Calculus.Verdict
+import Extracted.WritfoldCore.Native.Verdict
 import Writfold.Conform.Resolve
 import Writfold.Conform.Words
 
@@ -192,5 +194,93 @@ theorem store_snapshot_implements (fs : store.SnapshotFacts) (c : store.Commit) 
   rcases fs with ⟨e, d, p, l, i⟩
   cases e <;> cases d <;> cases p <;> cases l <;> cases i <;> cases c <;> cases a <;>
     simp [triOf, anchored, cited, Core.Store.snapshotFactsHold]
+
+/-! ## Verdict stamp re-check before performer start (#1741) -/
+
+def nativeVerdictActionOf : native.verdict.VerdictAction → Calculus.Verdict.VerdictAction
+  | .Start => .start
+  | .Rejudge => .rejudge
+
+def nativeReadStampOf (s : native.verdict.ReadStamp) : Calculus.Verdict.ReadStamp :=
+  ⟨s.at_judgement.val, s.at_start.val⟩
+
+theorem native_verdict_cell_unchanged_implements (j s : U64) :
+    native.verdict.cell_unchanged j s ⦃ r =>
+      r = Calculus.Verdict.cellUnchanged j.val s.val ⦄ := by
+  unfold native.verdict.cell_unchanged Calculus.Verdict.cellUnchanged
+  by_cases h : j = s
+  · subst h; simp
+  · have hne : j.val ≠ s.val := fun hv => h (UScalar.eq_of_val_eq hv)
+    simp [h, hne]
+
+theorem native_verdict_all_unchanged_loop_spec (stamps : Slice native.verdict.ReadStamp)
+    (i : Usize) (T : Bool) (hi : i.val ≤ stamps.val.length)
+    (hT : Calculus.Verdict.allUnchanged ((stamps.val.map nativeReadStampOf).drop i.val) = T) :
+    native.verdict.all_unchanged_loop stamps i ⦃ r => r = T ⦄ := by
+  unfold native.verdict.all_unchanged_loop
+  apply loop.spec_decr_nat (fun i : Usize => stamps.val.length - i.val)
+    (fun i : Usize => i.val ≤ stamps.val.length ∧
+      Calculus.Verdict.allUnchanged ((stamps.val.map nativeReadStampOf).drop i.val) = T)
+  · rintro i ⟨hi, hT⟩
+    unfold native.verdict.all_unchanged_loop.body
+    dsimp only at hi hT ⊢
+    split
+    · rename_i hlt
+      have hil : i.val < stamps.val.length := by scalar_tac
+      have him : i.val < (stamps.val.map nativeReadStampOf).length := by simp; exact hil
+      step as ⟨rs, hrs⟩
+      step with native_verdict_cell_unchanged_implements as ⟨b, hb⟩
+      have hdrop : (stamps.val.map nativeReadStampOf).drop i.val =
+          nativeReadStampOf rs :: (stamps.val.map nativeReadStampOf).drop (i.val + 1) := by
+        rw [List.drop_eq_getElem_cons him, List.getElem_map, hrs]
+      rw [hdrop, Calculus.Verdict.allUnchanged] at hT
+      cases b with
+      | true =>
+        simp only [↓reduceIte]
+        have hbt : Calculus.Verdict.cellUnchanged (nativeReadStampOf rs).atJudgement
+            (nativeReadStampOf rs).atStart = true := by
+          simpa [nativeReadStampOf] using hb.symm
+        simp only [hbt, Bool.true_and] at hT
+        step as ⟨i1, hi1⟩
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+        have : i1.val = i.val + 1 := by scalar_tac
+        rw [this]; exact hT
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
+        have hbf : Calculus.Verdict.cellUnchanged (nativeReadStampOf rs).atJudgement
+            (nativeReadStampOf rs).atStart = false := by
+          simpa [nativeReadStampOf] using hb.symm
+        simp only [hbf, Bool.false_and] at hT
+        exact hT
+    · rename_i hge
+      have hlen : (stamps.val.map nativeReadStampOf).length ≤ i.val := by simp; scalar_tac
+      rw [List.drop_of_length_le hlen, Calculus.Verdict.allUnchanged] at hT
+      simp only [WP.spec_ok]
+      exact hT
+  · exact ⟨hi, hT⟩
+
+theorem native_verdict_all_unchanged_implements (stamps : Slice native.verdict.ReadStamp) :
+    native.verdict.all_unchanged stamps ⦃ r =>
+      r = Calculus.Verdict.allUnchanged (stamps.val.map nativeReadStampOf) ⦄ := by
+  exact native_verdict_all_unchanged_loop_spec stamps 0#usize _ (by simp) (by simp)
+
+theorem native_verdict_recheck_implements (changed : Bool) :
+    native.verdict.recheck changed ⦃ r =>
+      nativeVerdictActionOf r = Calculus.Verdict.recheck changed ⦄ := by
+  cases changed <;> simp [native.verdict.recheck, nativeVerdictActionOf, Calculus.Verdict.recheck]
+
+theorem native_verdict_check_stamps_implements (stamps : Slice native.verdict.ReadStamp) :
+    native.verdict.check_stamps stamps ⦃ r =>
+      nativeVerdictActionOf r = Calculus.Verdict.checkStamps (stamps.val.map nativeReadStampOf) ⦄ := by
+  unfold native.verdict.check_stamps Calculus.Verdict.checkStamps
+  step with native_verdict_all_unchanged_implements as ⟨b, hb⟩
+  step with native_verdict_recheck_implements as ⟨act, hact⟩
+  simpa [hb] using hact
+
+theorem native_verdict_approval_holds_implements (shownChanged revoked : Bool) :
+    native.verdict.approval_holds shownChanged revoked ⦃ r =>
+      r = Calculus.Verdict.approvalHolds shownChanged revoked ⦄ := by
+  cases shownChanged <;> cases revoked <;>
+    simp [native.verdict.approval_holds, Calculus.Verdict.approvalHolds]
 
 end Writfold.Core.Conform

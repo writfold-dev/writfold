@@ -302,5 +302,10 @@ pub fn stands(found: &[Found]) -> Stands {
     }
 }
 
+pub mod cell;
+pub use cell::{
+    CellAdmit, CellOutcome, CellRefusal, CellStanding, CellWant, Rule, admit_cell, stands_after,
+};
+
 #[cfg(test)]
 mod tests;

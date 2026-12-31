@@ -101,8 +101,11 @@ import Calculus.Rule
 import Calculus.Records
 import Calculus.KindGraph
 import Calculus.Term
+import Calculus.Verdict
+import Calculus.OnPool
 import Calculus.Picture
 import Calculus.FollowedFlow
+import Calculus.FlowCalculus
 import Calculus.SealedGate
 import Calculus.Provenance
 import Calculus.Saw

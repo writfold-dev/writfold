@@ -489,5 +489,8 @@ pub fn step(turn: Turn, input: Input, limit: u8) -> (Turn, Output) {
     }
 }
 
+pub mod op;
+pub use op::{OpKind, OpRequest, OpStep, judge_op};
+
 #[cfg(test)]
 mod tests;

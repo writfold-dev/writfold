@@ -1,4 +1,5 @@
 import Calculus.Turn
+import Calculus.Term
 /-!
 # Several calls in one model step (#523, docs/rfcs/2026-12-18-subagents-and-tools.md)
 
@@ -529,5 +530,60 @@ theorem release_in_call_order {limit : Nat} {s₁ s₂ : State α κ} (r₁ : Re
   have := key i₁ i₂ hs hp q₁
   have := key i₂ i₁ hs.symm (fun j => (hp j).symm) q₂
   omega
+
+/-! ## Independence of calls in one batch, including verdict reads (#1748) -/
+
+/-- Whether two calls in one batch are independent and may run together:
+neither writes the whole box, neither writes a cell the other reads or
+writes, and neither writes a cell the verdict on the other read. -/
+def apart (aWritesBox bWritesBox writeWrite writeRead readWrite
+    aWritesBVerdict bWritesAVerdict : Bool) : Bool :=
+  !aWritesBox && !bWritesBox && !writeWrite && !writeRead && !readWrite &&
+    !aWritesBVerdict && !bWritesAVerdict
+
+/-- Independence is symmetric: swapping call A and call B preserves `apart`. -/
+theorem apart_sym (aBox bBox ww wr rw av bv : Bool) :
+    apart aBox bBox ww wr rw av bv = apart bBox aBox ww rw wr bv av := by
+  simp only [apart]
+  ac_rfl
+
+/-- A command that may write its whole box runs alone in its tree: it is
+never apart from any sibling call. -/
+theorem write_command_runs_alone (aBox bBox ww wr rw av bv : Bool) :
+    apart true bBox ww wr rw av bv = false ∧ apart aBox true ww wr rw av bv = false := by
+  simp [apart]
+
+/-- If either call writes a cell the other call's verdict read, they are
+not apart and may not run in parallel. -/
+theorem verdict_read_blocks_parallel (aBox bBox ww wr rw av bv : Bool) :
+    apart aBox bBox ww wr rw true bv = false ∧ apart aBox bBox ww wr rw av true = false := by
+  simp [apart]
+
+/-- Soundness against `Calculus.Term.Cells`: when `apart` returns `true`
+under sound overlap flags, the two operations satisfy `Calculus.Term.Apart`
+and `Calculus.Term.Indep`, so their effects commute and neither alters the
+other's verdict. -/
+theorem apart_commutes {σ : Calculus.Term.Sig} {κ₀ ν₀ : Type}
+    (M : Calculus.Term.Cells σ κ₀ ν₀) (o₁ o₂ : σ.Op)
+    (aBox bBox ww wr rw av bv : Bool)
+    (hww : ww = false → ∀ c, M.writes o₁ c → ¬ M.writes o₂ c)
+    (hwr : wr = false → ∀ c, M.writes o₁ c → ¬ M.reads o₂ c)
+    (hrw : rw = false → ∀ c, M.writes o₂ c → ¬ M.reads o₁ c)
+    (hav : av = false → ∀ c, M.writes o₁ c → ¬ M.asks o₂ c)
+    (hbv : bv = false → ∀ c, M.writes o₂ c → ¬ M.asks o₁ c)
+    (h : apart aBox bBox ww wr rw av bv = true) :
+    Calculus.Term.Apart M o₁ o₂ ∧
+      (∀ a₁ a₂ w, M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w)) ∧
+      (∀ a₁ w, M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂) ∧
+      (∀ a₂ w, M.may (M.apply o₂ a₂ w) o₁ = M.may w o₁) := by
+  simp only [apart, Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨⟨⟨⟨_, _⟩, hww0⟩, hwr0⟩, hrw0⟩, hav0⟩, hbv0⟩ := h
+  have hapart : Calculus.Term.Apart M o₁ o₂ := by
+    refine ⟨fun c hc => ⟨hwr hwr0 c hc, hww hww0 c hc, hav hav0 c hc⟩,
+      fun c hc => ⟨hrw hrw0 c hc, fun h1 => hww hww0 c h1 hc, hbv hbv0 c hc⟩⟩
+  refine ⟨hapart,
+    fun a₁ a₂ w => Calculus.Term.commute M hapart a₁ a₂ w,
+    fun a₁ w => Calculus.Term.may_commute M hapart a₁ w,
+    fun a₂ w => Calculus.Term.may_commute M (Calculus.Term.apart_symm M hapart) a₂ w⟩
 
 end Calculus.Batch

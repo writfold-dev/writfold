@@ -1,5 +1,6 @@
 import Calculus.Turn
 import Extracted.WritfoldCore.Native.Turn
+import Extracted.WritfoldCore.Native.Turn.Op
 import Writfold.Conform.Read
 import Writfold.Round
 
@@ -164,5 +165,31 @@ theorem step_implements (t : native.turn.Turn) (i : native.turn.Input) (limit : 
          · simp [h, WP.spec_ok, turnOf, phaseOf, outputOf]; done)
       | (apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr
          simpa [turnOf, phaseOf, decisionOf] using hr)
+
+/-! ## First-order operation admission (#1744) -/
+
+def opKindOf : native.turn.op.OpKind → Calculus.Turn.OpKind
+  | .Look => .look
+  | .Change => .change
+  | .Start => .start
+  | .Tell => .tell
+
+def opRequestOf (r : native.turn.op.OpRequest) : Calculus.Turn.OpRequest :=
+  ⟨opKindOf r.kind, r.in_scope, r.within_bound, r.verdict_passed, r.stamp_fresh⟩
+
+def opStepOf : native.turn.op.OpStep → Calculus.Turn.OpStep
+  | .Perform k => .perform (opKindOf k)
+  | .Refuse => .refuse
+  | .Rejudge => .rejudge
+  | .FaultOutOfBound => .faultOutOfBound
+
+/-- `native::turn::op::judge_op` implements `Calculus.Turn.judgeOp` for
+every operation request. -/
+theorem turn_judge_op_implements (req : native.turn.op.OpRequest) :
+    native.turn.op.judge_op req ⦃ r =>
+      opStepOf r = Calculus.Turn.judgeOp (opRequestOf req) ⦄ := by
+  rcases req with ⟨kind, s, b, v, f⟩
+  cases b <;> cases s <;> cases v <;> cases f <;>
+    simp [native.turn.op.judge_op, opRequestOf, opStepOf, Calculus.Turn.judgeOp]
 
 end Writfold.Core.Conform

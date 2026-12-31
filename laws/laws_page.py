@@ -141,6 +141,9 @@ SECTIONS = {
     "Saw.lean": "Passing-command witness (`saw:shell.ok:<words>`): zero exit required, legacy unrecorded exit refused, and implication into `saw:shell:` (#1635)",
     "Update.lean": "Harness background self-update: strict release ordering, dev-channel gating, writable/unmanaged apply gate, and check cooldown (#1381)",
     "Withhold.lean": "Withholding refused text: 400/413/422 refusal filter, unaccepted results/attachments/notes only, single automatic retry, and withheld reads never witnessing (#1598)",
+    "Verdict.lean": "Verdict stamp re-check before performer start: read-cell identity comparison, start-only-while-unchanged, rejudge on movement, and operator approval validity (#1741)",
+    "OnPool.lean": "Agents and messages on the pool: rely-guarantee, tree narrowing, frame, locality, licensed births, fuel cell conservation, lifted independent swap, and one-way tell verdicts (#1842)",
+    "FlowCalculus.lean": "Calculus of flows: three-valued semantics over world and trace, stratification, durable standing, KB loop anti-self-justification, four bridges, and three out-of-reach flows (#1887)",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

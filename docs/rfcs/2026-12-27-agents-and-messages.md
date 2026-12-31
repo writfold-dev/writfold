@@ -338,18 +338,7 @@ of each law which premise carries the weight. The answers:
   nothing from a reservation. Today's `renew` sets the root's budget anew;
   with a child at work in the background that would forget the child.
 
-**Still owed on the pool:** that an agent appears only after a line of its
-starter that was passed. The calculus's `born` is free and leaves no line
-in the pool's journal, so this is not stated by changing `Pool`: it is a
-narrower relation beside the calculus, a pool whose births are licensed
-by a passed `start` line of the owner, with a map into `Pool` that
-carries every law above over. Then fuel as a cell of the pool, so that
-`fuel_conserved` speaks of the same steps; and the swap of two
-independent lines lifted from one run to the pool.
-
-One line of the calculus's text is to amend, with no law: it says that a
-timer is a process that sleeps, and here a timer is `wait` on the empty
-set with a deadline.
+**Still owed on the pool:** none — closed in [#1842](https://github.com/writfold-dev/writfold/issues/1842) (`proofs/Calculus/OnPool.lean`): `LicensedPool` with `licensed_to_pool` and `born_only_after_owner_start` (leaving `Calculus.Term` unchanged), `pool_fuel_conserved`, `pool_swap_ran` / `pool_swap_apart`, and `tell_only_towards_refusal` / `pool_tell_never_raises_verdict`. The calculus's timer sentence has been amended to "`wait` on the empty set with a deadline".
 
 ### What stays deterministic when order follows arrival
 

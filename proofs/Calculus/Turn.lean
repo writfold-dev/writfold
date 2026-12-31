@@ -413,4 +413,84 @@ theorem stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)}
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;>
     simp only [step, prompted, judged, stop] at hs <;> (repeat' split at hs) <;> simp_all <;> omega
 
+/-! ## First-order operation admission before any performer runs IO (#1744) -/
+
+/-- The four first-order operations a pure tool function may request. -/
+inductive OpKind where
+  | look
+  | change
+  | start
+  | tell
+  deriving DecidableEq, Repr
+
+/-- What the driver hands to `judgeOp` before invoking any performer. -/
+structure OpRequest where
+  kind : OpKind
+  inScope : Bool
+  withinBound : Bool
+  verdictPassed : Bool
+  stampFresh : Bool
+  deriving DecidableEq, Repr
+
+/-- Decision produced before any performer executes IO. -/
+inductive OpStep where
+  | perform (kind : OpKind)
+  | refuse
+  | rejudge
+  | faultOutOfBound
+  deriving DecidableEq, Repr
+
+/-- Judge one tool operation before any performer runs IO: checks tool
+bound, agent scope, judge verdict, and verdict-stamp freshness. -/
+def judgeOp (req : OpRequest) : OpStep :=
+  if !req.withinBound then .faultOutOfBound
+  else if !req.inScope || !req.verdictPassed then .refuse
+  else if !req.stampFresh then .rejudge
+  else .perform req.kind
+
+/-- Soundness: `judgeOp` dispatches a performer only when the operation is
+within its declared bound, inside the agent's scope, passed by the judge,
+and its verdict stamp still stands. -/
+theorem step_sound (req : OpRequest) (k : OpKind) (h : judgeOp req = .perform k) :
+    req.withinBound = true ∧ req.inScope = true ∧ req.verdictPassed = true ∧
+      req.stampFresh = true ∧ req.kind = k := by
+  rcases req with ⟨kind, s, b, v, f⟩
+  cases b <;> cases s <;> cases v <;> cases f <;> simp [judgeOp] at h
+  exact ⟨rfl, rfl, rfl, rfl, h⟩
+
+/-- Nothing beyond scope: an operation outside the agent's scope never
+reaches `perform`. -/
+theorem nothing_beyond_scope (req : OpRequest) (h : req.inScope = false) (k : OpKind) :
+    judgeOp req ≠ .perform k := by
+  rcases req with ⟨kind, s, b, v, f⟩
+  simp only at h; subst h
+  cases b <;> cases v <;> cases f <;> simp [judgeOp]
+
+/-- A tool asking for an operation outside its declared bound faults and
+performs nothing. -/
+theorem out_of_bound_faults (req : OpRequest) (h : req.withinBound = false) :
+    judgeOp req = .faultOutOfBound := by
+  rcases req with ⟨kind, s, b, v, f⟩
+  simp only at h; subst h
+  rfl
+
+/-- An operation passed by the judge whose verdict stamp moved before start
+is sent back for re-judgement rather than performed. -/
+theorem stale_stamp_rejudges (req : OpRequest)
+    (hb : req.withinBound = true) (hs : req.inScope = true)
+    (hv : req.verdictPassed = true) (hf : req.stampFresh = false) :
+    judgeOp req = .rejudge := by
+  rcases req with ⟨kind, s, b, v, f⟩
+  simp only at hb hs hv hf
+  subst hb hs hv hf
+  rfl
+
+/-- Exact admission condition for `judgeOp`. -/
+theorem judge_op_iff (req : OpRequest) :
+    judgeOp req = .perform req.kind ↔
+      req.withinBound = true ∧ req.inScope = true ∧ req.verdictPassed = true ∧
+        req.stampFresh = true := by
+  rcases req with ⟨kind, s, b, v, f⟩
+  cases b <;> cases s <;> cases v <;> cases f <;> simp [judgeOp]
+
 end Calculus.Turn

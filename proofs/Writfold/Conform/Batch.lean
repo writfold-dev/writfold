@@ -225,4 +225,24 @@ theorem batch_step_implements (b : native.batch.Batch) (i : native.batch.Input) 
   | Next => exact batch_next_spec b
   | Interrupt => exact batch_interrupt_spec b
 
+/-- `native::batch::apart` implements `Calculus.Batch.apart` for every
+combination of box, cell, and verdict-read overlap flags (#1748). -/
+theorem batch_apart_implements (aBox bBox ww wr rw av bv : Bool) :
+    native.batch.apart aBox bBox ww wr rw av bv ⦃ r =>
+      r = Calculus.Batch.apart aBox bBox ww wr rw av bv ⦄ := by
+  unfold native.batch.apart Calculus.Batch.apart
+  cases aBox
+  · cases bBox
+    · cases ww
+      · cases wr
+        · cases rw
+          · cases av
+            · cases bv <;> simp
+            · simp
+          · simp
+        · simp
+      · simp
+    · simp
+  · simp
+
 end Writfold.Core.Conform

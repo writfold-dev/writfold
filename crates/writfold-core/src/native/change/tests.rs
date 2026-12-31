@@ -117,3 +117,71 @@ fn stands_classifies_all_some_and_none() {
         Stands::Some { hold: 2 }
     );
 }
+
+#[test]
+fn admit_cell_enforces_scope_unknown_digest_and_whole_view() {
+    let stands_ok = CellStanding::Stands {
+        digest: 42,
+        held: Held::Whole(3),
+        generation: 3,
+    };
+    assert_eq!(
+        admit_cell(true, CellWant::Digest(42), Rule::Put, stands_ok),
+        CellAdmit::Admit
+    );
+    assert_eq!(
+        admit_cell(false, CellWant::Digest(42), Rule::Put, stands_ok),
+        CellAdmit::Refused(CellRefusal::OutOfScope)
+    );
+    assert_eq!(
+        admit_cell(true, CellWant::Digest(99), Rule::Put, stands_ok),
+        CellAdmit::Refused(CellRefusal::Stale)
+    );
+    assert_eq!(
+        admit_cell(true, CellWant::Absent, Rule::Put, CellStanding::Unknown),
+        CellAdmit::Refused(CellRefusal::Unknown)
+    );
+    assert_eq!(
+        admit_cell(
+            true,
+            CellWant::View { whole: true },
+            Rule::Delete,
+            CellStanding::Stands {
+                digest: 42,
+                held: Held::Named(3),
+                generation: 3,
+            }
+        ),
+        CellAdmit::Refused(CellRefusal::NotWhole)
+    );
+}
+
+#[test]
+fn stands_after_handles_exact_digest_and_ref_ancestor() {
+    assert_eq!(stands_after(&[]), Stands::None);
+    let cells = [
+        CellOutcome {
+            expected: 10,
+            actual: 10,
+            is_ancestor: false,
+            readable: true,
+        },
+        CellOutcome {
+            expected: 20,
+            actual: 21,
+            is_ancestor: true,
+            readable: true,
+        },
+    ];
+    assert_eq!(stands_after(&cells), Stands::All);
+    let partial = [
+        cells[0],
+        CellOutcome {
+            expected: 20,
+            actual: 20,
+            is_ancestor: false,
+            readable: false,
+        },
+    ];
+    assert_eq!(stands_after(&partial), Stands::Some { hold: 1 });
+}

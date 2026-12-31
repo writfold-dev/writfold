@@ -1,3 +1,4 @@
+import Calculus.Term
 /-!
 # Multi-file change admission, recovery report, and observed view renewal
 (#1736, #1740; docs/rfcs/2026-12-26-one-change-three-stores.md,
@@ -420,5 +421,428 @@ theorem stands_names_what_holds (found : List Found) :
         · rintro ⟨rfl, _, _⟩; rfl
       · simp only [hz, ha, ↓reduceIte, reduceCtorEq, false_iff]
         intro hnone; exact hz (hzero.mpr hnone)
+
+/-! ## Unified cell change across files, refs, and records (#1737) -/
+
+/-- Closed list of rewrite rules a cell change may carry. -/
+inductive Rule where
+  | put
+  | splice
+  | delete
+  | move
+  | append
+  deriving DecidableEq, Repr
+
+/-- What preimage one unified cell write requires. -/
+inductive CellWant where
+  | absent
+  | view (whole : Bool)
+  | bytes
+  | digest (expected : Nat)
+  deriving DecidableEq, Repr
+
+/-- What the store's reader found for one cell at decision time. -/
+inductive CellStanding where
+  | absent
+  | stands (digest : Nat) (held : Held) (generation : Nat)
+  | moved
+  | unknown
+  deriving DecidableEq
+
+/-- Why one unified cell write was refused before any write. -/
+inductive CellRefusal where
+  | outOfScope | unknown | exists_ | missing | lost | stale | notWhole
+  deriving DecidableEq, Repr
+
+/-- Admission verdict for one unified cell write. -/
+inductive CellAdmit where
+  | admit
+  | refused (why : CellRefusal)
+  deriving DecidableEq, Repr
+
+/-- Decide whether one cell write across files, refs, or records is
+admitted before any write occurs. -/
+def admitCell (inScope : Bool) (want : CellWant) (rule : Rule) (standing : CellStanding) :
+    CellAdmit :=
+  match standing with
+  | .unknown => .refused .unknown
+  | .absent =>
+    if !inScope then .refused .outOfScope
+    else match want with
+      | .absent =>
+        match rule with
+        | .put | .move | .append => .admit
+        | .delete | .splice => .refused .missing
+      | .view true =>
+        match rule with
+        | .put => .admit
+        | .splice | .delete | .move | .append => .refused .missing
+      | .view false | .bytes | .digest _ => .refused .missing
+  | .moved =>
+    if !inScope then .refused .outOfScope
+    else match want with
+      | .absent => .refused .exists_
+      | .view _ | .bytes | .digest _ => .refused .stale
+  | .stands digest held gen =>
+    if !inScope then .refused .outOfScope
+    else match want with
+      | .absent => .refused .exists_
+      | .view true =>
+        if admitsWhole held gen then .admit
+        else match held with
+          | .lost => .refused .lost
+          | .whole _ => .refused .stale
+          | .none | .named _ => .refused .notWhole
+      | .view false | .bytes =>
+        if admitsNamed held gen then .admit
+        else match held with
+          | .lost => .refused .lost
+          | _ => .refused .stale
+      | .digest expected =>
+        match held with
+        | .lost => .refused .lost
+        | _ =>
+          if digest = expected ∧ admitsNamed held gen = true then .admit
+          else .refused .stale
+
+/-- What startup recovery observed at one cell across files, refs, or records. -/
+structure CellOutcome where
+  expected : Nat
+  actual : Nat
+  isAncestor : Bool
+  readable : Bool
+  deriving DecidableEq, Repr
+
+/-- Whether one observed cell holds the new value (exact digest or ref ancestor)
+and was readable. -/
+def outcomeHolds (c : CellOutcome) : Bool :=
+  c.readable && (decide (c.actual = c.expected) || c.isAncestor)
+
+/-- Classify what stands after a stop from each cell's observed outcome. -/
+def standsAfter (cells : List CellOutcome) : Stands :=
+  let hold := (cells.filter outcomeHolds).length
+  if hold = 0 then .none
+  else if hold = cells.length then .all
+  else .some hold
+
+/-- No cell outside the held scope is ever admitted by `admitCell`. -/
+theorem admit_cell_requires_scope (want : CellWant) (rule : Rule) (standing : CellStanding) :
+    admitCell false want rule standing ≠ .admit := by
+  cases standing <;> cases want <;> cases rule <;> simp [admitCell]
+
+/-- A cell whose standing is unknown is refused by `admitCell`, whatever is wanted. -/
+theorem admit_cell_unknown_refused (inScope : Bool) (want : CellWant) (rule : Rule) :
+    admitCell inScope want rule .unknown = .refused .unknown := rfl
+
+/-- A digest-pinned cell admits iff it is in scope, stands at the exact
+expected digest, and its held view admits named edits. -/
+theorem admit_cell_digest_exact (inScope : Bool) (expected : Nat) (rule : Rule)
+    (standing : CellStanding) :
+    admitCell inScope (.digest expected) rule standing = .admit ↔
+      inScope = true ∧ ∃ held gen,
+        standing = .stands expected held gen ∧ admitsNamed held gen = true := by
+  cases inScope with
+  | false => cases standing <;> simp [admitCell]
+  | true =>
+    cases standing with
+    | unknown | absent | moved => simp [admitCell]
+    | stands d h g =>
+      cases h with
+      | lost => simp [admitCell, admitsNamed]
+      | none =>
+        by_cases hd : d = expected
+        · subst hd
+          exact ⟨fun _ => ⟨rfl, .none, g, rfl, rfl⟩, fun _ => by simp [admitCell, admitsNamed]⟩
+        · simp [admitCell, hd]
+      | named g0 =>
+        by_cases hd : d = expected
+        · subst hd
+          simp only [admitCell, admitsNamed, Bool.not_true, Bool.false_eq_true, ↓reduceIte, true_and,
+            decide_eq_true_eq]
+          constructor
+          · intro h1
+            split at h1
+            · rename_i hg; exact ⟨.named g0, g, rfl, by simp [hg]⟩
+            · cases h1
+          · rintro ⟨held, gen, heq, hok⟩
+            cases heq
+            have hgg : g0 = g := by simpa [admitsNamed] using hok
+            simp [hgg]
+        · simp [admitCell, hd]
+      | whole g0 =>
+        by_cases hd : d = expected
+        · subst hd
+          simp only [admitCell, admitsNamed, Bool.not_true, Bool.false_eq_true, ↓reduceIte, true_and,
+            decide_eq_true_eq]
+          constructor
+          · intro h1
+            split at h1
+            · rename_i hg; exact ⟨.whole g0, g, rfl, by simp [hg]⟩
+            · cases h1
+          · rintro ⟨held, gen, heq, hok⟩
+            cases heq
+            have hgg : g0 = g := by simpa [admitsNamed] using hok
+            simp [hgg]
+        · simp [admitCell, hd]
+
+/-- A whole-view requirement over an existing cell admits only with a current
+whole-file view. -/
+theorem admit_cell_whole_needs_whole (inScope : Bool) (rule : Rule)
+    (digest : Nat) (held : Held) (gen : Nat)
+    (h : admitCell inScope (.view true) rule (.stands digest held gen) = .admit) :
+    inScope = true ∧ held = .whole gen := by
+  cases inScope with
+  | false => simp [admitCell] at h
+  | true =>
+    simp only [admitCell, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+    split at h
+    · rename_i ha
+      exact ⟨rfl, whole_needs_whole_view held gen ha⟩
+    · cases held <;> simp at h
+
+/-- Recovery from `standsAfter` performs no write. -/
+theorem stands_after_writes_nothing (cells : List CellOutcome) :
+    recoveryWrites (standsAfter cells) = [] := rfl
+
+/-- `standsAfter` names `all` iff non-empty and every cell holds, `none` iff
+no cell holds, and `some n` iff `0 < n < len` and `n` cells hold. -/
+theorem stands_after_exact (cells : List CellOutcome) :
+    (standsAfter cells = .all ↔ cells ≠ [] ∧ ∀ c ∈ cells, outcomeHolds c = true) ∧
+    (∀ n, standsAfter cells = .some n ↔
+      n = (cells.filter outcomeHolds).length ∧ 0 < n ∧ n < cells.length) ∧
+    (standsAfter cells = .none ↔ ∀ c ∈ cells, outcomeHolds c = false) := by
+  have hle : (cells.filter outcomeHolds).length ≤ cells.length := List.length_filter_le _ _
+  have hzero : (cells.filter outcomeHolds).length = 0 ↔ ∀ c ∈ cells, outcomeHolds c = false := by
+    rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
+    simp
+  have hsplit : ∀ l : List CellOutcome,
+      (l.filter outcomeHolds).length + (l.filter (fun c => !outcomeHolds c)).length = l.length := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons x xs ih => cases hx : outcomeHolds x <;> simp [hx, List.length_cons] <;> omega
+  have hfull : (cells.filter outcomeHolds).length = cells.length ↔
+      ∀ c ∈ cells, outcomeHolds c = true := by
+    constructor
+    · intro heq c hc
+      cases hxc : outcomeHolds c with
+      | true => rfl
+      | false =>
+        exfalso
+        have h1 := hsplit cells
+        have hpos : 0 < (cells.filter (fun c => !outcomeHolds c)).length := by
+          rw [List.length_pos_iff]
+          intro hnil
+          have := List.filter_eq_nil_iff.mp hnil c hc
+          simp [hxc] at this
+        omega
+    · intro hall
+      rw [List.filter_eq_self.mpr hall]
+  unfold standsAfter
+  generalize hk : (cells.filter outcomeHolds).length = k at hle hzero hfull ⊢
+  by_cases hz : k = 0
+  · subst hz
+    refine ⟨?_, ?_, ?_⟩
+    · simp only [↓reduceIte, reduceCtorEq, false_iff, not_and]
+      intro hne hall
+      exact hne (List.eq_nil_of_length_eq_zero (hfull.mpr hall).symm)
+    · intro n; simp only [↓reduceIte, reduceCtorEq, false_iff]; rintro ⟨rfl, hpos, _⟩; omega
+    · simp only [↓reduceIte, true_iff]; exact hzero.mp rfl
+  · by_cases ha : k = cells.length
+    · have hfl : cells.length ≠ 0 := by omega
+      refine ⟨?_, ?_, ?_⟩
+      · simp only [hz, ↓reduceIte]
+        simp only [ha, ↓reduceIte, true_iff]
+        refine ⟨?_, hfull.mp ha⟩
+        intro hnil; subst hnil; exact hfl rfl
+      · intro n
+        simp only [hz, ↓reduceIte]
+        simp only [ha, ↓reduceIte, reduceCtorEq, false_iff]
+        rintro ⟨rfl, _, hlt⟩; omega
+      · simp only [hz, ↓reduceIte]
+        simp only [ha, ↓reduceIte, reduceCtorEq, false_iff]
+        intro hnone; exact hz (hzero.mpr hnone)
+    · refine ⟨?_, ?_, ?_⟩
+      · simp only [hz, ha, ↓reduceIte, reduceCtorEq, false_iff, not_and]
+        intro _ hall; exact ha (hfull.mpr hall)
+      · intro n
+        simp only [hz, ha, ↓reduceIte, Stands.some.injEq]
+        constructor
+        · intro rfl; exact ⟨rfl, by omega, by omega⟩
+        · rintro ⟨rfl, _, _⟩; rfl
+      · simp only [hz, ha, ↓reduceIte, reduceCtorEq, false_iff]
+        intro hnone; exact hz (hzero.mpr hnone)
+
+/-! ## Unified store-change laws and four store bridges (#1737) -/
+
+/-- Compare-and-swap law: every cell written by an admitted change held
+its declared preimage in the prior world. -/
+theorem change_cas {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν}
+    {xs : List (Calculus.Term.Write κ ν)}
+    (h : Calculus.Term.Changes held w xs w') :
+    ∀ x ∈ xs, w x.cell = x.pre :=
+  Calculus.Term.change_cas h
+
+/-- Exactness: after an admitted change every written cell holds its
+declared postimage. -/
+theorem change_exact {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν}
+    {xs : List (Calculus.Term.Write κ ν)}
+    (h : Calculus.Term.Changes held w xs w') :
+    ∀ x ∈ xs, w' x.cell = x.post :=
+  Calculus.Term.change_exact h
+
+/-- Frame: no cell unnamed by an admitted change moves. -/
+theorem change_frame {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν}
+    {xs : List (Calculus.Term.Write κ ν)}
+    (h : Calculus.Term.Changes held w xs w') {c : κ} (hc : ∀ x ∈ xs, x.cell ≠ c) :
+    w' c = w c :=
+  Calculus.Term.change_frame h c hc
+
+/-- Soundness: an admitted change touches no cell outside `held`. -/
+theorem change_sound {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν}
+    {xs : List (Calculus.Term.Write κ ν)}
+    (h : Calculus.Term.Changes held w xs w') {c : κ} (hc : ¬ held c) :
+    w' c = w c :=
+  Calculus.Term.change_sound h c hc
+
+/-- Determinism: the world after a change is uniquely determined by the
+world before and the write list. -/
+theorem change_determined {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w₁ w₂ : κ → ν}
+    {xs : List (Calculus.Term.Write κ ν)}
+    (h₁ : Calculus.Term.Changes held w xs w₁) (h₂ : Calculus.Term.Changes held w xs w₂) :
+    w₁ = w₂ :=
+  Calculus.Term.change_determined h₁ h₂
+
+/-- Completeness: any finite change within held cells is realized by a
+single `Changes` list. -/
+theorem change_complete {κ ν : Type} [DecidableEq κ] (held : κ → Prop) (w w' : κ → ν)
+    (cs : List κ) (hdist : Calculus.Term.Distinct cs)
+    (hheld : ∀ c ∈ cs, held c) (hother : ∀ c, c ∉ cs → w' c = w c) :
+    ∃ xs, Calculus.Term.Changes held w xs w' :=
+  Calculus.Term.change_complete held w w' cs hdist hheld hother
+
+/-- Rewrite CAS: every cell rewritten by a rule satisfied its `want`
+predicate in the prior world. -/
+theorem rewrite_cas {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν}
+    {xs : List (Calculus.Term.Rewrite κ ν)}
+    (h : Calculus.Term.Rewrites held w xs w') :
+    ∀ x ∈ xs, x.want (w x.cell) :=
+  Calculus.Term.rewrite_cas h
+
+/-- Rewrite exactness: every rewritten cell holds its rule applied to
+the prior value. -/
+theorem rewrite_exact {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν}
+    {xs : List (Calculus.Term.Rewrite κ ν)}
+    (h : Calculus.Term.Rewrites held w xs w') :
+    ∀ x ∈ xs, w' x.cell = x.rule (w x.cell) :=
+  Calculus.Term.rewrite_exact h
+
+/-- Rewrite determinism: the world after a rewrite is fixed by the prior
+world and the rule list. -/
+theorem rewrite_determined {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w₁ w₂ : κ → ν}
+    {xs : List (Calculus.Term.Rewrite κ ν)}
+    (h₁ : Calculus.Term.Rewrites held w xs w₁) (h₂ : Calculus.Term.Rewrites held w xs w₂) :
+    w₁ = w₂ :=
+  Calculus.Term.rewrite_determined h₁ h₂
+
+/-- A constant-value `Changes` is the constant-rule case of `Rewrites`. -/
+theorem changes_iff_rewrites {κ ν : Type} [DecidableEq κ] {held : κ → Prop} {w w' : κ → ν}
+    {xs : List (Calculus.Term.Write κ ν)} :
+    Calculus.Term.Changes held w xs w' ↔
+      Calculus.Term.Rewrites held w (xs.map Calculus.Term.Write.rewrite) w' :=
+  Calculus.Term.changes_iff_rewrites
+
+/-- Bridge 1: a single-file splice is a one-cell `Rewrites` carrying the
+splice rule, preserving every other cell. -/
+theorem splice_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop}
+    (w : κ → ν) (file : κ) (want : ν → Prop) (spliceFn : ν → ν)
+    (hh : held file) (hw : want (w file)) :
+    let w' := fun c => if c = file then spliceFn (w file) else w c
+    Calculus.Term.Rewrites held w [⟨file, want, spliceFn⟩] w' ∧
+      (∀ c, c ≠ file → w' c = w c) := by
+  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, fun c hc => by simp [hc]⟩
+  · intro x hx; simp at hx; subst hx; exact ⟨hh, hw⟩
+  · simp [Calculus.Term.Distinct]
+  · funext c; by_cases hc : c = file <;> simp [hc, Calculus.Term.rput]
+
+/-- Bridge 2: creating a new file or record is a one-cell `Changes` over
+`absent`, failing if the cell already holds anything else. -/
+theorem create_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop}
+    (absent : ν) (w : κ → ν) (cell : κ) (val : ν)
+    (hh : held cell) (ha : w cell = absent) :
+    let w' := fun c => if c = cell then val else w c
+    Calculus.Term.Changes held w [⟨cell, absent, val⟩] w' ∧
+      w' cell = val ∧ ∀ c, c ≠ cell → w' c = w c := by
+  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, by simp, fun c hc => by simp [hc]⟩
+  · intro x hx; simp at hx; subst hx; exact ⟨hh, ha⟩
+  · simp [Calculus.Term.Distinct]
+  · funext c; simp [Calculus.Term.put]
+
+/-- Bridge 3: a Git commit moving a ref from its planned tip `base` to
+`commitId` is a one-cell `Changes` over that ref cell. -/
+theorem commit_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop}
+    (w : κ → ν) (refCell : κ) (base commitId : ν)
+    (hh : held refCell) (hb : w refCell = base) :
+    let w' := fun c => if c = refCell then commitId else w c
+    Calculus.Term.Changes held w [⟨refCell, base, commitId⟩] w' ∧
+      w' refCell = commitId ∧ ∀ c, c ≠ refCell → w' c = w c := by
+  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, by simp, fun c hc => by simp [hc]⟩
+  · intro x hx; simp at hx; subst hx; exact ⟨hh, hb⟩
+  · simp [Calculus.Term.Distinct]
+  · funext c; simp [Calculus.Term.put]
+
+/-- Bridge 4: adopting a child's distinct changed files whose preimages
+still match their base is a multi-cell `Changes` over the parent tree. -/
+theorem adopt_is_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop}
+    (w : κ → ν) (writes : List (Calculus.Term.Write κ ν))
+    (hdist : Calculus.Term.Distinct (writes.map (·.cell)))
+    (hheld : ∀ x ∈ writes, held x.cell)
+    (hbase : ∀ x ∈ writes, w x.cell = x.pre) :
+    let w' := writes.foldl Calculus.Term.put w
+    Calculus.Term.Changes held w writes w' ∧
+      (∀ x ∈ writes, w' x.cell = x.post) ∧
+      (∀ c, (∀ x ∈ writes, x.cell ≠ c) → w' c = w c) := by
+  have hchg : Calculus.Term.Changes held w writes (writes.foldl Calculus.Term.put w) :=
+    ⟨⟨fun x hx => ⟨hheld x hx, hbase x hx⟩, hdist⟩, rfl⟩
+  exact ⟨hchg, Calculus.Term.change_exact hchg, fun c hc => Calculus.Term.change_frame hchg c hc⟩
+
+/-- Undo is a change: reversing every write `⟨cell, pre, post⟩` to
+`⟨cell, post, pre⟩` on the post-change world restores the exact prior world. -/
+theorem undo_is_a_change {κ ν : Type} [DecidableEq κ] {held : κ → Prop}
+    {w w' : κ → ν} {xs : List (Calculus.Term.Write κ ν)}
+    (h : Calculus.Term.Changes held w xs w') :
+    let inv := xs.map fun x => (⟨x.cell, x.post, x.pre⟩ : Calculus.Term.Write κ ν)
+    Calculus.Term.Changes held w' inv w := by
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · intro y hy
+    simp only [List.mem_map] at hy
+    obtain ⟨x, hx, rfl⟩ := hy
+    exact ⟨(h.1.1 x hx).1, Calculus.Term.change_exact h x hx⟩
+  · have hmap : (xs.map (fun x => (⟨x.cell, x.post, x.pre⟩ : Calculus.Term.Write κ ν))).map (·.cell) =
+        xs.map (·.cell) := by
+      simp [List.map_map, Function.comp_def]
+    rw [hmap]
+    exact h.1.2
+  · funext c
+    by_cases hmem : ∃ x ∈ xs, x.cell = c
+    · obtain ⟨x, hx, hxc⟩ := hmem
+      subst hxc
+      have hdist : Calculus.Term.Distinct
+          ((xs.map (fun x => (⟨x.cell, x.post, x.pre⟩ : Calculus.Term.Write κ ν))).map (·.cell)) := by
+        simpa [List.map_map, Function.comp_def] using h.1.2
+      have hin : (⟨x.cell, x.post, x.pre⟩ : Calculus.Term.Write κ ν) ∈
+          xs.map (fun x => (⟨x.cell, x.post, x.pre⟩ : Calculus.Term.Write κ ν)) :=
+        List.mem_map_of_mem hx
+      have hfold := Calculus.Term.foldl_put_mem _ w' hdist _ hin
+      exact (h.1.1 x hx).2.trans hfold.symm
+    · have hother : ∀ y ∈ xs.map (fun x => (⟨x.cell, x.post, x.pre⟩ : Calculus.Term.Write κ ν)),
+          y.cell ≠ c := by
+        intro y hy heq
+        simp only [List.mem_map] at hy
+        obtain ⟨x, hx, rfl⟩ := hy
+        exact hmem ⟨x, hx, heq⟩
+      have hno : ∀ x ∈ xs, x.cell ≠ c := fun x hx heq => hmem ⟨x, hx, heq⟩
+      rw [Calculus.Term.foldl_put_other c _ w' hother]
+      exact (Calculus.Term.change_frame h c hno).symm
 
 end Calculus.Change

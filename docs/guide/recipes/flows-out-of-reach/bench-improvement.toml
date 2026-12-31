@@ -1,0 +1,20 @@
+# Example gate for out-of-reach flow 2 (#1887, docs/rfcs/2026-12-27-followed-flows.md):
+# "Until it is 15% faster."
+#
+# A pure flow rule holds three-valued verdicts (`met`, `unmet`, `unknown`) and
+# a bounded repetition count, not quantitative ratios
+# (`Calculus.FlowCalculus.out_of_reach_fifteen_percent_faster`).
+# Copy this gate to `.writfold/gates/` and reference it from a bounded flow step
+# (`at most n times until gate bench-improvement`). The script compares the
+# current benchmark median against the pinned baseline and exits 0 only when
+# latency dropped by at least 15%; exit 3 if the measurement is noisy (`unknown`).
+schema = "writfold-gate/1"
+id = "bench-improvement"
+version = 1
+class = "mechanical"
+argv = ["sh", "scripts/check-bench-improvement.sh", "15"]
+timeout_seconds = 600
+unknown_exit = [3]
+scope = ["src/**", "benches/**"]
+description = "benchmark median improves by at least 15% over the pinned baseline"
+accept = ["satisfied"]
